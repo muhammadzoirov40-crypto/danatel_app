@@ -37,6 +37,9 @@ import Security from "./Security";
 import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
 import { formatSm } from "../../utils/money";
 
+/** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
+const ADMIN_VERSION = "v11.0 · 25.11.2026";
+
 type Tab =
   | "dashboard"
   | "orders"
@@ -216,6 +219,11 @@ export default function Admin() {
       {tab === "regions" && <Regions />}
       {tab === "penalty" && <PenaltyAdmin />}
       {tab === "security" && <Security live={liveEvent} refreshKey={refreshKey} />}
+
+      {/* 🌐 Версияи насбшуда — барои тафтиши зуд дар браузер */}
+      <p className="mt-6 text-center text-[10px] font-medium text-slate-400 dark:text-slate-500">
+        {t("adminPanel")} · {ADMIN_VERSION}
+      </p>
 
       {/* 🍞 Хурди огоҳиномаи зинда (3.6 сония) */}
       {toast && (
