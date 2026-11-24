@@ -129,7 +129,7 @@ export default function MyOrders() {
             <p className="text-sm text-slate-500 dark:text-slate-400">
               {t("noOrders")}
             </p>
-            <Link to="/" className="btn-primary mt-4 text-sm">
+            <Link to="/home" className="btn-primary mt-4 text-sm">
               <Ic icon={Inbox} />
               {t("chooseGame")}
             </Link>

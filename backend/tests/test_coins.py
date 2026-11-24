@@ -5,24 +5,22 @@
   2  Тангаҳои ибтидоӣ = 0 ва коди даъват сохта мешавад
   3  Қайд бо линки даъват → дӯст +10 танга, даъваткунанда ҳар 2 нафар = 1 танга
   4  Коди нодуруст → қайд ҳанӯз ҳам кор мекунад (танга нест)
-  4б 🎮 Интихоби бозӣ: /api/coins/my-game (401 / 404 / нишондиҳӣ дар /me)
   5  Иваз бо тангаи нокифоя → 422
   6  Иваз: танга → баланс (адади куллӣ), баланс дуруст навишта мешавад
   7  Cashback ҳангоми «delivered» + идемпотентия (ду дафъа → якдафъа)
   8  Иловакунии танга аз ҷониби админ (бо сабти таърих)
-  ⛔ Ивази БАЛАНС → танга (exchange-to-coins) БАРДОШТА ШУД: коинро танҳо чарх медиҳад
+  ⛔ Ивази БАЛАНС → танга (exchange-to-coins) БАРДОШТА ШУД
+  ⛔ ЧАРХ бардошта шуд (Фаза 3) → ба ҷои он бозии Пеналти (`test_penalty.py`)
 """
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
 from app.config import settings
 from app.database import SessionLocal
 from app.models import CoinTransaction, Game, Order, OrderStatus, Product
-from app.services import wheel
 
 PASSWORD = "TestPassw0rd!"
 
@@ -126,7 +124,6 @@ def test_me_defaults_and_referral_code(client: TestClient):
     assert data["coins"] == 0
     assert data["exchange_rate"] == settings.COINS_TO_TJS
     assert data["coins_per_tjs"] == settings.COINS_PER_TJS
-    assert Decimal(str(data["spin_cost_tjs"])) == wheel.spin_price_tjs()
     assert len(data["referral_code"]) == 8
     assert data["referred_count"] == 0
     assert data["history"] == []
@@ -182,54 +179,6 @@ def test_unknown_referral_code_still_registers(client: TestClient):
     token, body = register(client, referral_code="NOSUCHCODE")
     assert body["referral_applied"] is False
     assert coins_of(client, token)["coins"] == 0
-
-
-# =====================================================================
-# 4б. 🎮 БОЗИИ ИНТИХОБШУДА (Чарх)
-# =====================================================================
-def test_my_game_requires_token(client: TestClient):
-    assert (
-        client.post("/api/coins/my-game", json={"game_slug": "free-fire"}).status_code
-        == 401
-    )
-
-
-def test_my_game_set_switch_and_show(client: TestClient):
-    """Интихоб → /me нишон медиҳад; гузариш ба бозии дигар ҳам кор мекунад."""
-    token, _ = register(client)
-    games = client.get("/api/games").json()
-    assert len(games) >= 2
-    g1, g2 = games[0], games[1]
-
-    assert coins_of(client, token)["favorite_game"] is None
-
-    r = client.post(
-        "/api/coins/my-game", headers=auth(token), json={"game_slug": g1["slug"]}
-    )
-    assert r.status_code == 200, r.text
-    assert r.json()["game_slug"] == g1["slug"]
-    assert coins_of(client, token)["favorite_game"] == g1["slug"]
-
-    r2 = client.post(
-        "/api/coins/my-game", headers=auth(token), json={"game_slug": g2["slug"]}
-    )
-    assert r2.status_code == 200
-    assert coins_of(client, token)["favorite_game"] == g2["slug"]
-
-
-def test_my_game_unknown_slug(client: TestClient):
-    """Бозии номавҷуд/ғайрифаъол → 404, интихоб бетағйир мемонад."""
-    token, _ = register(client)
-    games = client.get("/api/games").json()
-    client.post(
-        "/api/coins/my-game", headers=auth(token), json={"game_slug": games[0]["slug"]}
-    )
-
-    r = client.post(
-        "/api/coins/my-game", headers=auth(token), json={"game_slug": "no-such-game"}
-    )
-    assert r.status_code == 404
-    assert coins_of(client, token)["favorite_game"] == games[0]["slug"]
 
 
 # =====================================================================

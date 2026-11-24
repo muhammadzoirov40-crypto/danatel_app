@@ -156,6 +156,8 @@ class ProductFullOut(BaseModel):
     sku: str = ""
     # 💲 Нархи харид (TJS) — барои фоида ва %-и «аз харид»
     cost_tjs: Decimal = Decimal("0")
+    # 👥 Шумораи харидорон — ЯК запрос бо GROUP BY (бе N+1)
+    buyers_count: int = 0
 
 
 class GameFullOut(GameOut):
@@ -168,6 +170,15 @@ def admin_game_full(slug: str, db: Session = Depends(get_db)):
     game = db.scalar(select(Game).where(Game.slug == slug))
     if game is None:
         raise HTTPException(status_code=404, detail="Бозӣ ёфт нашуд")
+    # 👥 ЯК запрос: шумораи харидорон барои ҳамаи маҳсулоти ин бозӣ
+    counts = {
+        row[0]: int(row[1])
+        for row in db.execute(
+            select(Order.product_id, func.count(Order.id))
+            .where(Order.game_id == game.id)
+            .group_by(Order.product_id)
+        ).all()
+    }
     products = [
         ProductFullOut(
             id=p.id,
@@ -179,6 +190,7 @@ def admin_game_full(slug: str, db: Session = Depends(get_db)):
             region=p.region or "",
             sku=p.sku or "",
             cost_tjs=Decimal(str(p.cost_tjs or 0)),
+            buyers_count=counts.get(p.id, 0),
         )
         for p in sorted(game.products, key=lambda x: x.sort_order)
     ]

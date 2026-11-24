@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   Flame,
   Globe2,
@@ -9,12 +9,16 @@ import {
   LogIn,
   Package,
   Settings,
+  ShieldAlert,
   Star,
+  Trophy,
   Users as UsersIcon,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { api } from "../../api/client";
+import { api, ApiError } from "../../api/client";
+import { formatClock } from "../../utils/countdown";
+import { useLoginLock } from "../../hooks/useLoginLock";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import BackButton from "../../components/BackButton";
@@ -28,6 +32,10 @@ import Topups from "./Topups";
 import Fireloot from "./Fireloot";
 import Leakstudio from "./Leakstudio";
 import Regions from "./Regions";
+import PenaltyAdmin from "./PenaltyAdmin";
+import Security from "./Security";
+import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
+import { formatSm } from "../../utils/money";
 
 type Tab =
   | "dashboard"
@@ -38,7 +46,9 @@ type Tab =
   | "topups"
   | "fireloot"
   | "leakstudio"
-  | "regions";
+  | "regions"
+  | "penalty"
+  | "security";
 
 /** Панели идора — танҳо бо вуруди админ */
 export default function Admin() {
@@ -66,6 +76,61 @@ export default function Admin() {
     };
   }, [isAdmin]);
 
+  // ── 📡 Зинда: WebSocket + fallback polling + огоҳиномаҳо ──
+  const [liveEvent, setLiveEvent] = useState<LiveEvent | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshKey((n) => n + 1);
+    if (!isAdmin) return;
+    void api
+      .adminTopups("pending")
+      .then((rows) => setPendingTopups(rows.length))
+      .catch(() => undefined);
+  }, [isAdmin]);
+
+  const fill = (key: string, vars: Record<string, string | number>): string => {
+    let out = t(key);
+    Object.entries(vars).forEach(([k, v]) => {
+      out = out.replace(`{${k}}`, String(v));
+    });
+    return out;
+  };
+
+  const handleEvent = (
+    msg: { type: string; [key: string]: unknown },
+    flash: (text: string) => void,
+  ) => {
+    setLiveEvent({ id: Date.now() + Math.random(), msg });
+    if (msg.type === "purchase_new") {
+      flash(
+        fill("livePurchase", {
+          name: String(msg.buyer ?? "Меҳмон"),
+          product: String(msg.product ?? ""),
+          amount: formatSm(Number(msg.amount)),
+        }),
+      );
+      handleRefresh();
+    } else if (msg.type === "user_registered") {
+      flash(fill("liveRegister", { name: String(msg.name ?? "") }));
+      handleRefresh();
+    } else if (msg.type === "balance_changed") {
+      flash(fill("liveBalance", { name: `#${String(msg.user_id ?? "")}` }));
+      handleRefresh();
+    } else if (msg.type === "login_blocked") {
+      flash(
+        fill("liveBlock", {
+          phone: String(msg.phone ?? ""),
+          ip: String(msg.ip ?? "—"),
+        }),
+      );
+    } else if (msg.type === "topup_updated") {
+      handleRefresh();
+    }
+  };
+
+  const { connected, toast } = useAdminLive(handleEvent, handleRefresh, isAdmin);
+
   if (!isAdmin) return <LoginGate />;
 
   const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
@@ -78,6 +143,8 @@ export default function Admin() {
     { id: "fireloot", label: "FireLoot", icon: Flame },
     { id: "leakstudio", label: "Leak Studio", icon: Heart },
     { id: "regions", label: "Минтақаҳо", icon: Globe2 },
+    { id: "penalty", label: "Пеналти", icon: Trophy },
+    { id: "security", label: t("security"), icon: ShieldAlert },
   ];
 
   return (
@@ -86,6 +153,15 @@ export default function Admin() {
     <div className="mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-6 md:pt-6 -mb-20 md:mb-0">
       {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026: «hama vaqt») */}
       <StickyHeader title={t("adminPanel")} />
+      {/* 🟢 Нишонаи пайвасти зинда (танҳо вақте socket кор мекунад) */}
+      {connected && (
+        <div className="mb-2 flex justify-end">
+          <span className="admin-live">
+            <i className="admin-live-dot" aria-hidden="true" />
+            {t("live")}
+          </span>
+        </div>
+      )}
       {/* 🔧 Сарлавҳа — ДАР ЯК сатр (мобилӣ 320px):
           Мобилӣ: ← + ном ДАР САР ҲАМЕША (сари сафед) → ин сатр танҳо
           дар десктоп мемонад. Тугмаи «Баромад» АЗ ИН ҶО НАСТ — баромад
@@ -129,34 +205,65 @@ export default function Admin() {
         ))}
       </div>
 
-      {tab === "dashboard" && <Dashboard />}
-      {tab === "orders" && <Orders />}
-      {tab === "products" && <Products />}
-      {tab === "users" && <Users />}
+      {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
+      {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
+      {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
+      {tab === "users" && <Users live={liveEvent} refreshKey={refreshKey} />}
       {tab === "reviews" && <Reviews />}
-      {tab === "topups" && <Topups />}
+      {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}
       {tab === "fireloot" && <Fireloot />}
       {tab === "leakstudio" && <Leakstudio />}
       {tab === "regions" && <Regions />}
+      {tab === "penalty" && <PenaltyAdmin />}
+      {tab === "security" && <Security live={liveEvent} refreshKey={refreshKey} />}
+
+      {/* 🍞 Хурди огоҳиномаи зинда (3.6 сония) */}
+      {toast && (
+        <div className="admin-live-toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
 
 /** Дарвозаи вуруд */
 function LoginGate() {
-  const { t, login } = useApp();
+  const { t, refreshUser } = useApp();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const { locked, seconds, start, clear } = useLoginLock(phone);
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (locked) return;
     setErr("");
+    setRemaining(null);
     setLoading(true);
-    const ok = await login(phone, password);
-    setLoading(false);
-    if (!ok) setErr(t("error"));
+    try {
+      await api.login(phone, password);
+      clear();
+      await refreshUser();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 429) {
+        start(Math.max(1, error.retryAfter ?? 300), phone);
+        setRemaining(0);
+      } else {
+        if (error instanceof ApiError && error.status === 401) {
+          setRemaining(error.remainingAttempts);
+        }
+        setErr(
+          error instanceof ApiError
+            ? error.message || t("error")
+            : t("error"),
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -188,13 +295,30 @@ function LoginGate() {
           autoComplete="current-password"
         />
 
-        {err && (
-          <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-sm text-rose-700">
-            {err}
+        {(err || locked) && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-sm text-rose-700 dark:bg-rose-900/30 dark:border-rose-800 dark:text-rose-300"
+          >
+            {locked
+              ? t("loginRetryIn").replace("{n}", formatClock(seconds))
+              : err}
+            {!locked &&
+              remaining != null &&
+              remaining > 0 &&
+              !err.includes("Кӯшишҳои боқимонда") && (
+                <span className="mt-1 block text-xs font-semibold">
+                  {t("loginAttemptsLeft").replace("{n}", String(remaining))}
+                </span>
+              )}
           </div>
         )}
 
-        <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+        <button
+          type="submit"
+          disabled={loading || locked}
+          className="btn-primary w-full py-3"
+        >
           {loading ? (
             <>
               <Ic icon={Loader2} className="animate-spin" /> {t("loading")}

@@ -577,6 +577,95 @@ class FaceCredential(Base):
     user: Mapped["User"] = relationship()
 
 
+# =====================================================================
+# ⚽ ПЕНАЛТИ — ЯК ДАВРИ БОЗИ (Фаза 3)
+# =====================================================================
+
+
+class PenaltyRound(Base):
+    """
+    ⚽ Як даври бозии «Пеналти» — барои аудит ва омор.
+
+    Ҳар як сатр = як давр: корбар, режим, шарт, зонаи интихобии бозигар,
+    зонаи интихобии сервер (дарвозабон/мушак), натиҷа, кэффициент,
+    пардохт ва баланси ПАС аз давр. Натиҷа ТАНҲО дар сервер бо
+    `secrets.randbelow` ҳисоб мешавад.
+    """
+
+    __tablename__ = "penalty_rounds"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # Режим: shoot = ман мезанам, defend = ман дарвозабон ҳифз мекунам
+    mode: Mapped[str] = mapped_column(String(8), index=True)
+    # Шарт дар сомонӣ
+    bet: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    # Зонаи интихобии бозигар (0..5) ва зонаи сервер (0..5)
+    zone: Mapped[int] = mapped_column(Integer, nullable=False)
+    bot_zone: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Натиҷа: win / loss
+    result: Mapped[str] = mapped_column(String(8), index=True)
+    coefficient: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    # Пардохт (0 агар бохта бошад)
+    payout: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    # Баланси ПАС аз давр
+    balance_after: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), index=True
+    )
+
+    user: Mapped["User"] = relationship(foreign_keys=[user_id])
+
+
+class UserTraffic(Base):
+    """📍 Манбаи омадани корбар — маълумоти ҳадди ақал, бе IP-и хом.
+
+    Сабт дар вазифаи заминави́ (Celery / asyncio) анҷом мешавад, то
+    қайд/вуруд тез бошад. IP танҳо дар шакли пинҳоншуда нигоҳ дошта мешавад.
+    """
+
+    __tablename__ = "user_traffic"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, unique=True
+    )
+    # 🔗 Коди даъват ( танҳо код, на URL-и пурра )
+    referral_code: Mapped[str | None] = mapped_column(String(16))
+    # invite / telegram / instagram / direct / other
+    channel: Mapped[str] = mapped_column(
+        String(16), default="other", server_default=text("'other'")
+    )
+    country: Mapped[str | None] = mapped_column(String(64))
+    city: Mapped[str | None] = mapped_column(String(64))
+    device: Mapped[str | None] = mapped_column(String(48))
+    browser: Mapped[str | None] = mapped_column(String(48))
+    # Масалан: "37.27.245.xxx" — ҳеҷ гоҳ IP-и пурра нест
+    ip_masked: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class LoginBlockLog(Base):
+    """🚫 Кӯшишҳои басташуда — барои панели админ (бе маълумоти ҳассос)."""
+
+    __tablename__ = "login_block_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    phone_masked: Mapped[str] = mapped_column(String(32))
+    ip_masked: Mapped[str] = mapped_column(String(64))
+    endpoint: Mapped[str] = mapped_column(String(24), default="login")
+    retry_after: Mapped[int] = mapped_column(Integer, default=300)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), index=True
+    )
+
+
 class FaceChallenge(Base):
     """🎯 Чолиши лайвлес (liveness): якдафъаӣ + муҳлаташ кӯтоҳ.
 

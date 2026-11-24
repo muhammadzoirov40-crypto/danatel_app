@@ -16,9 +16,17 @@ import { api } from "../../api/client";
 import type { AdminStats, ProfitStats } from "../../types";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
+import type { LiveEvent } from "../../hooks/useAdminLive";
+import { formatSm } from "../../utils/money";
 
 /** Омори умумӣ */
-export default function Dashboard() {
+export default function Dashboard({
+  live,
+  refreshKey,
+}: {
+  live?: LiveEvent | null;
+  refreshKey?: number;
+} = {}) {
   const { t } = useApp();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [profit, setProfit] = useState<ProfitStats | null>(null);
@@ -36,6 +44,21 @@ export default function Dashboard() {
       .catch(() => {});
   }, [t]);
 
+  // 📡 Рақамҳо дар ҷояшон нав мешаванд (бе reload)
+  useEffect(() => {
+    if (refreshKey == null || refreshKey === 0) return;
+    void api.stats().then(setStats).catch(() => undefined);
+    void api.profitStats().then(setProfit).catch(() => undefined);
+  }, [refreshKey]);
+
+  useEffect(() => {
+    const type = live?.msg.type;
+    if (type === "purchase_new" || type === "user_registered" || type === "balance_changed") {
+      void api.stats().then(setStats).catch(() => undefined);
+      void api.profitStats().then(setProfit).catch(() => undefined);
+    }
+  }, [live]);
+
   if (err) return <div className="card p-6 text-rose-600">{err}</div>;
   if (!stats)
     return (
@@ -49,30 +72,26 @@ export default function Dashboard() {
   const cards: { label: string; value: string; icon: LucideIcon; tone: string }[] = [
     {
       label: t("revenueToday"),
-      value: `${stats.revenue_today_tjs.toLocaleString("tj-TJ")} ${t("currency")}`,
+      value: formatSm(stats.revenue_today_tjs),
       icon: Wallet,
       tone: "bg-emerald-50 text-emerald-700",
     },
     {
       label: t("revenue"),
-      value: `${stats.revenue_total_tjs.toLocaleString("tj-TJ")} ${t("currency")}`,
+      value: formatSm(stats.revenue_total_tjs),
       icon: TrendingUp,
       tone: "bg-brand-50 text-brand-700",
     },
     /* 💲 ФОИДА = даромад − нархи харид (танҳо маҳсулотҳои бо cost_tjs) */
     {
       label: t("profitToday"),
-      value: profit
-        ? `${profit.profit_today_tjs.toLocaleString("tj-TJ")} ${t("currency")}`
-        : "…",
+      value: profit ? formatSm(profit.profit_today_tjs) : "…",
       icon: PiggyBank,
       tone: "bg-teal-50 text-teal-700",
     },
     {
       label: t("profitTotal"),
-      value: profit
-        ? `${profit.profit_total_tjs.toLocaleString("tj-TJ")} ${t("currency")}`
-        : "…",
+      value: profit ? formatSm(profit.profit_total_tjs) : "…",
       icon: PiggyBank,
       tone: "bg-teal-100 text-teal-800",
     },

@@ -18,6 +18,8 @@ export interface Product {
   provider?: string;
   /** 🎯 Навъи маҳсулоти Leak Studio: likes | auto_likes | diamonds | levelup | indonesia */
   ls_kind?: string;
+  /** 👥 Шумораи харидорон (танҳо дар ҷавоби admin/games/{slug}/full) */
+  buyers_count?: number;
 }
 
 /** 💰 Нархи корбар: НАРХИ КӯҲНА (умумӣ) + НАРХИ ШАХСӢ (админ таъин кардааст) */
@@ -198,15 +200,11 @@ export interface CoinsInfo {
   coins_per_tjs: number;
   exchange_rate: number;
   min_exchange: number;
-  /** 🎡 Нархи гардиш дар сомонӣ (аз баланс) — аз backend */
-  spin_cost_tjs: string;
   referral_code: string;
   referred_count: number;
   /** 🔗 Ҳар 2 даъватшуда = N танга (аз backend) */
   referral_pair_coins: number;
   history: CoinTx[];
-  /** 🎮 Бозии интихобшуда дар саҳифаи Чарх (slug ё null) */
-  favorite_game: string | null;
 }
 
 /** 🪙 Натиҷаи ивази танга ба баланс */
@@ -217,40 +215,51 @@ export interface CoinsExchange {
   spent_coins: number;
 }
 
-/** 🎡 Як сегменти чарх — эҳтимолиёт аз вазнҳои сервер */
-export interface WheelSegment {
-  coins: number;
-  weight: number;
-  probability: number;
-  jackpot: boolean;
+/** ⚽ Катори ҷадвали душвории Пеналти */
+export interface PenaltyTier {
+  min_bet: string;
+  max_bet: string;
+  win_prob: number;
+  /** Холи бошад → кэффициенти modes */
+  coefficient: string | null;
 }
 
-/** 🎡 Бурди охирини корбарони дигар (танҳо сатрҳои воқеии DB) */
-export interface WheelRecentWin {
+/** ⚽ Маълумоти оммавии бозии Пеналти */
+export interface PenaltyConfig {
+  enabled: boolean;
+  min_bet: string;
+  max_bet: string;
+  zones: number;
+  modes: string[];
+  mode_coefficients: Record<string, string>;
+  tiers: PenaltyTier[];
+}
+
+/** ⚽ Натиҷаи як даври Пеналти */
+export interface PenaltyPlayResult {
+  round_id: number;
+  mode: "shoot" | "defend";
+  result: "win" | "loss";
+  goal: boolean;
+  zone: number;
+  bot_zone: number;
+  bet: string;
+  coefficient: string;
+  payout: string;
+  balance: number;
+}
+
+/** ⚽ Даври таърих */
+export interface PenaltyRoundRow {
   id: number;
-  name: string;
-  coins: number;
+  mode: string;
+  result: string;
+  bet: string;
+  zone: number;
+  bot_zone: number;
+  coefficient: string;
+  payout: string;
   created_at: string;
-}
-
-/** 🎡 Маълумоти чарх (оммавӣ, бе маълумоти шахсӣ) */
-export interface WheelData {
-  /** Нархи гардиш дар сомонӣ (аз баланс) — аз backend */
-  cost_tjs: string;
-  exchange_rate: number;
-  min_exchange: number;
-  total_spins: number;
-  segments: WheelSegment[];
-  recent_wins: WheelRecentWin[];
-}
-
-/** 🎡 Натиҷаи як гардиш — ҷоиза танҳо аз backend меояд */
-export interface WheelSpin {
-  prize: number;
-  jackpot: boolean;
-  /** Нархи гардиш дар сомонӣ (аз баланс) */
-  cost_tjs: string;
-  coins_after: number;
 }
 
 export interface AdminUser {
@@ -421,4 +430,62 @@ export interface AdminTopup extends Topup {
   user_id: number | null;
   user_phone: string | null;
   user_name: string | null;
+}
+
+// ========================== 🕵️ ТАФСИЛОТИ АДМИН ==========================
+/** ⚽ Як хариди корбар дар корти кушодашуда */
+export interface UserPurchase {
+  id: number;
+  product_name: string;
+  game_name: string;
+  price_tjs: number;
+  created_at: string;
+  status: string;
+}
+
+/** 📍 Манбаи омадани корбар (IP пинҳон) */
+export interface TrafficInfo {
+  referral_code: string | null;
+  channel: string;
+  country: string | null;
+  city: string | null;
+  device: string | null;
+  browser: string | null;
+  ip_masked: string | null;
+  created_at: string | null;
+}
+
+/** 🧾 Маълумоти кушодашудаи корбар */
+export interface UserDetails {
+  total_sum_tjs: number;
+  purchases_total: number;
+  purchases: UserPurchase[];
+  traffic: TrafficInfo | null;
+}
+
+/** 👤 Харидори маҳсулот */
+export interface ProductBuyer {
+  user_id: number;
+  name: string;
+  phone_masked: string;
+  /** 🔓 Танҳо барои админ (endpoint ҳифзшуда) */
+  phone?: string | null;
+  created_at: string;
+  price_tjs: number;
+  status: string;
+}
+
+export interface ProductBuyers {
+  buyers_total: number;
+  buyers: ProductBuyer[];
+}
+
+/** 🚫 Кӯшиши басташудаи вуруд */
+export interface LoginBlock {
+  id: number;
+  phone_masked: string;
+  ip_masked: string;
+  endpoint: string;
+  retry_after: number;
+  created_at: string;
 }

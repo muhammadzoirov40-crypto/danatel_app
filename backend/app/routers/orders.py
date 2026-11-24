@@ -18,7 +18,7 @@ from app.database import get_db
 from app.models import Game, Order, OrderStatus, PaymentMethod, Product, User
 from app.schemas import OrderCreate, OrderOut, PaymentInitOut
 from app.security import get_current_user, get_current_user_optional, require_admin
-from app.services import dc_service, telegram_service, wallet
+from app.services import dc_service, realtime, telegram_service, wallet
 from app.services.user_prices import effective_price
 
 logger = logging.getLogger("orders")
@@ -282,6 +282,25 @@ async def create_order(
 
     db.commit()
     db.refresh(order)
+
+    # 📡 Пардохти нав → панели админ (бе reload, ҳамаи админҳо)
+    try:
+        buyer = (user.full_name or user.username) if user else None
+        realtime.publish_admin(
+            db,
+            event="purchase_new",
+            data={
+                "order_id": order.id,
+                "user_id": order.user_id,
+                "buyer": buyer or "Меҳмон",
+                "product": product.get_name("tj"),
+                "game": game.get_name("tj"),
+                "amount": float(order.amount_tjs),
+                "status": order.status,
+            },
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("purchase_new publish ноком", exc_info=True)
 
     # ---------- Огоҳинома ба Telegram ----------
     try:

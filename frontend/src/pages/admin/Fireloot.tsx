@@ -4,12 +4,13 @@ import { api, ApiError } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import type { FirelootBalance, FirelootItem } from "../../types";
+import { formatSm } from "../../utils/money";
 
 /**
  * 🔥 FireLoot — ҳамон чизе, ки дар шарикии FireLoot мебинед:
  *   • Баланси ҳисоб ($) — воқеӣ аз API
  *   • Каталоги воқеӣ: ҳамаи бозиҳо/минтақаҳо бо нархи $
- *   • Нархи шумо (сомонӣ) + таъинот «Сомонӣ / $» — аз рӯи sku пайваст
+ *   • Нархи шумо (sm) + таъинот «sm / $» — аз рӯи sku пайваст
  *   • Ҳамоҳангсозӣ: минтақаи нав дар каталог → бо тугма сохта мешавад
  */
 export default function Fireloot() {
@@ -229,7 +230,7 @@ export default function Fireloot() {
                   <th className="text-left px-3 py-2 font-semibold">{t("region")}</th>
                   <th className="text-right px-3 py-2 font-semibold">$</th>
                   <th className="text-right px-3 py-2 font-semibold">
-                    {t("currency")} · {t("flYours")}
+                    sm · {t("flYours")}
                   </th>
                   <th className="text-right px-3 py-2 font-semibold">{t("flRate")}</th>
                 </tr>
@@ -254,7 +255,7 @@ export default function Fireloot() {
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums font-semibold">
                       {it.tjs != null ? (
-                        `${Number(it.tjs).toLocaleString("tj-TJ")} ${t("currency")}`
+                        formatSm(it.tjs)
                       ) : (
                         <span className="text-xs font-normal">{t("flNoMatch")}</span>
                       )}

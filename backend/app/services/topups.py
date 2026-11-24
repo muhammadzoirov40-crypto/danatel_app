@@ -26,6 +26,29 @@ from app.services import realtime, wallet
 logger = logging.getLogger("topups")
 
 
+def _notify(db, req: BalanceRequest) -> None:
+    """Ҳам мизоҷ, ҳам панели админ огоҳ мешаванд (бе reload)."""
+    realtime.publish(
+        db,
+        user_id=req.user_id,
+        event="topup_updated",
+        data={"request_id": req.id, "status": req.status},
+    )
+    try:
+        realtime.publish_admin(
+            db,
+            event="topup_updated",
+            data={
+                "request_id": req.id,
+                "status": req.status,
+                "user_id": req.user_id,
+                "amount": float(req.amount_tjs),
+            },
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("topup admin event ноком", exc_info=True)
+
+
 # =====================================================================
 # ❌ Хатогиҳо
 # =====================================================================
@@ -149,12 +172,7 @@ def approve_topup(
     # 📧 Email-и огоҳинома (агар SMTP танзим бошад) — ҳеҷ гоҳ хатогӣ نакунад
     # 📡 Зиндаи обновит: мизоҷ (модал/таби дигар) фавран рӯйхат +
     #    баланси навро бе refresh мегирад (баъди commit ✓)
-    realtime.publish(
-        db,
-        user_id=req.user_id,
-        event="topup_updated",
-        data={"request_id": req.id, "status": req.status},
-    )
+    _notify(db, req)
 
     if user.email:
         try:
@@ -211,12 +229,7 @@ def reject_topup(
     db.commit()
     db.refresh(req)
     # 📡 Зиндаи обновит барои мизоҷи дар модали «Пур кардани баланс»
-    realtime.publish(
-        db,
-        user_id=req.user_id,
-        event="topup_updated",
-        data={"request_id": req.id, "status": req.status},
-    )
+    _notify(db, req)
     logger.info("💳 Дархости #%s рад шуд (%s)", req.id, via)
     return req
 
@@ -274,12 +287,7 @@ def revert_topup(
     )
 
     # 📡 Зиндаи обновит: ҳолат + баланси хурдаи боз гирифташуда
-    realtime.publish(
-        db,
-        user_id=req.user_id,
-        event="topup_updated",
-        data={"request_id": req.id, "status": req.status},
-    )
+    _notify(db, req)
 
     logger.info(
         "🔄 Дархости #%s боз гирифта шуд (%s): −%s → %s",

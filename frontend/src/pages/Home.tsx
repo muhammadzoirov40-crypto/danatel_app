@@ -4,7 +4,7 @@ import { Gamepad2, Search, SearchX, ShieldAlert, Star, TriangleAlert, X } from "
 import { api } from "../api/client";
 import type { Game, Review } from "../types";
 import GameCard from "../components/GameCard";
-import CoinsCard from "../components/CoinsCard";
+import PenaltyPromo from "../components/PenaltyPromo";
 import PromoCarousel from "../components/PromoCarousel";
 import TrustTicker from "../components/TrustTicker";
 import { KEEP_BANNER_ON_HOME } from "../components/InfoSections";
@@ -230,9 +230,9 @@ export default function Home() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4">
-        {/* 🪙 KORTI PERS COINS + «Гардондан» → /wheel (танҳо баъди вуруд) */}
+        {/* ⚽ Промо-баннери Пеналти → /penalty (бевуруд → /login?next=/penalty) */}
         <div className="mt-3 sm:mt-4">
-          <CoinsCard />
+          <PenaltyPromo />
         </div>
 
         {/* ===== 3) 🎠 БАННЕР — дар заминаи сафед (кабуд аз боло поён рафт) ===== */}

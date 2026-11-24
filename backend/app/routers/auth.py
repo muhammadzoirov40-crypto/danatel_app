@@ -6,14 +6,14 @@ import logging
 import re
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import ratelimit
+from app import ratelimit_redis
 from app.config import settings
 from app.database import get_db
-from app.models import User
+from app.models import LoginBlockLog, User
 from app.schemas import (
     BalanceOut,
     ChangePasswordRequest,
@@ -32,7 +32,8 @@ from app.security import (
     revoke_token,
     verify_password,
 )
-from app.services import coins as coins_service
+from app.services import coins as coins_service, privacy, realtime
+from app.tasks.traffic import enqueue_traffic
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -61,20 +62,12 @@ _PHONE_RE = re.compile(r"^\d{10,15}$")
 MIN_PASSWORD = 8
 
 # 📵 Паёми ягона барои ҳамаи нокомиҳои вуруд — бе ифшои сабаб
-LOGIN_FAILED = "Номи корбар ё парол нодуруст"
+LOGIN_FAILED = "Парол нодуруст аст"
 
 
 def _normalize_phone(phone: str) -> str:
-    """Тоза кардани телефон: 992XXXXXXXXX ё +992XXXXXXXXX ё 0XXXXXXXXX."""
-    p = (phone or "").strip().replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
-    p = p.lstrip("+")
-    # Агар бо 0 оғоз шуда бошад (масалан 0XXXXXXXXX) → 992
-    if p.startswith("0") and len(p) == 9:
-        p = "992" + p[1:]
-    # Агар 9 рақам дошта бошад (бидеҳ иловаи 992)
-    if len(p) == 9:
-        p = "992" + p
-    return p
+    """Ягона шакл барои калидҳои Redis ва ҷустуҷӯи корбар."""
+    return privacy.normalize_phone(phone)
 
 
 def _weak_password(password: str, phone: str) -> str | None:
@@ -89,6 +82,98 @@ def _weak_password(password: str, phone: str) -> str | None:
 
 
 # =====================================================================
+# 🚦 МУҲОФИЗАТИ BRUTE-FORCE (Redis Lua, 3 кӯшиш / 5 дақиқа)
+# =====================================================================
+def _limits() -> tuple[int, int]:
+    attempts = max(1, settings.LOGIN_MAX_ATTEMPTS or settings.LOGIN_FAIL_LIMIT)
+    lock_seconds = max(1, settings.LOGIN_LOCK_SECONDS or settings.LOGIN_BLOCK_SECONDS)
+    return attempts, lock_seconds
+
+
+def _strict_hit(
+    request: Request, phone: str, endpoint: str = "login"
+) -> tuple[list[str], list[str], int, int]:
+    """`(counter_keys, lock_keys, боқимонда, қулф_бо_сония)`.
+
+    ⚠️ Қулф ПЕШ аз тафтиши парол ва ПЕШ аз ҳисоб кардани кӯшиш санҷида
+    мешавад → ҳатто пароли дуруст ҳангоми қулф 429 мегирад.
+    """
+    ip = privacy.client_ip(request)
+    counters = ratelimit_redis.keys_for(endpoint, phone, ip)
+    locks = ratelimit_redis.lock_keys_for(endpoint, phone, ip)
+
+    already = ratelimit_redis.lock_ttl(locks)
+    if already:
+        return counters, locks, 0, already
+
+    attempts, lock_seconds = _limits()
+    results = ratelimit_redis.hit(counters, attempts, lock_seconds)
+    remaining = min((r[1] for r in results), default=attempts)
+    blocked = [r for r in results if not r[0]]
+    retry = max((r[2] for r in blocked), default=0)
+    if retry:
+        retry = ratelimit_redis.set_locks(locks, lock_seconds)
+    return counters, locks, remaining, retry
+
+
+def _block_login(
+    db,
+    request: Request,
+    phone: str,
+    endpoint: str,
+    retry: int,
+) -> None:
+    """429 + сабти лог + огоҳинома ба админҳо."""
+    meta = privacy.collect_request_meta(request)
+    log = LoginBlockLog(
+        phone_masked=privacy.mask_phone(phone),
+        ip_masked=meta["ip_masked"],
+        endpoint=endpoint,
+        retry_after=int(retry),
+    )
+    db.add(log)
+    db.commit()
+    try:
+        realtime.publish_admin(
+            db,
+            event="login_blocked",
+            data={
+                "phone": log.phone_masked,
+                "ip": log.ip_masked,
+                "retry_after": log.retry_after,
+            },
+        )
+    except Exception:  # noqa: BLE001 — realtime набояд вурудро шиканад
+        logger.debug("login_blocked publish ноком", exc_info=True)
+    message = f"Кӯшишҳо аз ҳад зиёд шуданд. Баъд аз {retry} сония боз кӯшиш кунед."
+    raise HTTPException(
+        status_code=429,
+        detail={
+            "message": message,
+            "retry_after": int(retry),
+            "remaining_attempts": 0,
+        },
+        headers={
+            "Retry-After": str(retry),
+            "X-Remaining-Attempts": "0",
+        },
+    )
+
+
+def _failed_login(remaining: int) -> None:
+    """401 — ҳамон паём барои ҳама; танҳо кӯшишҳои боқимонда фарқ мекунад."""
+    left = max(0, remaining)
+    raise HTTPException(
+        status_code=401,
+        detail={
+            "message": f"{LOGIN_FAILED}. Кӯшишҳои боқимонда: {left}",
+            "remaining_attempts": left,
+        },
+        headers={"X-Remaining-Attempts": str(left)},
+    )
+
+
+# =====================================================================
 # 📱 ҚАЙДИ КОРБАР
 # =====================================================================
 @router.post("/register", response_model=Token)
@@ -100,12 +185,11 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     • Парол ≥ 8 ҳарф, ҳосси Argon2id
     • Баланси ибтидоӣ: 0 сомонӣ
     """
-    ratelimit.enforce(
-        request, "register", REGISTER_LIMIT, REGISTER_WINDOW,
-        identifier=_normalize_phone(payload.phone),
-    )
-
     phone = _normalize_phone(payload.phone)
+    keys, locks, remaining, retry = _strict_hit(request, phone, "register")
+    if retry:
+        _block_login(db, request, phone, "register", retry)
+
     if not _PHONE_RE.match(phone):
         raise HTTPException(status_code=422, detail="Рақами телефон нодуруст аст")
 
@@ -149,6 +233,22 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
             # Қайд набояд ноком шавад, вале хатогӣ бояд дида шавад
             logger.exception("Хатогии бонуси даъват (inviter=%s)", inviter.id)
 
+    # ✅ Қайди бомуваффақият — ҳисобкунак ва қулф пок мешаванд
+    ratelimit_redis.reset([*keys, *locks])
+
+    # 🧵 Корҳои вазнин (GeoIP / User-Agent / сабт) дар замина
+    enqueue_traffic(user.id, privacy.collect_request_meta(request), payload.referral_code)
+
+    # 📡 Огоҳинома ба панели админ (бе ягон маълумоти ҳассос)
+    try:
+        realtime.publish_admin(
+            db,
+            event="user_registered",
+            data={"user_id": user.id, "name": user.full_name or user.phone or f"#{user.id}"},
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("user_registered publish ноком", exc_info=True)
+
     token = _issue_token(user)
     return Token(access_token=token, is_admin=False, referral_applied=referral_applied)
 
@@ -167,9 +267,9 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     • Ҷавоби хато ЯГОНА аст → аз рӯйи он корбар вуҷуд дорад ё не фаҳмидан мумкин нест
     """
     phone = _normalize_phone(payload.phone)
-    ratelimit.enforce(
-        request, "login", LOGIN_LIMIT, LOGIN_WINDOW, identifier=phone
-    )
+    keys, locks, remaining, retry = _strict_hit(request, phone, "login")
+    if retry:
+        _block_login(db, request, phone, "login", retry)
 
     admin_phone = _normalize_phone(settings.ADMIN_PHONE)
     admin_password = settings.ADMIN_PASSWORD or ""
@@ -189,6 +289,8 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
             db.add(user)
             db.commit()
             db.refresh(user)
+        ratelimit_redis.reset([*keys, *locks])
+        enqueue_traffic(user.id, privacy.collect_request_meta(request), None)
         token = _issue_token(user)
         return Token(access_token=token, is_admin=True)
 
@@ -201,15 +303,29 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         if needs_rehash(user.password_hash):
             user.password_hash = hash_password(payload.password)
             db.commit()
+        ratelimit_redis.reset([*keys, *locks])
+        # 🔄 Агар манбаъ ҳанӯз сабт нашуда бошад (қайди кӯҳна) — дар замина илова шавад
+        enqueue_traffic(user.id, privacy.collect_request_meta(request), None)
         token = _issue_token(user)
         return Token(access_token=token, is_admin=bool(user.is_admin))
 
-    raise HTTPException(status_code=401, detail=LOGIN_FAILED)
+    _failed_login(remaining)
 
 
 # =====================================================================
 # 🚪 ХУРУҷ (бекор кардани токени ҷорӣ)
 # =====================================================================
+@router.get("/login-status")
+def login_status(phone: str = Query(default=""), request: Request = None) -> dict[str, object]:
+    """⏳ Ҳолати қулф бе ҳеҷ кӯшиш/ҳисоб (барои давом додани countdown)."""
+    normalized = _normalize_phone(phone) if (phone or "").strip() else "unknown"
+    locks = ratelimit_redis.lock_keys_for(
+        "login", normalized, privacy.client_ip(request)
+    )
+    retry = ratelimit_redis.lock_ttl(locks)
+    return {"locked": retry > 0, "retry_after": retry}
+
+
 @router.post("/logout")
 def logout(
     payload: dict = Depends(get_token_payload),
@@ -242,10 +358,11 @@ def change_password(
     • Баъди ивазкунӣ ҲАМАИ токенҳои кӯҳна бекор мешавад
       ва токени нав баргардонида мешавад (сеанс ҷорӣ идома меёбад)
     """
-    ratelimit.enforce(
-        request, "password_change", CHPWD_LIMIT, CHPWD_WINDOW,
-        identifier=str(user.id),
+    keys, locks, remaining, retry = _strict_hit(
+        request, str(user.id), "password_change"
     )
+    if retry:
+        _block_login(db, request, user.phone or "", "password_change", retry)
 
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=403, detail="Пароли кӯҳна нодуруст аст")
@@ -259,6 +376,7 @@ def change_password(
 
     user.password_hash = hash_password(new)
     db.commit()
+    ratelimit_redis.reset([*keys, *locks])
 
     # 🚫 Ҳамаи токенҳои кӯҳна (аз ҷумла токени ҷорӣ) беэътибор мешавад
     bump_token_version(db, user)

@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import type { AdminUser, UserPriceItem } from "../../types";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
+import { formatSm } from "../../utils/money";
 
 /**
  * 💰 Нархҳои шахсии ЯК корбар (талаби соҳиб 17.11.2026).
@@ -214,7 +215,7 @@ export default function UserPrices({
                             : "text-slate-700"
                         }`}
                       >
-                        {Number(it.base_price_tjs).toFixed(2)} {t("currency")}
+                        {formatSm(it.base_price_tjs)}
                       </div>
                     </div>
 

@@ -6,6 +6,8 @@ import { api, ApiError } from "../api/client";
 import { Ic } from "../components/Icons";
 import CountrySelect from "../components/CountrySelect";
 import { COUNTRIES, fullPhone, type Country } from "../data/countries";
+import { formatClock } from "../utils/countdown";
+import { useLoginLock } from "../hooks/useLoginLock";
 
 /**
  * 🔑 Вуруд / Қайд — як саҳифаи ягона (эталони нав).
@@ -29,12 +31,18 @@ export default function Login() {
   const [mode, setMode] = useState<"login" | "register">(
     refCode || wantRegister ? "register" : "login",
   );
+  const nextRaw = (searchParams.get("next") || searchParams.get("redirect") || "").trim();
+  const safeNext =
+    nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "";
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState<Country>(COUNTRIES[0]);
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  // 🚦 Маҳдудсозии вуруд: кӯшишҳои боқимонда (+ countdown аз useLoginLock)
+  const { locked, seconds, start, clear } = useLoginLock(phone);
+  const [remaining, setRemaining] = useState<number | null>(null);
   const [scrollable, setScrollable] = useState(false);
 
   const onPhoneChange = (v: string) => {
@@ -56,7 +64,9 @@ export default function Login() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (locked) return;
     setErr("");
+    setRemaining(null);
 
     const digits = fullPhone(country.dial, phone);
     if (digits.length < 9) {
@@ -76,8 +86,9 @@ export default function Login() {
     try {
       if (mode === "login") {
         await api.login(digits, password);
+        clear();
         await refreshUser();
-        nav("/profile");
+        nav(safeNext || "/profile");
       } else {
         await api.register({
           phone: digits,
@@ -88,21 +99,31 @@ export default function Login() {
         });
         localStorage.removeItem("danatel_ref");
         await refreshUser();
-        nav("/profile");
+        nav(safeNext || "/profile");
       }
     } catch (e2) {
       const status = e2 instanceof ApiError ? e2.status : 0;
-      setErr(
-        status === 401
-          ? t("loginFailed")
-          : status === 409
-            ? t("phoneExists")
-            : status === 429
-              ? t("tooManyAttempts")
-              : e2 instanceof ApiError
-                ? e2.message
-                : t("error"),
-      );
+      if (status === 429 && e2 instanceof ApiError) {
+        const retry = e2.retryAfter ?? Number(e2.message.match(/\d+/)?.[0] ?? 300);
+        start(retry, digits);
+        setRemaining(0);
+        setErr("");
+      } else {
+        if (status === 401 && e2 instanceof ApiError) setRemaining(e2.remainingAttempts);
+        setErr(
+          status === 401 && e2 instanceof ApiError && e2.message
+            ? e2.message
+            : status === 401
+              ? t("loginFailed")
+              : status === 409
+              ? t("phoneExists")
+              : status === 429
+                ? t("tooManyAttempts")
+                : e2 instanceof ApiError
+                  ? e2.message
+                  : t("error"),
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -251,13 +272,25 @@ export default function Login() {
               </div>
             </div>
 
-            {err && (
-              <div className="auth-error">{err}</div>
+            {(err || locked) && (
+              <div className="auth-error">
+                {locked
+                  ? t("loginRetryIn").replace("{n}", formatClock(seconds))
+                  : err}
+                {!locked &&
+                  remaining != null &&
+                  remaining > 0 &&
+                  !err.includes("Кӯшишҳои боқимонда") && (
+                    <span className="mt-1 block text-xs font-semibold">
+                      {t("loginAttemptsLeft").replace("{n}", String(remaining))}
+                    </span>
+                  )}
+              </div>
             )}
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || locked}
               className="auth-submit"
             >
               {loading ? (

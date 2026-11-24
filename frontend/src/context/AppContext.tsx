@@ -32,6 +32,8 @@ interface AppState {
 
   /** 🔄 Навсозии маълумоти корбар аз backend */
   refreshUser: () => Promise<void>;
+  /** 💰 Фавран баланси навро аз ҷавоби сервер нишон додан */
+  syncBalance: (value: number) => void;
   /** 🔑 Вуруд + боргирӣ */
   login: (phone: string, password: string) => Promise<boolean>;
   /** 📱 Қайд + боргирӣ */
@@ -163,6 +165,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void refreshUser();
   }, [refreshUser]);
 
+  /** 💰 Баланси фаврӣ аз ҷавоби даври бозӣ (бе интизори `/me`) */
+  const syncBalance = useCallback((value: number) => {
+    const next = Number(value);
+    setBalance(Number.isFinite(next) ? next : 0);
+  }, []);
+
   const login = useCallback(
     async (phone: string, password: string) => {
       try {
@@ -219,6 +227,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       balanceLoading,
       authReady,
       refreshUser,
+      syncBalance,
       login,
       register,
       logout,
@@ -228,7 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       theme,
       toggleTheme,
     }),
-    [lang, setLang, t, user, isAdmin, balance, balanceLoading, authReady, refreshUser, login, register, logout, search, theme, toggleTheme],
+    [lang, setLang, t, user, isAdmin, balance, balanceLoading, authReady, refreshUser, syncBalance, login, register, logout, search, theme, toggleTheme],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

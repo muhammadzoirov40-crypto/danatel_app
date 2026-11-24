@@ -35,3 +35,7 @@ npm-debug.log*
 # Файл танҳо тавассути /api/apk (токени админ) дастрас аст; статикӣ = 403.
 # Ба репозитории оммавӣ ҲАРГИЗ нагирифта мешавад (08.11.2026).
 frontend/public/AutoDonat-v1.0-debug.apk
+
+# ===== Танзимоти бозиҳо (маълумоти кории админ — ба git НАМЕРАВАД) =====
+backend/regions_enabled.json
+backend/penalty_config.json

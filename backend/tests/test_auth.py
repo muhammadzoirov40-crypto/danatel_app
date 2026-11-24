@@ -39,7 +39,7 @@ PASSWORD = "TestPassw0rd!"
 ADMIN_PASSWORD = settings.ADMIN_PASSWORD or ""
 
 # Ҳадди маҳдудсозии вуруд (аз app/routers/auth.py)
-LOGIN_LIMIT = 12
+LOGIN_LIMIT = 3  # 🔐 2 кӯшиши ноком → 401, кӯшиши 3-юм → 429 (қулф 5 дақиқа)
 
 
 # =====================================================================
@@ -175,8 +175,9 @@ def test_login_unknown_user(client: TestClient):
     )
     assert r.status_code == 401
     assert r2.status_code == 401
-    # Паём бояд якхела бошад → корбар вуҷуд дорад ё не фаҳмидан мумкин нест
-    assert r.json()["detail"] == r2.json()["detail"]
+    # Паём бояд якхела бошад → корбар вуҷуд дорад ё не фаҳмидан мумкин нест.
+    # (шумораи кӯшишҳои боқимонда дар IP-и умумӣ фарқ мекунад — онро хориҷ мекунем)
+    assert r.json()["detail"]["message"].split(".")[0] == r2.json()["detail"]["message"].split(".")[0]
 
 
 def test_admin_login(client: TestClient):
@@ -512,25 +513,36 @@ def test_login_rate_limit(client: TestClient):
             "/api/auth/login",
             json={"phone": phone, "password": f"WrongPass{i}!"},
         )
-        statuses.append(r.status_code)
+        statuses.append((r.status_code, r.json().get("detail")))
 
-    assert statuses.count(401) == LOGIN_LIMIT
-    last = statuses[-1]
-    assert last == 429, f"после {LOGIN_LIMIT} кӯшиш бояд 429 шавад, гирифт: {last}"
+    # 1–2: 401 + боқимонда 2, 1; 3 ва баъд: 429
+    assert [s for s, _ in statuses[:2]] == [401, 401]
+    assert statuses[0][1]["remaining_attempts"] == 2
+    assert statuses[1][1]["remaining_attempts"] == 1
+    assert all(status == 429 for status, _ in statuses[2:])
 
-    # Ҷавоб бояд Retry-After дошта бошад
+    last = statuses[-1][0]
+    assert last == 429, f"пас аз {LOGIN_LIMIT} кӯшиш бояд 429 шавад, гирифт: {last}"
+
+    # Ҷавоб бояд Retry-After + сонияҳо дар JSON дошта бошад
     r = client.post("/api/auth/login", json={"phone": phone, "password": "x"})
     assert r.status_code == 429
     assert r.headers.get("retry-after")
+    body = r.json()["detail"]
+    assert isinstance(body, dict)
+    assert body["retry_after"] > 0
+    assert body["remaining_attempts"] == 0
 
 
 def test_register_rate_limit(client: TestClient):
-    """Маҳдудсозии қайд: аз ҳад зиёд ҳисоби нав → 429."""
+    """Маҳдудсозии қайд: 3 кӯшиши такрорӣ → 429."""
+    phone = new_phone()
+    client.post("/api/auth/register", json={"phone": phone, "password": PASSWORD})
     last = None
-    for _ in range(9):
+    for _ in range(5):
         last = client.post(
             "/api/auth/register",
-            json={"phone": new_phone(), "password": PASSWORD},
+            json={"phone": phone, "password": PASSWORD},
         )
         if last.status_code == 429:
             break

@@ -36,26 +36,42 @@ _KEEPALIVE_PING = "ping"  # алоҳида — дар ws.py
 class _Sub:
     """Як пайвастшавии WebSocket (ба queue-и async-loop-и худаш)."""
 
-    __slots__ = ("user_id", "loop", "queue")
+    __slots__ = ("user_id", "loop", "queue", "is_admin")
 
-    def __init__(self, user_id: int, loop: asyncio.AbstractEventLoop, queue: asyncio.Queue):
+    def __init__(
+        self,
+        user_id: int,
+        loop: asyncio.AbstractEventLoop,
+        queue: asyncio.Queue,
+        is_admin: bool = False,
+    ):
         self.user_id = user_id
         self.loop = loop
         self.queue = queue
+        self.is_admin = is_admin
 
 
 _subs: set[_Sub] = set()
+_admins: set[_Sub] = set()
 _lock = threading.Lock()
 _thread: threading.Thread | None = None
 _stop = threading.Event()
 
 
 # ========================== 📥 ПАЙВАСТ / БЕ ПАЙВАСТ ==========================
-def subscribe(user_id: int) -> asyncio.Queue:
-    """Пайвастшавӣ → queue-и паёмҳо. Ҳатман `unsubscribe(queue)` занед."""
-    sub = _Sub(int(user_id), asyncio.get_running_loop(), asyncio.Queue(maxsize=50))
+def subscribe(user_id: int, is_admin: bool = False) -> asyncio.Queue:
+    """Пайвастшавӣ → queue-и паёмҳо. Ҳатман `unsubscribe(queue)` занед.
+
+    Админ ҳам ба гурӯҳи шахсии `user_id` ва ҳам ба гурӯҳи `admin`
+    пайваст мешавад — огоҳиномаҳои умумиро мегирад.
+    """
+    sub = _Sub(
+        int(user_id), asyncio.get_running_loop(), asyncio.Queue(maxsize=50), bool(is_admin)
+    )
     with _lock:
         _subs.add(sub)
+        if sub.is_admin:
+            _admins.add(sub)
     return sub.queue
 
 
@@ -64,6 +80,7 @@ def unsubscribe(queue: asyncio.Queue) -> None:
         for s in list(_subs):
             if s.queue is queue:
                 _subs.discard(s)
+                _admins.discard(s)
                 return
 
 
@@ -84,6 +101,45 @@ def _deliver(user_id: int, message: str) -> None:
             s.loop.call_soon_threadsafe(_put_safe, s.queue, message)
         except RuntimeError:
             pass  # loop аллакай баста шудааст — гум накардан
+
+
+def _deliver_admin(message: str) -> None:
+    """Ба ҳамаи админҳои ҳамон worker (аз ҳар тараф — sync ё thread)."""
+    with _lock:
+        targets = list(_admins)
+    for s in targets:
+        try:
+            s.loop.call_soon_threadsafe(_put_safe, s.queue, message)
+        except RuntimeError:
+            pass
+
+
+def publish_admin(db: Session, *, event: str, data: dict | None = None) -> None:
+    """Огоҳинома ба ГУРӮҲИ АДМИН ( танҳо пайвастҳои тасдиқшудаи admin )."""
+    message = json.dumps(
+        {
+            "type": event,
+            "origin": os.getpid(),
+            "admin": True,
+            **(data or {}),
+        },
+        ensure_ascii=False,
+    )
+    _deliver_admin(message)
+    try:
+        bind = db.get_bind()
+        if getattr(bind, "dialect", None) is None or bind.dialect.name != "postgresql":
+            return
+        from sqlalchemy import text
+
+        with bind.connect() as conn:
+            conn.execute(
+                text("SELECT pg_notify(:ch, :payload)"),
+                {"ch": _CHANNEL, "payload": message},
+            )
+            conn.commit()
+    except Exception:  # noqa: BLE001
+        logger.warning("realtime: pg_notify(admin) ноком", exc_info=True)
 
 
 def publish(
@@ -140,6 +196,9 @@ def _on_notify(payload: str) -> None:
         msg = json.loads(payload)
         # Ҳамон worker-и фиристанда — аллакай дар publish() дода шуд
         if int(msg.get("origin") or -1) == os.getpid():
+            return
+        if msg.get("admin"):
+            _deliver_admin(payload)
             return
         uid = int(msg.get("user_id") or 0)
     except (ValueError, TypeError, AttributeError):

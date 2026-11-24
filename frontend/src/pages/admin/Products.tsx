@@ -1,9 +1,23 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CircleCheck, DollarSign, Gamepad2, Gem, Loader2, Percent, Plus, Save, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  CircleCheck,
+  DollarSign,
+  Gamepad2,
+  Gem,
+  Loader2,
+  Percent,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
 import { api } from "../../api/client";
-import type { Game, Product } from "../../types";
+import type { Game, Product, ProductBuyers } from "../../types";
+import { STATUS_META } from "../../types";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
+import type { LiveEvent } from "../../hooks/useAdminLive";
+import { formatSm } from "../../utils/money";
 
 /** Логотипи хурди бозӣ дар тугмаи интихоб (ҷои emoji-и базаи маълумот) */
 function GameChipLogo({ g }: { g: Game }) {
@@ -24,7 +38,13 @@ function GameChipLogo({ g }: { g: Game }) {
 }
 
 /** Идораи бозиҳо + нархҳо (созиш танҳо бо тоҷикӣ, бо UI-и 4 забон) */
-export default function Products() {
+export default function Products({
+  live,
+  refreshKey,
+}: {
+  live?: LiveEvent | null;
+  refreshKey?: number;
+} = {}) {
   const { t } = useApp();
   const [games, setGames] = useState<Game[]>([]);
   const [active, setActive] = useState<string>("");
@@ -32,6 +52,11 @@ export default function Products() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
+  // 👥 Акордеони «Ки харидааст» — танҳо маҳсулоти кушодашуда
+  const [buyersId, setBuyersId] = useState<number | null>(null);
+  const [buyers, setBuyers] = useState<ProductBuyers | null>(null);
+  const [buyersLoading, setBuyersLoading] = useState(false);
+  const [buyersPage, setBuyersPage] = useState(0);
 
   const loadGames = useCallback(async () => {
     setLoading(true);
@@ -86,6 +111,50 @@ export default function Products() {
     setMsg(m);
     setTimeout(() => setMsg(""), 3000);
   };
+
+  /** 👥 Харидорон — ТАНҲО маҳсулоти кушодашуда, саҳифабандӣ */
+  const loadBuyers = useCallback(
+    async (id: number, page: number, append: boolean) => {
+      setBuyersLoading(true);
+      try {
+        const data = await api.adminProductBuyers(id, 20, page * 20);
+        setBuyers((prev) =>
+          append && prev && buyersId === id
+            ? { ...data, buyers: [...prev.buyers, ...data.buyers] }
+            : data,
+        );
+        setBuyersPage(page);
+      } catch {
+        /* дастрас нест */
+      } finally {
+        setBuyersLoading(false);
+      }
+    },
+    [buyersId],
+  );
+
+  const toggleBuyers = (id: number) => {
+    if (buyersId === id) {
+      setBuyersId(null);
+      return;
+    }
+    setBuyersId(id);
+    setBuyers(null);
+    setBuyersPage(0);
+    void loadBuyers(id, 0, false);
+  };
+
+  useEffect(() => {
+    if (refreshKey != null && refreshKey > 0) void loadDetail();
+  }, [loadDetail, refreshKey]);
+
+  useEffect(() => {
+    if (live?.msg.type === "purchase_new") {
+      void loadDetail();
+      if (buyersId != null) void loadBuyers(buyersId, 0, false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live]);
 
   /** 💱 Як рақам (%) → ҳамаи нархҳо иваз мешаванд:
    *  mode="current" аз нархи ҷорӣ · mode="cost" аз НАРХИ ХАРИД (пойдор) */
@@ -281,7 +350,12 @@ export default function Products() {
                      нав мешаванд (қаблан кӯҳна мемонид) */
                   key={`${p.id}-${p.price_tjs}-${p.cost_tjs ?? 0}`}
                   product={p}
-                  currency={t("currency")}
+                  buyersId={buyersId}
+                  buyers={buyersId === p.id ? buyers : null}
+                  buyersLoading={buyersLoading}
+                  buyersPage={buyersPage}
+                  onToggleBuyers={toggleBuyers}
+                  onMoreBuyers={() => void loadBuyers(p.id, buyersPage + 1, true)}
                   flUsd={p.sku ? flUsd[p.sku] : undefined}
                   onChange={async (patch) => {
                     try {
@@ -317,13 +391,23 @@ export default function Products() {
 
 function ProductRow({
   product: p,
-  currency,
+  buyersId,
+  buyers,
+  buyersLoading,
+  buyersPage,
+  onToggleBuyers,
+  onMoreBuyers,
   flUsd,
   onChange,
   onDelete,
 }: {
   product: Product;
-  currency: string;
+  buyersId: number | null;
+  buyers: ProductBuyers | null;
+  buyersLoading: boolean;
+  buyersPage: number;
+  onToggleBuyers: (id: number) => void;
+  onMoreBuyers: () => void;
   /** 💲 Нархи воқеии FireLoot ($) барои ин sku (аз каталоги воқеӣ) */
   flUsd?: number;
   onChange: (patch: Record<string, unknown>) => void | Promise<void>;
@@ -349,8 +433,32 @@ function ProductRow({
     }
   };
 
+  const expanded = buyersId === p.id;
+
   return (
-    <div className="px-4 py-3 flex flex-wrap items-end gap-3">
+    <div className="px-4 py-3">
+      {/* 👥 Сарлавҳаи маҳсулот — танҳо ҳангоми клик харидорон бор мешаванд */}
+      <button
+        type="button"
+        onClick={() => onToggleBuyers(p.id)}
+        aria-expanded={expanded}
+        aria-controls={`product-buyers-${p.id}`}
+        className="admin-card-head"
+      >
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <b className="truncate text-sm">{p.name}</b>
+          <span className="badge shrink-0 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {p.buyers_count ?? buyers?.buyers_total ?? 0} {t("whoBought")}
+          </span>
+        </span>
+        <ChevronDown
+          size={18}
+          aria-hidden="true"
+          className={`admin-chevron ${expanded ? "is-open" : ""}`}
+        />
+      </button>
+
+      <div className="flex flex-wrap items-end gap-3">
       <div className="flex-1 min-w-[140px]">
         <div className="font-medium text-sm">{p.name}</div>
         <div className="text-xs text-slate-500">
@@ -377,9 +485,7 @@ function ProductRow({
               value={price}
               onChange={(e) => setPrice(e.target.value)}
             />
-            <span className="text-xs text-slate-500 whitespace-nowrap">
-              {currency}
-            </span>
+            <span className="text-xs text-slate-500 whitespace-nowrap">sm</span>
           </div>
         </div>
         <div>
@@ -395,9 +501,7 @@ function ProductRow({
               placeholder="0"
               onChange={(e) => setCost(e.target.value)}
             />
-            <span className="text-xs text-slate-500 whitespace-nowrap">
-              {currency}
-            </span>
+            <span className="text-xs text-slate-500 whitespace-nowrap">sm</span>
           </div>
         </div>
       </div>
@@ -428,6 +532,66 @@ function ProductRow({
         >
           <Ic icon={Trash2} size="xs" />
         </button>
+      </div>
+      </div>
+
+      {/* 👥 Харидорон — танҳо ҳангоми кушодани ин маҳсулот */}
+      <div
+        id={`product-buyers-${p.id}`}
+        className={`admin-accordion ${expanded ? "is-open" : ""}`}
+        aria-hidden={!expanded}
+      >
+        {expanded && (
+          <div className="admin-detail">
+            {!buyers ? (
+              <div className="admin-detail-empty">
+                {buyersLoading ? <Loader2 size={16} className="animate-spin" /> : "—"}
+              </div>
+            ) : buyers.buyers.length === 0 ? (
+              <p className="admin-detail-empty">{t("noPurchases")}</p>
+            ) : (
+              <>
+                <div className="mb-2 text-xs font-semibold text-slate-500">
+                  {t("whoBought")}: {buyers.buyers_total}
+                </div>
+                <ul className="admin-detail-list">
+                  {buyers.buyers.map((b) => (
+                    <li key={`${b.user_id}-${b.created_at}`} className="admin-detail-row">
+                      <div className="min-w-0">
+                        <b className="block truncate text-sm">{b.name}</b>
+                        <span className="text-xs text-slate-500">
+                          {b.phone || b.phone_masked} · {new Date(b.created_at).toLocaleString("tj-TJ", {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                          })}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <b className="block text-sm text-emerald-600 dark:text-emerald-400">
+                          {formatSm(b.price_tjs)}
+                        </b>
+                        <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          {t(STATUS_META[b.status as keyof typeof STATUS_META]?.key ?? "status")}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {buyers.buyers.length < buyers.buyers_total && (
+                  <button
+                    type="button"
+                    onClick={onMoreBuyers}
+                    disabled={buyersLoading}
+                    className="btn-ghost mt-2 w-full text-xs"
+                  >
+                    {buyersLoading ? <Loader2 size={14} className="animate-spin" /> : null}
+                    {t("more")}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -509,7 +673,7 @@ function AddProduct({
           />
         </div>
         <div>
-          <label className="label">{t("price")} ({t("currency")})</label>
+          <label className="label">{t("price")} (sm)</label>
           <input
             className="input !py-2 text-sm"
             inputMode="decimal"

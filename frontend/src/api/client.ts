@@ -28,8 +28,12 @@ import type {
   User,
   UserPriceItem,
   UserSecret,
-  WheelData,
-  WheelSpin,
+  PenaltyConfig,
+  PenaltyPlayResult,
+  PenaltyRoundRow,
+  LoginBlock,
+  ProductBuyers,
+  UserDetails,
 } from "../types";
 
 const BASE = "/api";
@@ -102,9 +106,20 @@ function orderTokenFor(path: string): string | null {
 
 class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** ⏳ Retry-After аз сервер (429) — бароиcountdown дар экрани вуруд */
+  retryAfter: number | null;
+  /** 🔢 Кӯшишҳои боқимонда (401/429) */
+  remainingAttempts: number | null;
+  constructor(
+    status: number,
+    message: string,
+    retryAfter: number | null = null,
+    remainingAttempts: number | null = null,
+  ) {
     super(message);
     this.status = status;
+    this.retryAfter = retryAfter;
+    this.remainingAttempts = remainingAttempts;
   }
 }
 
@@ -128,14 +143,37 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    let detail = res.statusText;
+    let detail: unknown = res.statusText;
     try {
       const body = await res.json();
       detail = body.detail ?? detail;
     } catch {
       /* ignore */
     }
-    throw new ApiError(res.status, detail);
+    // ⚠️ 429 метавонад object бо retry_after бошад
+    const obj =
+      detail && typeof detail === "object" ? (detail as Record<string, unknown>) : null;
+    const message =
+      obj && typeof obj.message === "string"
+        ? obj.message
+        : typeof detail === "string"
+          ? detail
+          : res.statusText;
+    const headerRetry = Number(res.headers.get("retry-after") ?? "");
+    const headerRemaining = Number(res.headers.get("x-remaining-attempts") ?? "");
+    const retryAfter =
+      Number.isFinite(headerRetry) && headerRetry > 0
+        ? headerRetry
+        : obj && Number.isFinite(Number(obj.retry_after))
+          ? Number(obj.retry_after)
+          : null;
+    const remainingAttempts =
+      Number.isFinite(headerRemaining) && headerRemaining >= 0
+        ? headerRemaining
+        : obj && Number.isFinite(Number(obj.remaining_attempts))
+          ? Number(obj.remaining_attempts)
+          : null;
+    throw new ApiError(res.status, message, retryAfter, remainingAttempts);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
@@ -254,6 +292,11 @@ export const api = {
     setToken(res.access_token);
     return res;
   },
+  /** ⏳ Қулф ҳолати — ҳеҷ кӯшиш ҳисоб намекунад (countdown-ро давом медиҳад) */
+  loginStatus: (phone: string) =>
+    request<{ locked: boolean; retry_after: number }>(
+      `/auth/login-status?phone=${encodeURIComponent(phone)}`,
+    ),
 
   register: async (data: {
     phone: string;
@@ -375,21 +418,18 @@ export const api = {
   /** Тангаҳо + қоидаҳои ҳисоб + коди даъват + таърих */
   myCoins: () => request<CoinsInfo>("/coins/me"),
 
-  /** 🎮 Бозии интихобшуда (Чарх) — қабл аз гардиш */
-  setMyGame: (gameSlug: string) =>
-    request<{ game_slug: string }>("/coins/my-game", {
-      method: "POST",
-      body: JSON.stringify({ game_slug: gameSlug }),
-    }),
   /** 💱 Ивази танга ба баланс (танҳо адади куллӣ, N танга = 1 сомонӣ — аз .env) */
   exchangeCoins: () =>
     request<CoinsExchange>("/coins/exchange", { method: "POST" }),
 
-  // ========================== 🎡 ЧАРХ ==========================
-  /** Сегментҳо + эҳтимолиётҳои воқеӣ + бурди охирин (оммавӣ) */
-  wheel: () => request<WheelData>("/coins/wheel"),
-  /** Як гардиш — нарх АЗ БАЛАНС (сомонӣ), ҷоиза дар танга (backend ҳисоб мекунад) */
-  spinWheel: () => request<WheelSpin>("/coins/spin", { method: "POST" }),
+  // ========================== ⚽ ПЕНАЛТИ ==========================
+  /** Маълумоти оммавии бозӣ (ҳудудҳо, кэффициентҳо) */
+  penaltyConfig: () => request<PenaltyConfig>("/penalty/config"),
+  /** Як давр — нарх аз баланс, натиҷа аз сервер */
+  playPenalty: (data: { mode: "shoot" | "defend"; bet: number; zone: number }) =>
+    request<PenaltyPlayResult>("/penalty/play", { method: "POST", body: JSON.stringify(data) }),
+  /** Охирин даврҳои ман */
+  penaltyHistory: () => request<PenaltyRoundRow[]>("/penalty/history"),
 
   // ========================== АДМИН ==========================
   stats: () => request<AdminStats>("/admin/stats"),
@@ -441,6 +481,18 @@ export const api = {
     }),
   userTransactions: (userId: number) =>
     request<BalanceTx[]>(`/admin/users/${userId}/transactions`),
+  /** 🧾 Тафсилоти корбар (танҳо ҳангоми кушодани корт) */
+  adminUserDetails: (userId: number, limit = 20, offset = 0) =>
+    request<UserDetails>(
+      `/admin/users/${userId}/details?limit=${limit}&offset=${offset}`,
+    ),
+  /** 👤 Ки харид кардааст (танҳо ҳангоми кушодани маҳсулот) */
+  adminProductBuyers: (productId: number, limit = 20, offset = 0) =>
+    request<ProductBuyers>(
+      `/admin/products/${productId}/buyers?limit=${limit}&offset=${offset}`,
+    ),
+  /** 🚫 Кӯшишҳои басташуда (логи амният) */
+  adminLoginBlocks: () => request<LoginBlock[]>("/admin/security/login-blocks"),
   /** 🌍 Минтақаҳо: хомӯш/фаъол кардан аз панели админ */
   adminProductsVisibility: (game = "free-fire") =>
     request<{ game: string; products: { id: number; name: string; enabled: boolean }[] }>(
@@ -528,6 +580,10 @@ export const api = {
     ),
   // 🎯 Leak Studio BD — бастаҳои воқеӣ (нархи BDT; танҳо админ)
   lsPackages: () => request<LeakstudioPackages>("/admin/leakstudio/packages"),
+  // ⚽ Танзимоти Пеналти (админ)
+  penaltySettings: () => request<any>("/admin/penalty/settings"),
+  updatePenaltySettings: (payload: unknown) =>
+    request<any>("/admin/penalty/settings", { method: "PUT", body: JSON.stringify(payload) }),
 };
 
 export { ApiError };

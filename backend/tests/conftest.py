@@ -54,6 +54,10 @@ def client() -> TestClient:
 @pytest.fixture(autouse=True)
 def _fresh_limits():
     """Ҳар тест аз ҳисобкунакҳои rate-limit оғоз мешавад."""
+    from app import ratelimit_redis
+
     ratelimit.reset()
+    ratelimit_redis.clear_all()
     yield
     ratelimit.reset()
+    ratelimit_redis.clear_all()

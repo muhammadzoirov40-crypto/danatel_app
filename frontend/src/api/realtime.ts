@@ -21,9 +21,15 @@ export interface RealtimeMsg {
  * Пайваст мешавад → баргардонии `cleanup` (ҳатман баргардонед:
  * он socket-ро мебарад ва reconnect-ро бекор мекунад).
  */
-export function openRealtime(onEvent: (msg: RealtimeMsg) => void): () => void {
+export function openRealtime(
+  onEvent: (msg: RealtimeMsg) => void,
+  onStatus?: (connected: boolean, reconnected: boolean) => void,
+): () => void {
   const token = getToken() ?? "";
-  if (!token || typeof WebSocket === "undefined") return () => {};
+  if (!token || typeof WebSocket === "undefined") {
+    onStatus?.(false, false);
+    return () => {};
+  }
 
   let ws: WebSocket | null = null;
   let closed = false;
@@ -55,21 +61,21 @@ export function openRealtime(onEvent: (msg: RealtimeMsg) => void): () => void {
       } catch {
         return; // нодуруст — нодида
       }
-      if (msg.type === "topup_updated") {
-        onEvent(msg);
-      } else if (
-        msg.type === "ping" &&
-        ws &&
-        ws.readyState === WebSocket.OPEN
-      ) {
-        ws.send('{"type":"pong"}');
+      if (msg.type === "ping") {
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send('{"type":"pong"}');
+        return;
       }
+      // `hello` низ огоҳинома нест — боқимонда ҳама ба корбари интерфейс меравад
+      if (msg.type !== "hello") onEvent(msg);
     };
     ws.onopen = () => {
+      const wasReconnect = delay > 1000;
       delay = 1000; // пайваст шуд → буғум аз сифат
+      onStatus?.(true, wasReconnect);
     };
     ws.onclose = () => {
       ws = null;
+      onStatus?.(false, false);
       schedule();
     };
     ws.onerror = () => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Coins, Disc3, Info, LayoutGrid, Menu, Package, Send, Star } from "lucide-react";
+import { Goal, Info, LayoutGrid, Menu, Package, Send, Star } from "lucide-react";
 import { api } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { GoldCoin, Ic } from "./Icons";
@@ -19,7 +19,7 @@ import SidebarMenu from "./SidebarMenu";
  *  ҲАМАИ тугмаҳо ба функсияи воқеӣ пайванданд:
  *   · Феҳрист      → /
  *   · Фармоишҳои ман → /orders (ё /login)
- *   · Чарх          → /wheel (гардиши тангаҳо)
+ *   · Бозии пенальти → /penalty (бозии асосӣ)
  *   · Тақризҳо     → /reviews (саҳифаи алоҳида)
  *   · Дар бораи мo → бахши SEO дар саҳифаи асосӣ (#about)
  *   · TG           → https://t.me/ONLAYN_ALMAZ_TJ_bot
@@ -133,25 +133,6 @@ export default function Navbar() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  /** 🪙 Pers Coins (тангаҳо) — барои таблочаи сарлавҳа (3 қисм: icon/balans/coin) */
-  const [coins, setCoins] = useState<number | null>(null);
-  useEffect(() => {
-    if (!user) {
-      setCoins(null);
-      return;
-    }
-    let alive = true;
-    api
-      .myCoins()
-      .then((d) => {
-        if (alive) setCoins(d.coins);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [user, balance]);
-
   /** ⭐ Рейтинги воқеӣ аз ҷадвали тақризҳои тасдиқшуда → /reviews */
   const [sum, setSum] = useState<{ rating_avg: number; reviews_total: number } | null>(null);
   useEffect(() => {
@@ -200,7 +181,7 @@ export default function Navbar() {
        сарлавҳа ҳама ҷо мемонад (кашодани меню/баланс). */
     <>
     <header
-      className={`${pathname === "/" ? "" : "hidden md:block"} sticky top-0 z-40 nav-blue text-white`}
+      className={`${pathname === "/" || pathname === "/penalty" || pathname === "/home" ? "" : "hidden md:block"} sticky top-0 z-40 nav-blue text-white`}
     >
       <div className="mx-auto max-w-6xl px-3 sm:px-4 h-14 sm:h-16 flex items-center gap-1.5 sm:gap-2">
         {/* 💎 Логотипи расмӣ (SVG) + калимаи «donatshop».
@@ -212,7 +193,7 @@ export default function Navbar() {
 
         {/* 🔗 Пайвандҳо — танҳо аз lg (дар экранҳои хурд дар меню) */}
         <nav className="hidden lg:flex items-center gap-1 ml-1" aria-label={t("navCatalog")}>
-          <Link to="/" className={pillCls(pathname === "/")} aria-current={pathname === "/" ? "page" : undefined}>
+          <Link to="/home" className={pillCls(pathname === "/home")} aria-current={pathname === "/home" ? "page" : undefined}>
             <Ic icon={LayoutGrid} className="opacity-90" />
             <span>{t("navCatalog")}</span>
           </Link>
@@ -224,14 +205,14 @@ export default function Navbar() {
             <Ic icon={Package} className="opacity-90" />
             <span>{t("navOrders")}</span>
           </Link>
-          {/* 🎡 Чарх — саҳифаи воқеии гардиши тангаҳо */}
+          {/* ⚽ Пеналти */}
           <Link
-            to="/wheel"
-            className={pillCls(pathname === "/wheel")}
-            aria-current={pathname === "/wheel" ? "page" : undefined}
+            to={user ? "/penalty" : "/login?next=/penalty"}
+            className={pillCls(pathname === "/penalty")}
+            aria-current={pathname === "/penalty" ? "page" : undefined}
           >
-            <Ic icon={Disc3} className="opacity-90" />
-            <span>{t("wheel")}</span>
+            <Ic icon={Goal} className="opacity-90" />
+            <span>{t("playPenalty")}</span>
           </Link>
           <Link
             to="/reviews"
@@ -284,34 +265,18 @@ export default function Navbar() {
           <span>TG</span>
         </a>
 
-        {/* 🪙 Баланс — таблочаи 3 қисмӣ (мисли тасвир):
-            ① iconka (тиллоӣ) → ② balans (TJS) → ③ coin (Pers Coins).
-            Клик → /profile. Ҳама дар як сатр, фишурда. */}
+        {/* 💰 Баланс — танҳо маблағ (сомонӣ). Тангаҳо дар профил нишон дода мешаванд. */}
         <Link
           to={user ? "/profile" : "/login"}
-          aria-label={`${t("balance")}: ${user ? Number(balance || 0).toLocaleString("tj-TJ") : "0"}${
-            coins !== null ? `, Pers Coins ${coins}` : ""
-          }`}
+          aria-label={`${t("balance")}: ${user ? Number(balance || 0).toLocaleString("tj-TJ") : "0"}`}
           title={t("balance")}
           className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/20 hover:bg-white/30
                      px-2 sm:px-2.5 text-xs font-black text-white tabular-nums shrink-0
                      transition active:scale-95 focus-visible:outline-none focus-visible:ring-2
                      focus-visible:ring-white/70"
         >
-          {/* ① ICON — тангаи тиллоӣ (флипи 3D) */}
           <GoldCoin className="w-4 h-4 shrink-0 coin-spin" />
-          {/* ② BALANS (TJS) */}
           <span>{user ? Number(balance || 0).toLocaleString("tj-TJ") : "0"}</span>
-          {/* ③ COIN (Pers Coins) — агар мавҷуд бошад (флипи 3D) */}
-          {coins !== null && (
-            <>
-              <span aria-hidden className="opacity-50">·</span>
-              <span className="inline-flex items-center gap-1 text-amber-200">
-                <Ic icon={Coins} size="xs" className="coin-spin" />
-                <span>{coins}</span>
-              </span>
-            </>
-          )}
         </Link>
 
         {/* ☰ Меню — ҲАМАИ экранҳо (мобилӣ + десктоп); кушодани SIDEBAR */}

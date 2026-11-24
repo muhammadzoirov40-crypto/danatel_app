@@ -109,6 +109,26 @@ class Settings(BaseSettings):
     #    сабт мешавад — хатогии email ҷавобро бозмедорад)
     ADMIN_EMAIL: str = ""
 
+    # ===== 🔐 МУҲОФИЗАТ АЗ BRUTE-FORCE (Redis + Lua, atomic) =====
+    # Холӣ → ҳисобкунакҳо дар хотира (як process) кор мекунанд.
+    REDIS_URL: str = ""
+    LOGIN_MAX_ATTEMPTS: int = 3        # то 3 кӯшиши ноком
+    LOGIN_LOCK_SECONDS: int = 300      # қулф 5 дақиқа
+    # Номҳои кӯҳна барои мутобиқат (бартарӣ ба навиҳо дода мешавад)
+    LOGIN_FAIL_LIMIT: int = 3
+    LOGIN_BLOCK_SECONDS: int = 300
+
+    # ===== 🧵 ВАЗИФАҲОИ ЗАМИНАВӢ (Celery) =====
+    # Холӣ → вазифаҳо дар ҳамон process бо asyncio.create_task иҷро мешаванд.
+    CELERY_BROKER_URL: str = ""
+    CELERY_RESULT_BACKEND: str = ""
+    # 📍 GeoIP (ихтиёрӣ): файли .mmdb (MaxMind GeoLite2). Набошад → танҳо
+    #    кишвар аз сарлавҳаи `X-Country-Code` / `CF-IPCountry`.
+    GEOIP_DB_PATH: str = ""
+    # 📡 Проксиҳои боэътимод — танҳо аз инҳо X-Forwarded-For хонда мешавад
+    # (кома-ҷудо: "127.0.0.1,10.0.0.0/8"). Холӣ → шабакаҳои дохилӣ.
+    TRUSTED_PROXIES: str = ""
+
     # 🏭 МУҲИТ: production / development / test
     ENVIRONMENT: str = "production"
     # 📄 Swagger UI + OpenAPI. Дар production беҳтар хомӯш аст

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Bot,
+  ChevronDown,
   CircleCheck,
   CircleX,
   Copy,
@@ -24,8 +25,17 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../../api/client";
-import type { AdminUser, BalanceTx, TxKind, UserSecret } from "../../types";
-import { TX_META } from "../../types";
+import type {
+  AdminUser,
+  BalanceTx,
+  TrafficInfo,
+  TxKind,
+  UserDetails,
+  UserSecret,
+} from "../../types";
+import { STATUS_META, TX_META } from "../../types";
+import type { LiveEvent } from "../../hooks/useAdminLive";
+import { formatSm } from "../../utils/money";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import { copyText } from "../../utils/clipboard";
@@ -38,8 +48,14 @@ import UserPrices from "./UserPrices";
  *  - Тугмаи «Идоракунии баланс» → иловаи маблағ
  *  - Таърихи ҳамаи тағйирот (User, маблағ, сана, Admin, сабаб)
  */
-export default function Users() {
-  const { t } = useApp();
+export default function Users({
+  live,
+  refreshKey,
+}: {
+  live?: LiveEvent | null;
+  refreshKey?: number;
+} = {}) {
+  const { t, lang } = useApp();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -65,6 +81,12 @@ export default function Users() {
   const [pwdShow, setPwdShow] = useState(false);
   const [pwdShown, setPwdShown] = useState<{ id: number; val: string } | null>(null);
   const [copiedPwd, setCopiedPwd] = useState(false);
+
+  // 🧾 Акордеони тафсилот — танҳо корбари кушодашуда маълумот мегирад
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const [detail, setDetail] = useState<UserDetails | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailPage, setDetailPage] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -94,6 +116,52 @@ export default function Users() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 📡 Навсозии зинда: рӯйхат + корти кушодашуда бе reload
+  useEffect(() => {
+    if (refreshKey != null && refreshKey > 0) void load();
+  }, [load, refreshKey]);
+
+  /** 🧾 Маълумот танҳо барои корбари кушодашуда ва саҳифаи ҷорӣ */
+  const loadDetails = useCallback(
+    async (id: number, page: number, append: boolean) => {
+      setDetailLoading(true);
+      try {
+        const data = await api.adminUserDetails(id, 20, page * 20);
+        setDetail((prev) =>
+          append && prev
+            ? { ...data, purchases: [...prev.purchases, ...data.purchases] }
+            : data,
+        );
+        setDetailPage(page);
+      } catch {
+        /* корбар дастрас нест — тафсилот холӣ мемонад */
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [],
+  );
+
+  const toggleDetails = (id: number) => {
+    if (detailId === id) {
+      setDetailId(null);
+      return;
+    }
+    setDetailId(id);
+    setDetail(null);
+    setDetailPage(0);
+    void loadDetails(id, 0, false);
+  };
+
+  useEffect(() => {
+    if (!live) return;
+    if (live.msg.type === "user_registered" || live.msg.type === "balance_changed") {
+      void load();
+      if (detailId != null) void loadDetails(detailId, 0, false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live]);
 
   // ⏱️ Таймери флэш — кӯҳна пок мешавад → флэши дуюм пурра 3.5s нишон дода
   // мешавад (пештар таймери аввал флэши дуюмро зудтар мех кард)
@@ -226,6 +294,30 @@ export default function Users() {
               const sec = secrets[u.id];
               return (
               <div key={u.id} className="px-4 py-3">
+                {/* 🧾 Сарлавҳаи корт — клик/клавиатура бо аккордеон */}
+                <button
+                  type="button"
+                  onClick={() => toggleDetails(u.id)}
+                  aria-expanded={detailId === u.id}
+                  aria-controls={`user-details-${u.id}`}
+                  className="admin-card-head"
+                >
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <Ic icon={User} size="xs" className="shrink-0 text-brand-600" />
+                    <b className="truncate text-sm">
+                      {u.full_name || u.username || `#${u.id}`}
+                    </b>
+                    <span className="badge shrink-0 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      {u.orders_count} {t("purchaseCount")}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    size={18}
+                    aria-hidden="true"
+                    className={`admin-chevron ${detailId === u.id ? "is-open" : ""}`}
+                  />
+                </button>
+
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex-1 min-w-[160px]">
                     <div className="font-medium text-sm flex items-center gap-1.5">
@@ -427,7 +519,7 @@ export default function Users() {
                         Number(u.balance) > 0 ? "text-emerald-600" : "text-slate-400"
                       }`}
                     >
-                      {Number(u.balance).toFixed(2)} {t("somoni")}
+                      {formatSm(u.balance)}
                     </div>
                   </div>
 
@@ -510,6 +602,23 @@ export default function Users() {
 
                 {/* 💰 Нархҳои шахсии корбар: кӯҳна (умумӣ) + нав (таъини админ) */}
                 {priceId === u.id && <UserPrices user={u} flash={flash} />}
+
+                {/* 🧾 Тафсилот — ТАНҲО корбари кушодашуда */}
+                <div
+                  id={`user-details-${u.id}`}
+                  className={`admin-accordion ${detailId === u.id ? "is-open" : ""}`}
+                  aria-hidden={detailId !== u.id}
+                >
+                  {detailId === u.id && (
+                    <UserDetailsBlock
+                      details={detail}
+                      loading={detailLoading}
+                      page={detailPage}
+                      onMore={() => void loadDetails(u.id, detailPage + 1, true)}
+                      t={t}
+                    />
+                  )}
+                </div>
               </div>
               );
             })}
@@ -521,6 +630,119 @@ export default function Users() {
       {history && (
         <TxModal data={history} t={t} onClose={() => setHistory(null)} />
       )}
+    </div>
+  );
+}
+
+const CHANNEL_LABEL: Record<string, string> = {
+  invite: "channelInvite",
+  telegram: "channelTelegram",
+  instagram: "channelInstagram",
+  direct: "channelDirect",
+  other: "channelOther",
+};
+
+function fmtDate(value: string | null | undefined): string {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("tj-TJ", { dateStyle: "short", timeStyle: "short" });
+}
+
+/** 🧾 Тафсилоти як корбар (ҷамъи харид, манбаъ, рӯйхати харидҳо). */
+function UserDetailsBlock({
+  details,
+  loading,
+  onMore,
+  t,
+}: {
+  details: UserDetails | null;
+  loading: boolean;
+  page: number;
+  onMore: () => void;
+  t: (key: string) => string;
+}) {
+  if (!details) {
+    return (
+      <div className="admin-detail-empty">
+        {loading ? <Loader2 size={16} className="animate-spin" /> : "—"}
+      </div>
+    );
+  }
+  const tr: TrafficInfo | null = details.traffic;
+  const field = (label: string, value: string | null | undefined) => (
+    <div className="admin-detail-field">
+      <span>{label}</span>
+      <b>{value || "—"}</b>
+    </div>
+  );
+
+  return (
+    <div className="admin-detail">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="admin-detail-tile">
+          <span>{t("totalPurchases")}</span>
+          <b>{formatSm(details.total_sum_tjs)}</b>
+        </div>
+        <div className="admin-detail-tile">
+          <span>{t("purchaseCount")}</span>
+          <b>{details.purchases_total}</b>
+        </div>
+      </div>
+
+      <div className="admin-detail-section">
+        <h4>{t("fromWhere")}</h4>
+        <div className="admin-detail-grid">
+          {field(
+            t("fromWhere"),
+            tr ? t(CHANNEL_LABEL[tr.channel] ?? "channelOther") : "—",
+          )}
+          {field(t("refCodeLabel"), tr?.referral_code)}
+          {field("Кишвар", tr?.country)}
+          {field("Шаҳр", tr?.city)}
+          {field("Дастгоҳ", tr?.device)}
+          {field("Браузер", tr?.browser)}
+          {field("IP", tr?.ip_masked)}
+          {field(t("date"), fmtDate(tr?.created_at))}
+        </div>
+      </div>
+
+      <div className="admin-detail-section">
+        <h4>{t("whatBought")}</h4>
+        {details.purchases.length === 0 ? (
+          <p className="admin-detail-empty">{t("noPurchases")}</p>
+        ) : (
+          <ul className="admin-detail-list">
+            {details.purchases.map((p) => (
+              <li key={p.id} className="admin-detail-row">
+                <div className="min-w-0">
+                  <b className="block truncate text-sm">{p.product_name}</b>
+                  <span className="text-xs text-slate-500">{fmtDate(p.created_at)}</span>
+                </div>
+                <div className="text-right">
+                  <b className="block text-sm text-emerald-600 dark:text-emerald-400">
+                    {formatSm(p.price_tjs)}
+                  </b>
+                  <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {t(STATUS_META[p.status as keyof typeof STATUS_META]?.key ?? "status")}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {details.purchases.length < details.purchases_total && (
+          <button
+            type="button"
+            onClick={onMore}
+            disabled={loading}
+            className="btn-ghost mt-2 w-full text-xs"
+          >
+            {loading ? <Loader2 size={14} className="animate-spin" /> : null}
+            {t("more")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -557,8 +779,8 @@ function AddBalanceForm({
       }
       onDone(
         dir === "add"
-          ? `${t("balanceAdded")}: +${n.toFixed(2)} ${t("somoni")} → ${u.full_name || u.phone || "#" + u.id}`
-          : `${t("balanceDeducted")}: −${n.toFixed(2)} ${t("somoni")} → ${u.full_name || u.phone || "#" + u.id}`,
+          ? `${t("balanceAdded")}: +${formatSm(n)} → ${u.full_name || u.phone || "#" + u.id}`
+          : `${t("balanceDeducted")}: −${formatSm(n)} → ${u.full_name || u.phone || "#" + u.id}`,
       );
     } catch (e2) {
       setErr((e2 as Error)?.message ?? t("error"));
@@ -590,7 +812,7 @@ function AddBalanceForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div>
-          <label className="label">{t("amount")} ({t("somoni")})</label>
+          <label className="label">{t("amount")} (sm)</label>
           <input
             className="input !py-2 text-sm"
             inputMode="decimal"
@@ -635,7 +857,7 @@ function AddBalanceForm({
               {(Number(u.balance) - Number(amount)).toFixed(2)}
             </b>
           </span>
-          <span className="text-slate-400">{t("somoni")}</span>
+          <span className="text-slate-400">sm</span>
         </div>
       )}
 
@@ -719,7 +941,7 @@ function TxModal({
             <div className="text-xs text-slate-500">
               {data.user.full_name || data.user.phone || `#${data.user.id}`} ·{" "}
               {t("currentBalance")}:{" "}
-              <b>{Number(data.user.balance).toFixed(2)} {t("somoni")}</b>
+              <b>{formatSm(data.user.balance)}</b>
             </div>
           </div>
           <button
@@ -755,7 +977,7 @@ function TxModal({
                         {sign}
                         {Number(x.amount).toFixed(2)}
                       </b>{" "}
-                      <span className="text-slate-500">{t("somoni")}</span>
+                      <span className="text-slate-500">sm</span>
                       {x.order_id && (
                         <span className="text-xs text-slate-400">
                           {" "}

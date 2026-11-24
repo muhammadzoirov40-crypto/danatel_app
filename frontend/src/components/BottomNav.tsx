@@ -38,7 +38,7 @@ export default function BottomNav() {
   const [supportOpen, setSupportOpen] = useState(false);
   const [orderSearchOpen, setOrderSearchOpen] = useState(false);
 
-  const isHome = pathname === "/";
+  const isHome = pathname === "/home";
   const isProfile = pathname === "/profile";
   const isOrders = pathname === "/orders";
   const isLogin = pathname === "/login";
@@ -120,7 +120,7 @@ export default function BottomNav() {
                    px-2 pt-2 ${hideNav ? "hidden" : "flex"} items-stretch gap-1`}
       >
         {/* 1) Асосӣ */}
-        <Link to="/" onClick={handleHomeClick} aria-label={labels.home} title={labels.home} className={itemCls(isHome)}>
+        <Link to="/home" onClick={handleHomeClick} aria-label={labels.home} title={labels.home} className={itemCls(isHome)}>
           <Ic icon={House} size="md" strokeWidth={1.75} />
           <span className={labelCls(isHome)}>{labels.home}</span>
         </Link>

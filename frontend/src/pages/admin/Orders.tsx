@@ -18,6 +18,8 @@ import { STATUS_META } from "../../types";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import GameLogo from "../../components/GameLogo";
+import type { LiveEvent } from "../../hooks/useAdminLive";
+import { formatSm } from "../../utils/money";
 
 const FILTERS: (OrderStatus | "all")[] = [
   "all",
@@ -29,7 +31,13 @@ const FILTERS: (OrderStatus | "all")[] = [
 ];
 
 /** Идораи фармоишҳо */
-export default function Orders() {
+export default function Orders({
+  live,
+  refreshKey,
+}: {
+  live?: LiveEvent | null;
+  refreshKey?: number;
+} = {}) {
   const { t } = useApp();
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<string>("all");
@@ -98,6 +106,18 @@ export default function Orders() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // 📡 Фармоиши нав / навсозӣ → рӯйхат дар ҷояш нав мешавад
+  useEffect(() => {
+    if (refreshKey != null && refreshKey > 0) void load();
+  }, [load, refreshKey]);
+
+  useEffect(() => {
+    if (live?.msg.type === "purchase_new" || live?.msg.type === "topup_updated") {
+      void load();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live]);
 
   const setStatus = async (id: number, status: OrderStatus) => {
     setBusy(id);
@@ -309,7 +329,7 @@ export default function Orders() {
                     )}
                   </div>
                   <div className="font-semibold text-brand-700">
-                    {Number(o.amount_tjs).toLocaleString("tj-TJ")} {t("currency")}
+                    {formatSm(o.amount_tjs)}
                   </div>
                   {labels[o.id] && (
                     <div className="flex items-center gap-1.5 text-xs text-slate-600">

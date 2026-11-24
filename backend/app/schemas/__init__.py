@@ -251,27 +251,11 @@ class CoinsMeOut(BaseModel):
     coins_per_tjs: float = 0.1   # ҳар 1 сомонӣ = N танга (cashback) — 0.1 = 10 сомонӣ → 1 танга
     exchange_rate: int = 100     # N танга = 1 сомонӣ
     min_exchange: int = 100      # ҳадди ақал барои ивази танга ба баланс
-    # 🎡 Нархи гардиш дар сомонӣ (SPIN_COST_COINS/COINS_TO_TJS) — аз баланс
-    spin_cost_tjs: Decimal = Decimal("10.00")
     referral_code: str = ""
     referred_count: int = 0
     # 🔗 Қоидаи даъват: ҳар 2 даъватшуда = N танга (аз .env)
     referral_pair_coins: int = 0
     history: list[CoinTxOut] = []
-    # 🎮 Бозии интихобшуда (Чарх) — slug ё null (ҳанӯз интихоб накардааст)
-    favorite_game: str | None = None
-
-
-class CoinsMyGameIn(BaseModel):
-    """Интихоби бозии корбар пеш аз гардиши чарх."""
-
-    game_slug: str = Field(min_length=1, max_length=64)
-
-
-class CoinsMyGameOut(BaseModel):
-    """Тасдиқи бозии интихобшуда."""
-
-    game_slug: str
 
 
 class CoinsExchangeOut(BaseModel):
@@ -284,46 +268,71 @@ class CoinsExchangeOut(BaseModel):
 
 
 # =====================================================================
-# 🎡 ЧАРХИ БАХТ (Фаза 2)
+# ⚽ ПЕНАЛТИ (Фаза 3)
 # =====================================================================
 
 
-class WheelSegmentOut(BaseModel):
-    """Як сегменти чарх бо эҳтимолиёти воқеӣ аз вазнҳо."""
+class PenaltyTierOut(BaseModel):
+    """Як қатори «шарт → эҳтимолиёт + кэффициент» (азҷадвали админ)."""
 
-    coins: int
-    weight: int
-    probability: float
-    jackpot: bool = False
+    min_bet: Decimal
+    max_bet: Decimal
+    win_prob: float
+    # Холӣ = кэффициенти худи режим (modes) истифода мешавад
+    coefficient: Decimal | None = None
 
 
-class WheelRecentWinOut(BaseModel):
-    """Бурди охирини корбарони дигар (танҳо сатрҳои воқеии DB)."""
+class PenaltyConfigOut(BaseModel):
+    """Маълумоти оммавии бозӣ барои саҳифа (бе маълумоти шахсӣ)."""
+
+    enabled: bool = True
+    min_bet: Decimal = Decimal("1.00")
+    max_bet: Decimal = Decimal("500.00")
+    # Шумораи зонаҳои дарвоза (0..zones-1)
+    zones: int = 6
+    modes: list[str] = ["shoot", "defend"]
+    # Кэффициенти пешфарзи режим (агар дар сатр набошад)
+    mode_coefficients: dict[str, Decimal] = {}
+    # Ҷадвали душворӣ: баланс → эҳтимолиёр бурд + кэффициент
+    tiers: list[PenaltyTierOut] = []
+
+
+class PenaltyPlayIn(BaseModel):
+    """Дархости як давр — фронт ТАНҲО режим, шарт ва зона мефиристад."""
+
+    mode: str = Field(pattern="^(shoot|defend)$")
+    bet: Decimal = Field(gt=0)
+    zone: int = Field(ge=0, le=5)
+
+
+class PenaltyPlayOut(BaseModel):
+    """Натиҷаи як давр — ҳама аз сервер (фронт онро танҳо нишон медиҳад)."""
+
+    round_id: int
+    mode: str
+    result: str  # win / loss
+    # Оё ин натиҷа «ГОЛ» аст? (shoot: гол = бурд, defend: гол = бохт)
+    goal: bool
+    zone: int
+    bot_zone: int
+    bet: Decimal
+    coefficient: Decimal
+    payout: Decimal
+    balance: Decimal
+
+
+class PenaltyRoundOut(BaseModel):
+    """Як сатри таърихи даврҳо (барои корбар)."""
 
     id: int
-    name: str
-    coins: int
+    mode: str
+    result: str
+    bet: Decimal
+    zone: int
+    bot_zone: int
+    coefficient: Decimal
+    payout: Decimal
     created_at: datetime
-
-
-class WheelOut(BaseModel):
-    """Маълумоти чарх барои саҳифа (оммавӣ, бе маълумоти шахсӣ)."""
-
-    cost_tjs: Decimal = Decimal("10.00")   # нархи гардиш дар сомонӣ (аз баланс)
-    exchange_rate: int = 100
-    min_exchange: int = 100
-    total_spins: int = 0
-    segments: list[WheelSegmentOut] = []
-    recent_wins: list[WheelRecentWinOut] = []
-
-
-class WheelSpinOut(BaseModel):
-    """Натиҷаи як гардиш — ҷоиза танҳо аз backend меояд."""
-
-    prize: int
-    jackpot: bool = False
-    cost_tjs: Decimal
-    coins_after: int
 
 
 # =====================================================================
@@ -602,3 +611,70 @@ class UserPriceSet(BaseModel):
     """Нархи шахсии нав. Баробари нархи кӯҳна → сатр нест мешавад."""
 
     price_tjs: Decimal = Field(gt=0, le=1_000_000)
+
+
+# =====================================================================
+# 🕵️ ТАФСИЛОТИ КОРБАР / МАҲСУЛОТ (танҳо админ)
+# =====================================================================
+
+
+class TrafficOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    referral_code: str | None = None
+    channel: str = "—"
+    country: str | None = None
+    city: str | None = None
+    device: str | None = None
+    browser: str | None = None
+    ip_masked: str | None = None
+    created_at: datetime | None = None
+
+
+class UserPurchaseOut(BaseModel):
+    """Як хариди корбар (номи маҳсулот + нарх + сана + ҳолат)."""
+
+    id: int
+    product_name: str
+    game_name: str
+    price_tjs: Decimal
+    created_at: datetime
+    status: str
+
+
+class UserDetailsOut(BaseModel):
+    """Маълумоти кушодашудаи корбар (бо саҳифабандӣ)."""
+
+    total_sum_tjs: Decimal = Decimal("0.00")
+    purchases_total: int = 0
+    purchases: list[UserPurchaseOut] = []
+    traffic: TrafficOut | None = None
+
+
+class ProductBuyerOut(BaseModel):
+    """Харидори маҳсулот (телефон пинҳон)."""
+
+    user_id: int
+    name: str
+    phone_masked: str
+    # 🔓 Танҳо админ мебинад (endpoint бо require_admin ҳифз шудааст)
+    phone: str | None = None
+    created_at: datetime
+    price_tjs: Decimal
+    status: str
+
+
+class ProductBuyersOut(BaseModel):
+    buyers_total: int = 0
+    buyers: list[ProductBuyerOut] = []
+
+
+class LoginBlockOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    phone_masked: str
+    ip_masked: str
+    endpoint: str
+    retry_after: int
+    created_at: datetime

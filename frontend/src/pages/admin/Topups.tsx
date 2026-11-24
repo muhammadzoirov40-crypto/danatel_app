@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import type { LiveEvent } from "../../hooks/useAdminLive";
 import { CircleCheck, ExternalLink, Loader2, RefreshCw, Undo2, X } from "lucide-react";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
+import { formatSm } from "../../utils/money";
 import type { AdminTopup } from "../../types";
 
 type Filter = "" | "pending" | "approved" | "reverted" | "rejected";
@@ -29,7 +31,13 @@ const STATUS_CLS: Record<AdminTopup["status"], string> = {
  * 💳 Дархостҳои пур кардани баланс — санҷиш + қабул/рад.
  * Ҳамон амалиётҳо аз Telegram-бот ҳам кор мекунанд (як хидмат).
  */
-export default function Topups() {
+export default function Topups({
+  live,
+  refreshKey,
+}: {
+  live?: LiveEvent | null;
+  refreshKey?: number;
+} = {}) {
   const { t, lang } = useApp();
   const [rows, setRows] = useState<AdminTopup[]>([]);
   const [filter, setFilter] = useState<Filter>("");
@@ -52,6 +60,18 @@ export default function Topups() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 📡 Дархостҳо дар ҷояшон нав мешаванд (WX + fallback polling)
+  useEffect(() => {
+    if (refreshKey != null && refreshKey > 0) void load();
+  }, [load, refreshKey]);
+
+  useEffect(() => {
+    if (live?.msg.type === "topup_updated" || live?.msg.type === "balance_changed") {
+      void load();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live]);
 
   const decide = async (id: number, approve: boolean) => {
     if (busy !== null) return; // бе дубликация
@@ -155,7 +175,7 @@ export default function Topups() {
             >
               <div className="min-w-0">
                 <div className="font-bold text-sm text-slate-900 tabular-nums">
-                  #{r.id} · {Number(r.amount_tjs).toLocaleString("tj-TJ")} сомонӣ
+                  #{r.id} · {formatSm(r.amount_tjs)}
                 </div>
                 <div className="text-xs text-slate-500 truncate">
                   {r.user_name || r.user_phone || (r.user_id ? `#${r.user_id}` : "—")}

@@ -50,23 +50,39 @@ async def _writer(ws: WebSocket, queue: asyncio.Queue) -> None:
 @router.websocket("/api/ws")
 async def ws_endpoint(ws: WebSocket, token: str = Query(default="")) -> None:
     user_id: int | None = None
+    is_admin = False
     if token:
         try:
+            from sqlalchemy import select
+
+            from app.models import User
+
             with SessionLocal() as db:
                 payload = decode_token(token, db)
-            user_id = int(payload.get("sub") or 0) or None
+                uid = int(payload.get("sub") or 0) or None
+                if uid is not None:
+                    user = db.scalar(select(User).where(User.id == uid))
+                    # Танҳо корбари ҳақиқӣ ва токени ҷорӣ (token_version)
+                    if user is not None and int(payload.get("tv") or 0) == int(
+                        user.token_version or 0
+                    ):
+                        user_id = uid
+                        is_admin = bool(user.is_admin)
         except WebSocketDisconnect:
             raise
         except Exception:  # noqa: BLE001 — JWTError / нодуруст / бекоршуда
             user_id = None
+            is_admin = False
     if user_id is None:
         await ws.close(code=4401, reason="unauthorized")
         return
 
     await ws.accept()
-    queue = subscribe(user_id)
+    queue = subscribe(user_id, is_admin)
     try:
-        await ws.send_text(json.dumps({"type": "hello", "user_id": user_id}))
+        await ws.send_text(
+            json.dumps({"type": "hello", "user_id": user_id, "admin": is_admin})
+        )
         t_rx = asyncio.create_task(_reader(ws))
         t_tx = asyncio.create_task(_writer(ws, queue))
         done, _pending = await asyncio.wait(

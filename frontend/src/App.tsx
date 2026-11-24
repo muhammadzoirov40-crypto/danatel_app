@@ -1,5 +1,3 @@
-import { ShieldAlert } from "lucide-react";
-
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -16,8 +14,8 @@ import Footer from "./components/Footer";
 
 import UpdateToast from "./components/UpdateToast";
 import GameOpenAnim from "./components/GameOpenAnim";
-import { Ic } from "./components/Icons";
 import Home from "./pages/Home";
+import { getRouteLayout } from "./routeConfig";
 import LoadingScreen from "./components/LoadingScreen";
 
 const GameDetail = lazy(() => import("./pages/GameDetail"));
@@ -29,7 +27,7 @@ const Admin = lazy(() => import("./pages/admin/Admin"));
 const Login = lazy(() => import("./pages/Login"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
 const Profile = lazy(() => import("./pages/Profile"));
-const Wheel = lazy(() => import("./pages/Wheel"));
+const Penalty = lazy(() => import("./pages/Penalty"));
 const ReviewsPage = lazy(() => import("./pages/ReviewsPage"));
 const About = lazy(() => import("./pages/About"));
 
@@ -40,7 +38,7 @@ const About = lazy(() => import("./pages/About"));
  */
 function FooterOnlyHome() {
   const { pathname } = useLocation();
-  if (pathname !== "/") return null;
+  if (pathname !== "/" && pathname !== "/home") return null;
   return <Footer />;
 }
 
@@ -74,6 +72,77 @@ function RefCapture() {
   return null;
 }
 
+/**
+ * 🧩 Тарҳи асосии барнома.
+ *
+ * Танзими роҳ (`routeConfig`) муайян мекунад, ки сарлавҳаи умумӣ ва
+ * навигатсияи поёнӣ нишон дода шаванд ё не. Барои `/` ва `/penalty`
+ * `hideChrome: true` аст → бозии Пеналти пурраэкран мекушояд.
+ */
+function AppShell() {
+  const { pathname } = useLocation();
+  const { hideChrome } = getRouteLayout(pathname);
+
+  return (
+    <>
+      {!hideChrome && <Navbar />}
+      {!hideChrome && <ScrollProgress />}
+
+      <main
+        className={
+          hideChrome
+            ? "relative min-h-[100dvh] w-full max-w-full overflow-x-clip"
+            : "relative min-h-[calc(100dvh-4rem)] w-full max-w-full overflow-x-clip pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0"
+        }
+      >
+        {/* 🌅 Камарбанди кабуди ягона — дар ҳамаи саҳифаҳои муқаррарӣ */}
+        {!hideChrome && <div className="page-band" aria-hidden />}
+
+        <ErrorBoundary>
+          <Suspense fallback={<div className="min-h-[60vh]" aria-hidden />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/home" element={<Home />} />
+
+              <Route path="/game/:slug" element={<GameDetail />} />
+
+              <Route path="/order/:id" element={<OrderPage />} />
+
+              <Route path="/login" element={<Login />} />
+
+              <Route path="/profile" element={<Profile />} />
+              {/* 📦 Фармоишҳои ман — саҳифаи алоҳида (аз сарлавҳа) */}
+              <Route path="/orders" element={<MyOrders />} />
+              {/* ⚽ Пеналти — бозии гаронди */}
+              <Route path="/penalty" element={<Penalty />} />
+              {/* 📇 Муштариёни мо + Тақризҳои муштариён — саҳифаи алоҳида */}
+              <Route path="/reviews" element={<ReviewsPage />} />
+              {/* 📄 Дар бораи мо — маълумоти дароз (SEO/FAQ/тамос) */}
+              <Route path="/about" element={<About />} />
+              <Route path="/admin" element={<Admin />} />
+
+              {/* 🔁 Роҳҳои нопурра → ба саҳифаи асосӣ */}
+              <Route path="/index.html" element={<Navigate to="/" replace />} />
+              <Route path="/game" element={<Navigate to="/" replace />} />
+              <Route path="/game/" element={<Navigate to="/" replace />} />
+              <Route path="/catalog" element={<Navigate to="/home" replace />} />
+
+              {/* 🔁 Ҳар роҳи номаълум → ба асосӣ (ба ҷои 404) */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+
+      {/* 📱 Навигатсияи поёнӣ дар телефон — барои саҳифаҳои муқаррарӣ */}
+      {!hideChrome && <BottomNav />}
+
+      {/* 🦶 Футер — ТАНҲО дар саҳифаи асосӣ */}
+      {!hideChrome && <FooterOnlyHome />}
+    </>
+  );
+}
+
 export default function App() {
   // ⏳ Экрани боргирӣ — то 100% + fade-out (як state)
   const [loading, setLoading] = useState(true);
@@ -104,71 +173,7 @@ export default function App() {
         <GameOpenAnim />
         {/* 🔄 Авто-навсозӣ: версияи нав омад → тост + худаш reload */}
         <UpdateToast />
-        <Navbar />
-        <ScrollProgress />
-        <main className="relative min-h-[calc(100dvh-4rem)] w-full max-w-full overflow-x-clip pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
-
-          {/* 🌅 Камарбанди кабуди ягона — дар ҳамаи саҳифаҳо якхела */}
-
-          <div className="page-band" aria-hidden />
-
-          <ErrorBoundary>
-            <Suspense fallback={<div className="min-h-[60vh]" aria-hidden />}>
-            <Routes>
-
-              <Route path="/" element={<Home />} />
-
-              <Route path="/game/:slug" element={<GameDetail />} />
-
-              <Route path="/order/:id" element={<OrderPage />} />
-
-              <Route path="/login" element={<Login />} />
-
-              <Route path="/profile" element={<Profile />} />
-              {/* 📦 Фармоишҳои ман — саҳифаи алоҳида (аз сарлавҳа) */}
-              <Route path="/orders" element={<MyOrders />} />
-              {/* 🎡 Чарх — гардиши тангаҳо (Фаза 2) */}
-              <Route path="/wheel" element={<Wheel />} />
-              {/* 📇 Муштариёни мо + Тақризҳои муштариён — саҳифаи алоҳида */}
-              <Route path="/reviews" element={<ReviewsPage />} />
-              {/* 📄 Дар бораи мо — маълумоти дароз (SEO/FAQ/тамос) */}
-              <Route path="/about" element={<About />} />
-              <Route path="/admin" element={<Admin />} />
-
-
-              {/* 🔁 Роҳҳои нопурра → ба саҳифаи асосӣ */}
-
-              <Route path="/index.html" element={<Navigate to="/" replace />} />
-
-              <Route path="/game" element={<Navigate to="/" replace />} />
-
-              <Route path="/game/" element={<Navigate to="/" replace />} />
-
-              <Route path="/catalog" element={<Navigate to="/" replace />} />
-
-
-
-              {/* 🔁 Ҳар роҳи номаълум → ба асосӣ (ба ҷои 404) */}
-
-              <Route path="*" element={<Navigate to="/" replace />} />
-
-            </Routes>
-            </Suspense>
-          </ErrorBoundary>
-
-        </main>
-
-
-
-        {/* 📱 Навигатсияи поёнӣ дар телефон */}
-
-        <BottomNav />
-
-
-
-        {/* 🦶 Футер — ТАНҲО дар саҳифаи асосӣ (тибқи дархости корбар):
-            дар /game/…, /admin, /reviews, /login, /profile футер НЕСТ */}
-        <FooterOnlyHome />
+        <AppShell />
       </BrowserRouter>
     </AppProvider>
 

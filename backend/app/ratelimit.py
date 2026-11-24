@@ -69,9 +69,14 @@ def enforce(
     for key in (f"{bucket}:{ip}", f"{bucket}:{bucket}:{identifier}") if identifier else (f"{bucket}:{ip}",):
         allowed, retry = register_hit(key, limit, window)
         if not allowed:
+            # ⚠️ Як хил паём бо логини Redis — фойдакунанда ду хил хато набинад
             raise HTTPException(
                 status_code=429,
-                detail="Кӯшишҳо аз ҳад зиёданд. Лутфан камтар пештар санҷед",
+                detail={
+                    "message": f"Кӯшишҳо аз ҳад зиёд шуданд. Баъд аз {retry} сония боз кӯшиш кунед.",
+                    "retry_after": retry,
+                    "remaining_attempts": 0,
+                },
                 headers={"Retry-After": str(retry)},
             )
 

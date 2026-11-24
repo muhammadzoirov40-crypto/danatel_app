@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  Disc3,
   Download,
+  Goal,
   Info,
-  LayoutGrid,
   LogIn,
   LogOut,
   Moon,
@@ -42,7 +41,7 @@ import Logo from "./Logo";
  *  ҲАМАИ бандҳо ба функсияи воқеӣ пайванданд:
  *   · Феҳрист      → /
  *   · Фармоишҳои ман → /orders (ё /login)
- *   · Чарх          → /wheel
+ *   · Бозии пенальти → /penalty (асосӣ саҳифа / нест)
  *   · Тақризҳо     → /reviews
  *   · Дар бораи мo → #about (бахши SEO дар саҳифаи асосӣ)
  *   · Насб барнома → PWA prompt / iOS-дастур / HTTPS (танҳо вақте роҳ ҳаст)
@@ -158,7 +157,7 @@ export default function SidebarMenu({
   const onLogout = () => {
     onClose(() => {
       logout();
-      nav("/");
+      nav("/home");
     });
   };
 
@@ -276,34 +275,39 @@ export default function SidebarMenu({
               ⚠️ Унвони «МЕНЮ» АЗ САТР БАРДОРДА ШУД (талаби соҳиб, 28.10.2026);
               `aria-label` дар <nav> барои screen-reader боқӣ мондааст. */}
           <nav className="flex flex-col" aria-label={t("menu")}>
-            {/* ⚠️ «Феҳрист» — танҳо дар экранҳои калон (PC, >420px).
-                Дар мобилии 320–420px ПИНҲОН (талаби соҳиб, 28.10.2026),
-                зеро дар BottomNav ҳаст. `max-[420px]:hidden` = Tailwind. */}
             <button
               type="button"
-              onClick={() => go("/")}
-              className={`${rowCls} max-[420px]:hidden`}
+              onClick={() => {
+                if (!user) {
+                  onClose(() => nav("/login?next=/penalty"));
+                  return;
+                }
+                go("/penalty");
+              }}
+              className={`${rowCls} ${pathname === "/penalty" ? "!bg-blue-50 !text-blue-700 dark:!bg-blue-900/30 dark:!text-blue-300" : ""}`}
+              aria-current={pathname === "/penalty" ? "page" : undefined}
             >
-              <Ic icon={LayoutGrid} className="text-blue-500 shrink-0" />
-              {t("navCatalog")}
-            </button>
-
-            <button type="button" onClick={() => go("/wheel")} className={rowCls}>
-              <Ic icon={Disc3} className="text-purple-500 shrink-0" />
-              {t("wheel")}
+              <Ic icon={Goal} className={pathname === "/penalty" ? "text-blue-600 dark:text-blue-300 shrink-0" : "text-purple-500 shrink-0"} />
+              {t("playPenalty")}
             </button>
 
             <button
               type="button"
               onClick={() => go("/reviews")}
-              className={rowCls}
+              className={`${rowCls} ${pathname === "/reviews" ? "!bg-blue-50 !text-blue-700 dark:!bg-blue-900/30 dark:!text-blue-300" : ""}`}
+              aria-current={pathname === "/reviews" ? "page" : undefined}
             >
-              <Ic icon={Star} className="text-amber-400 fill-current shrink-0" />
+              <Ic icon={Star} className={pathname === "/reviews" ? "text-amber-500 fill-current shrink-0" : "text-amber-400 fill-current shrink-0"} />
               {t("navReviews")}
             </button>
 
-            <button type="button" onClick={goAbout} className={rowCls}>
-              <Ic icon={Info} className="text-slate-400 shrink-0" />
+            <button
+              type="button"
+              onClick={goAbout}
+              className={`${rowCls} ${pathname === "/about" ? "!bg-blue-50 !text-blue-700 dark:!bg-blue-900/30 dark:!text-blue-300" : ""}`}
+              aria-current={pathname === "/about" ? "page" : undefined}
+            >
+              <Ic icon={Info} className={pathname === "/about" ? "text-blue-600 dark:text-blue-300 shrink-0" : "text-slate-400 shrink-0"} />
               {t("navAbout")}
             </button>
 

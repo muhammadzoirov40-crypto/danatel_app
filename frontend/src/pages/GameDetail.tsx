@@ -100,7 +100,7 @@ export default function GameDetail() {
             <Ic icon={Frown} size="2xl" strokeWidth={1.75} />
           </div>
           <p className="text-slate-600 mb-6">{error || t("notFound")}</p>
-          <Link to="/" className="btn-primary">
+          <Link to="/home" className="btn-primary">
             {t("goHome")}
           </Link>
         </div>

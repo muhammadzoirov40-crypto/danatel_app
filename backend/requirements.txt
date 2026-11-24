@@ -32,6 +32,11 @@ httpx>=0.28.0
 # Telegram Bot
 aiogram>=3.15.0
 
+# ===== 📊 ИХТИЁРӢ: Redis (рат-лимит) + Celery (вазифаҳои заминави́) =====
+# Бе инҳо лоиҳа кор мекунад (fallback: ҳисобкунак дар хотира / asyncio).
+redis>=5.0.0
+celery>=5.3.0
+
 # Utils
 python-multipart>=0.0.20
 python-dotenv>=1.0.1

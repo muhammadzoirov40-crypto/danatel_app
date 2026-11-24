@@ -9,41 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.models import (
-    AuditLog,
-    BalanceRequest,
-    BalanceRequestStatus,
-    BalanceTransaction,
-    CoinTransactionKind,
-    Game,
-    Order,
-    OrderStatus,
-    Product,
-    User,
-)
-from app.schemas import (
-    AdminCoinsGrant,
-    AdminOrderUpdate,
-    AdminStats,
-    AdminTopupOut,
-    AdminUserOut,
-    BalanceAdjustRequest,
-    BalanceOut,
-    BalanceTransactionOut,
-    BotImportReport,
-    CoinsGrantOut,
-    GameDetailOut,
-    GameOut,
-    GameUpsert,
-    OrderOut,
-    ProductOut,
-    ProductUpdate,
-    ProductUpsert,
-    TopupDecideOut,
-)
+from app.models import (AuditLog,BalanceRequest,BalanceRequestStatus,BalanceTransaction,CoinTransactionKind,Game,Order,OrderStatus,Product,User,)
+from app.schemas import (AdminCoinsGrant,AdminOrderUpdate,AdminStats,AdminTopupOut,AdminUserOut,BalanceAdjustRequest,BalanceOut,BalanceTransactionOut,BotImportReport,CoinsGrantOut,GameDetailOut,GameOut,GameUpsert,OrderOut,ProductOut,ProductUpdate,ProductUpsert,TopupDecideOut,)
 from app.security import require_admin
 from app.routers.lookup import SLUG_SKU_PREFIXES, _fireloot
-from app.services import coins, telegram_service, topups, wallet
+from app.services import coins, leakstudio, realtime, telegram_service, topups, wallet
 from app.services.catalog_sync import _amount_of
 
 router = APIRouter(
@@ -274,6 +244,10 @@ def create_product(payload: ProductUpsert, db: Session = Depends(get_db)):
         amount=product.amount,
         is_popular=product.is_popular,
         is_active=product.is_active,
+        provider=product.provider or "",
+        ls_kind=product.ls_kind or "",
+        sku=product.sku or "",
+        cost_tjs=product.cost_tjs or 0,
     )
 
 
@@ -293,6 +267,10 @@ def update_product(product_id: int, payload: ProductUpdate, db: Session = Depend
         amount=product.amount,
         is_popular=product.is_popular,
         is_active=product.is_active,
+        provider=product.provider or "",
+        ls_kind=product.ls_kind or "",
+        sku=product.sku or "",
+        cost_tjs=product.cost_tjs or 0,
     )
 
 
@@ -383,6 +361,31 @@ async def fireloot_sync(db: Session = Depends(get_db)):
     from app.services.catalog_sync import sync_catalog
 
     return await sync_catalog(db)
+
+
+# =====================================================================
+# 🎯 LEAK STUDIO BD — бастаҳои воқеӣ (нархи BDT) барои эҷоди маҳсулот
+# =====================================================================
+@router.get("/leakstudio/packages")
+async def leakstudio_packages():
+    """📦 Рӯйхати бастаҳои Leak Studio (нархи воқеӣ дар BDT).
+
+    Ҳар навъ алоҳида: як хато (масалан 522) барои боқимонда халал
+    намерасонад → `errors: {kind: code}`. Дархостҳо: 5 (лимит 20/дақиқа/IP).
+    """
+    if not leakstudio.configured():
+        raise HTTPException(status_code=400, detail="LEAKSTUDIO_API_KEY нест")
+    packages: dict[str, list] = {}
+    errors: dict[str, str] = {}
+    for kind in leakstudio.KINDS:
+        try:
+            packages[kind] = await leakstudio.packages(kind)
+        except leakstudio.LSError as exc:  # noqa: BLE001 — як хатоҳамаро накушад
+            errors[kind] = exc.code
+    out: dict[str, object] = {"configured": True, "packages": packages}
+    if errors:
+        out["errors"] = errors
+    return out
 
 
 # =====================================================================
@@ -576,6 +579,16 @@ def add_balance(
     )
     db.commit()
 
+    # 📡 Тағйири баланс → ҳамаи админҳо (зинда)
+    try:
+        realtime.publish_admin(
+            db,
+            event="balance_changed",
+            data={"user_id": user.id, "balance": float(user.balance), "delta": float(payload.amount)},
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
     # 📧 Email notification (async-safe, won't block response)
     if user.email:
         try:
@@ -675,6 +688,16 @@ def deduct_balance(
         )
     )
     db.commit()
+
+    # 📡 Тағйири баланс → ҳамаи админҳо (зинда)
+    try:
+        realtime.publish_admin(
+            db,
+            event="balance_changed",
+            data={"user_id": user.id, "balance": float(user.balance), "delta": -float(payload.amount)},
+        )
+    except Exception:  # noqa: BLE001
+        pass
 
     orders_count = db.scalar(
         select(func.count(Order.id)).where(Order.user_id == user.id)

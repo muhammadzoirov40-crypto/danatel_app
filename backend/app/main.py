@@ -15,6 +15,7 @@ from app.database import init_db
 from app.models import User
 from app.routers import (
     admin,
+    admin_details,
     admin_extra,
     apk,
     auth,
@@ -22,6 +23,7 @@ from app.routers import (
     games,
     lookup,
     orders,
+    penalty,
     pricing,
     reviews,
     topups,
@@ -73,6 +75,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # 🔓 Браузер бояд сонияҳои блокро аз header хонад (JSON- низ ҳаст)
+    expose_headers=["Retry-After", "X-Remaining-Attempts"],
 )
 
 
@@ -93,12 +97,15 @@ app.include_router(orders.router)
 app.include_router(webhook.router)
 app.include_router(lookup.router)
 app.include_router(admin.router)
+app.include_router(admin_details.router)
 app.include_router(admin_extra.router)
 app.include_router(user_prices.router)
 app.include_router(apk.router)
 app.include_router(pricing.router)
 app.include_router(reviews.router)
 app.include_router(coins.router)
+app.include_router(penalty.router)
+app.include_router(penalty.admin_router)
 app.include_router(topups.router)
 app.include_router(ws.router)
 

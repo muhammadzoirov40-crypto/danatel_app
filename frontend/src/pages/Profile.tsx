@@ -473,7 +473,7 @@ export default function Profile() {
           type="button"
           onClick={() => {
             logout();
-            nav("/");
+            nav("/home");
           }}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--mf-card)] px-4 py-4 text-[15px] font-semibold text-[var(--mf-danger)] transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mf-danger)]"
         >
