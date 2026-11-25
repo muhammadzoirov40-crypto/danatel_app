@@ -267,6 +267,38 @@ def test_phone_formats_share_one_lock(client: TestClient):
     assert r3.status_code == 429
 
 
+def test_traffic_task_saves_only_minimal_data(client: TestClient):
+    """🧵 GeoIP/UA-коркард дар вазифаи заминави́: IP-и хом сабт намешавад."""
+    from app.models import UserTraffic
+    from app.tasks.traffic import process_traffic
+
+    register(client)
+    with SessionLocal() as db:
+        user = db.scalar(select(User).order_by(User.id.desc()).limit(1))
+        assert user is not None
+        uid = user.id
+    meta = {
+        "ip": "37.27.245.216",
+        "ip_masked": "37.27.245.xxx",
+        "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+        "AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1",
+        "referrer": "https://t.me/donatshop_bot",
+        "utm_source": "",
+        "country_hint": "TJ",
+    }
+    assert process_traffic(uid, meta, None) is True
+    with SessionLocal() as db:
+        row = db.scalar(select(UserTraffic).where(UserTraffic.user_id == uid))
+        assert row is not None
+        assert row.channel == "telegram"
+        assert row.referral_code is None
+        assert row.device == "Мобилӣ"
+        assert row.browser == "Safari"
+        assert row.country == "TJ"
+        assert row.ip_masked == "37.27.245.xxx"
+        assert "37.27.245.216" not in str(row.ip_masked)
+
+
 def test_parallel_requests_never_exceed_limit(client: TestClient):
     """24 дархости ҳамзамон — на бештар аз 2-то 401 (бе race)."""
     from concurrent.futures import ThreadPoolExecutor

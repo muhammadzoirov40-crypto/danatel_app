@@ -25,6 +25,8 @@ if settings.CELERY_BROKER_URL:
             task_ignore_result=not bool(settings.CELERY_RESULT_BACKEND),
             task_acks_late=True,
             worker_prefetch_multiplier=1,
+            task_default_queue="default",
+            imports=("app.tasks.traffic",),
         )
     except Exception:  # noqa: BLE001 — celery насб нашудааст
         celery_app = None

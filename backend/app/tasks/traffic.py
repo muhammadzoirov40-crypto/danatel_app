@@ -91,17 +91,21 @@ def process_traffic(user_id: int, meta: dict[str, Any], referral_code: str | Non
         # Танҳо майдонҳои холӣ навсозӣ мешаванд (маълумоти қаблӣ гум намешавад)
         if not row.referral_code and referral_code:
             row.referral_code = referral_code[:16]
-        if not row.channel or row.channel == "other":
-            row.channel = channel
+        # Такрори даъват / UTM-и воқеӣ «мустақим»-и пешинаро ислоҳ мекунад
+        if not row.channel or row.channel in ("other", "direct") or referral_code:
+            if channel != "direct" or referral_code:
+                row.channel = channel
         if not row.country and country:
             row.country = country
         if not row.city and city:
             row.city = city
-        if not row.device:
+        # Агар қайди кӯҳна «Компютер»/«Дигар» гузошта бошад, маълумоти
+        # дақиқтари воридшавӣ онро ислоҳ мекунад (бе гум кардани дигар соҳаҳо).
+        if not row.device or row.device in ("Компютер", "—"):
             row.device = _parse_device(ua)
-        if not row.browser:
+        if not row.browser or row.browser in ("Дигар", "—"):
             row.browser = _parse_browser(ua)
-        if not row.ip_masked or row.ip_masked == "—":
+        if not row.ip_masked or row.ip_masked in ("—", "testclient", "unknown"):
             row.ip_masked = ip_masked
         db.commit()
         return True

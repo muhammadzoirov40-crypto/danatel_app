@@ -22,9 +22,6 @@ services:
     build: ./backend
     container_name: danatel_api
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg2://danatel:danatel_secret@db:5432/danatel
       SECRET_KEY: ${SECRET_KEY:-change_me_long_random_secret}
@@ -34,10 +31,46 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
-      ADMIN_PHONE: ${ADMIN_PHONE:-992000000000
+      ADMIN_PHONE: ${ADMIN_PHONE:-992000000000}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-3}
+      LOGIN_LOCK_SECONDS: ${LOGIN_LOCK_SECONDS:-300}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     ports:
       - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  redis:
+    image: redis:7-alpine
+    container_name: danatel_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  celery:
+    build: ./backend
+    container_name: danatel_celery
+    restart: unless-stopped
+    command: celery -A app.tasks.celery_app:celery_app worker --loglevel=INFO --queues=default --concurrency=2
+    environment:
+      DATABASE_URL: postgresql+psycopg2://danatel:danatel_secret@db:5432/danatel
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-}
+      GEOIP_DB_PATH: ${GEOIP_DB_PATH:-}
+      SECRET_KEY: ${SECRET_KEY:-change_me_long_random_secret}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
   web:
     build: ./frontend
