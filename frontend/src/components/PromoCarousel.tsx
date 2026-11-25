@@ -44,6 +44,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+  const [iconFailed, setIconFailed] = useState<Record<string, boolean>>({});
   const reduced = useReducedMotion();
   const n = games.length;
 
@@ -124,31 +125,55 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
               {/* Мундариҷа */}
               <div className="relative z-10 flex min-h-[210px] sm:min-h-[300px] flex-col justify-center
                               p-5 sm:p-8 max-w-[72%] sm:max-w-[58%]">
-                {/* Chip */}
-                <span
-                  className="inline-flex w-fit items-center gap-1.5 rounded-full bg-black/40
-                             backdrop-blur px-3 py-1 text-[11px] font-extrabold uppercase
-                             tracking-wide ring-1 ring-white/20"
-                >
-                  <Ic icon={Gamepad2} size="xs" className="opacity-80" />
-                  {g.name}
-                </span>
+                {/* 🎮 Иконкаи бозӣ — бо заминаи мудаввар (на танҳо геймпад) */}
+                <div className="flex w-full min-w-0 items-center gap-2.5">
+                  <span
+                    className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden
+                               rounded-2xl border border-white/35 bg-white/15
+                               shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] backdrop-blur-sm"
+                  >
+                    {g.image_url && !iconFailed[g.id] ? (
+                      <img
+                        src={g.image_url}
+                        alt=""
+                        aria-hidden
+                        width={56}
+                        height={56}
+                        draggable={false}
+                        onError={() =>
+                          setIconFailed((v) => ({ ...v, [g.id]: true }))
+                        }
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Ic icon={Gamepad2} size="md" className="text-white/80" />
+                    )}
+                  </span>
+
+                  <span
+                    className="inline-flex min-w-0 items-center rounded-full bg-black/40
+                               backdrop-blur px-3 py-1 text-[11px] font-extrabold uppercase
+                               tracking-wide ring-1 ring-white/20"
+                  >
+                    <span className="truncate">{g.name}</span>
+                  </span>
+                </div>
 
                 {/* Рақами калон — нарх + асбоб ДАР ЯК ХАТ */}
                 {g.min_price_tjs != null ? (
-                  <h3 className="mt-2 text-2xl sm:text-4xl font-extrabold leading-none tracking-tight whitespace-nowrap">
-                    <span className="text-sm sm:text-base font-bold opacity-85 align-middle mr-1.5">
+                  <h3 className="mt-2 text-xl sm:text-4xl font-extrabold leading-none tracking-tight whitespace-nowrap">
+                    <span className="text-xs sm:text-base font-bold opacity-85 align-middle mr-1 sm:mr-1.5">
                       {t("from")}
                     </span>
-                    <span className="text-3xl sm:text-5xl font-black">
+                    <span className="text-2xl sm:text-5xl font-black">
                       {Number(g.min_price_tjs).toLocaleString("tj-TJ")}
                     </span>
-                    <span className="ml-1.5 text-base sm:text-xl font-bold opacity-90">
+                    <span className="ml-1 sm:ml-1.5 text-sm sm:text-xl font-bold opacity-90">
                       {t("currency")}
                     </span>
                     {/* асбоб (масалан «кристалл») — дар ҳамон хат */}
                     {g.currency && (
-                      <span className="ml-1.5 text-sm sm:text-lg font-semibold opacity-75 align-middle">
+                      <span className="ml-1 sm:ml-1.5 text-xs sm:text-lg font-semibold opacity-75 align-middle">
                         {g.currency}
                       </span>
                     )}
