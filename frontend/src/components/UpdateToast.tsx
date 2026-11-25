@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Spinner } from "./ui/micro";
 import { useLocation } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 
@@ -173,12 +173,7 @@ export default function UpdateToast() {
       className="fixed inset-x-3 bottom-24 z-[55] mx-auto flex max-w-md items-center gap-2.5 rounded-2xl border border-blue-200 bg-white/95 p-2.5 pl-3 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.4)] backdrop-blur md:bottom-6"
     >
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.75)]">
-        <RefreshCw
-          size={17}
-          strokeWidth={2.5}
-          aria-hidden
-          className="animate-spin motion-reduce:animate-none"
-        />
+        <Spinner size={17} color="#fff" label="Updating" />
       </span>
       <p className="min-w-0 flex-1 text-[12.5px] font-semibold leading-snug text-slate-800">
         {t("updateAvailable")}

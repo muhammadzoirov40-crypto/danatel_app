@@ -7,14 +7,13 @@ import {
   LayoutGrid,
   LogIn,
   LogOut,
-  Moon,
   Settings,
   Star,
-  Sun,
   UserPlus,
   X,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { DayNight } from "../components/ui/micro";
 import { LANGS } from "../i18n";
 import { httpsUrl } from "../utils/https";
 import {
@@ -373,35 +372,15 @@ export default function SidebarMenu({
           {/* 🌙 Мавзӯ — ТАНҲО ҳангоми вуруд (соҳиб: «маҳзӯи рӯшан/торик»,
               дар саҳифаи қайд/вуруд тугмаи мавзӯ НЕСТ) */}
           {user && (
-          <div className="flex items-center gap-2" role="group" aria-label={t("theme")}>
-            {([
-              { key: "light" as const, icon: Sun, label: t("themeLight") },
-              { key: "dark" as const, icon: Moon, label: t("themeDark") },
-            ]).map((m) => {
-              const active = theme === m.key;
-              return (
-                <button
-                  key={m.key}
-                  type="button"
-                  onClick={() => {
-                    if (theme !== m.key) toggleTheme();
-                  }}
-                  aria-pressed={active}
-                  aria-label={m.label}
-                  title={m.label}
-                  className={`inline-flex items-center justify-center gap-1.5 min-h-10 flex-1 rounded-xl px-3
-                              text-[13px] font-semibold transition active:scale-[0.97]
-                              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
-                                active
-                                  ? "bg-blue-500 text-white shadow-sm"
-                                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                              }`}
-                >
-                  <Ic icon={m.icon} size="xs" />
-                  {m.label}
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-3" role="group" aria-label={t("theme")}>
+            <DayNight
+              theme={theme}
+              label={t("theme")}
+              onToggle={(next) => { if (theme !== next) toggleTheme(); }}
+            />
+            <span className="text-[13px] font-semibold text-slate-600 dark:text-slate-300">
+              {theme === "dark" ? t("themeDark") : t("themeLight")}
+            </span>
           </div>
           )}
 

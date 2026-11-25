@@ -26,6 +26,7 @@ import BalanceCard from "../components/profile/BalanceCard";
 import QuickActions from "../components/profile/QuickActions";
 import ProfileMenu, { type ProfileMenuRow } from "../components/profile/ProfileMenu";
 import { copyText } from "../utils/clipboard";
+import { useToast } from "../components/ui/micro";
 
 /**
  * 👤 ПРОФИЛИ КОРБАР — услуби MegaFon (dark theme, танҳо layout + ранг):
@@ -93,12 +94,14 @@ export default function Profile() {
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const balanceText = formatMoney(balance);
+  const toast = useToast();
 
   // 📋 Нусхаи ID (маҳаллӣ — ягон дархост ба сервер намеравад)
   const copyId = async () => {
     if (!user) return;
     if (await copyText(String(user.id))) {
       setIdCopied(true);
+      toast("ID нусхабардорӣ шуд", "success");
       setTimeout(() => setIdCopied(false), 1800);
     }
   };
@@ -108,6 +111,7 @@ export default function Profile() {
     if (!user) return;
     if (await copyText(new Date(user.created_at).toLocaleDateString(lang))) {
       setDateCopied(true);
+      toast("Сана нусхабардорӣ шуд", "success");
       setTimeout(() => setDateCopied(false), 1800);
     }
   };

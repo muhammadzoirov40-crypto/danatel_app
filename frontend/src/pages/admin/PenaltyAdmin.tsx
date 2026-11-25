@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { api } from "../../api/client";
+import { Toggle } from "../../components/ui/micro";
 
 export default function PenaltyAdmin() {
   const [loading, setLoading] = useState(true);
@@ -58,10 +59,10 @@ export default function PenaltyAdmin() {
       {ok && <div className="rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">Сабт шуд</div>}
       {data && (
         <>
-          <label className="flex items-center gap-2 text-sm font-bold">
-            <input type="checkbox" checked={data.enabled} onChange={(e) => setField("enabled", e.target.checked)} />
+          <div className="flex items-center gap-2 text-sm font-bold">
+            <Toggle checked={!!data.enabled} label="Фаъол" onChange={(v) => setField("enabled", v)} />
             Фаъол
-          </label>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1">Мин. шарт</label>

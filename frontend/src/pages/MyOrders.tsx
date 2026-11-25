@@ -10,6 +10,7 @@ import BackButton from "../components/BackButton";
 import StickyHeader from "../components/StickyHeader";
 import GameLogo from "../components/GameLogo";
 import { Ic } from "../components/Icons";
+import { Skeleton } from "../components/ui/micro";
 
 /**
  * 📦 ФАРМОИШҲОИ МАН — саҳифаи алоҳидаи ТАНҲО фармоишҳои корбари ҷорӣ.
@@ -70,9 +71,9 @@ export default function MyOrders() {
     return (
       <div className="profile-soft min-h-[calc(100vh-4rem)]">
         <div className="mx-auto max-w-3xl px-4 py-8 space-y-4">
-          <div className="card h-12 w-64 animate-pulse bg-slate-100" aria-hidden />
-          <div className="card h-40 animate-pulse bg-slate-100" aria-hidden />
-          <div className="card h-40 animate-pulse bg-slate-100" aria-hidden />
+          <div className="card h-12 w-64 bg-slate-100"><Skeleton lines={1} height={24} /></div>
+          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
+          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
         </div>
       </div>
     );
