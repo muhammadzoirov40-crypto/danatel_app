@@ -308,7 +308,7 @@ export default function Users({
                       {u.full_name || u.username || `#${u.id}`}
                     </b>
                     <span className="badge shrink-0 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {u.orders_count} {t("purchaseCount")}
+                      {u.orders_count} харид
                     </span>
                   </span>
                   <ChevronDown
