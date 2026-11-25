@@ -11,9 +11,9 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v19"; // v19 (25.11.2026): promo icon tile + 320px fit
-// (real game icon with a rounded background; price/chip no longer overflow).
-// v1–v18 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
+const CACHE = "donatshop-v20"; // v20 (26.11.2026): merged My Orders + Game IDs page
+// (real game icon tile + independent panes; SW cleared for the new UI).
+// v1–v19 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
   /^\/assets\//,
   /^\/face-models\//,
