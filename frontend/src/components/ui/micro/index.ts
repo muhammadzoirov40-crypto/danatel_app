@@ -6,3 +6,4 @@ export { Toast, ToastProvider, useToast, type ToastTone, type ToastData } from "
 export { DayNight, type DayNightProps } from "./DayNight";
 export { Copy, type CopyProps } from "./Copy";
 export { useReducedMotion } from "./useReducedMotion";
+export { Ic } from "../../Icons";

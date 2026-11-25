@@ -122,6 +122,8 @@ export interface Order {
   status: OrderStatus;
   amount_tjs: number;
   player_id: string;
+  /** 🏷️ Ник-и снепшот (ҳангоми фармоиш) */
+  player_nickname?: string | null;
   /** 🌍 Минтақаи интихобшуда (CIS / BRAZIL / MLBB RUSSIA …) */
   region?: string;
   payment_method: string;
@@ -139,6 +141,27 @@ export interface Order {
   payment_link?: string | null;
   payment_card?: string | null;
   payment_phone?: string | null;
+}
+
+export interface GameIdGame {
+  id: number;
+  slug: string;
+  name: string;
+  emoji?: string;
+  currency?: string;
+  image_url?: string | null;
+  player_id_label?: string;
+}
+
+export interface GameId {
+  id: number;
+  game: GameIdGame;
+  /** 🎮 IDи воқеии бозӣ (барои копироиши тамом: рақам ё символҳои дуруст) */
+  game_id: string;
+  /** 🏷️ Ники ихтиёрӣ; барои "—" нулиро истифода баред */
+  nickname?: string | null;
+  created_at?: string;
+  updated_at?: string | null;
 }
 
 export interface PaymentInit {

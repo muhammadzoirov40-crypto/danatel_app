@@ -1,76 +1,149 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, Copy, Gamepad2, Inbox, Loader2, PackageOpen, RefreshCw } from "lucide-react";
+import { Inbox, Loader2, PackageOpen, RefreshCw } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { api } from "../api/client";
-import { copyText } from "../utils/clipboard";
-import type { Order } from "../types";
-import StatusBadge from "../components/StatusBadge";
+import type { GameId, Order } from "../types";
 import BackButton from "../components/BackButton";
 import StickyHeader from "../components/StickyHeader";
-import GameLogo from "../components/GameLogo";
-import { Ic } from "../components/Icons";
-import { Skeleton } from "../components/ui/micro";
+import OrderCard from "../components/OrderCard";
+import GameIdCard from "../components/GameIdCard";
+import TwoPaneLayout from "../components/TwoPaneLayout";
+import { Ic, Skeleton } from "../components/ui/micro";
 
-/**
- * 📦 ФАРМОИШҲОИ МАН — саҳифаи алоҳидаи ТАНҲО фармоишҳои корбари ҷорӣ.
- *
- * Аз сарлавҳа («Фармоишҳои ман») бевосита ба ин ҷо меафтомад,
- * на ба профил (таъхири талаботи корбар).
- *
- * Ҳеҷ маълумоти сохта нест: ҳама аз `GET /api/orders/my`,
- * статусҳо аз ягонаи манбаи `STATUS_META`.
- */
+interface PaneShellProps {
+  title: string;
+  count: number;
+  body: ReactNode;
+}
+
+function PaneShell({ title, count, body }: PaneShellProps) {
+  return (
+    <div className="min-w-full space-y-3">
+      <div
+        className="sticky top-0 z-10 -mx-4 rounded-2xl border-b border-slate-200/80 bg-[#f5f9ff]/85 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-slate-950/85 md:mx-0"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="truncate text-base font-extrabold tracking-tight text-slate-700 dark:text-slate-200">
+            {title}
+          </h2>
+          <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-slate-500 shadow-sm dark:bg-white/10 dark:text-slate-300">
+            {count}
+          </span>
+        </div>
+      </div>
+      {body}
+    </div>
+  );
+}
+
+function OrdersSkeleton({ n = 4 }: { n?: number }) {
+  return (
+    <div className="space-y-2">
+      {Array.from({ length: n }, (_, i) => (
+        <div
+          key={i}
+          className="flex min-h-[88px] items-center gap-3 rounded-2xl card p-3.5"
+        >
+          <div aria-hidden className="h-11 w-11 rounded-xl bg-slate-200 dark:bg-slate-700" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton lines={1} height={18} />
+            <Skeleton lines={2} height={12} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function IdsSkeleton({ n = 3 }: { n?: number }) {
+  return (
+    <ul className="space-y-2">
+      {Array.from({ length: n }, (_, i) => (
+        <li
+          key={i}
+          className="flex gap-3 rounded-xl border border-slate-200 p-4 dark:border-white/10"
+        >
+          <div aria-hidden className="h-11 w-11 rounded-xl bg-slate-200 dark:bg-slate-700" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton lines={1} height={20} />
+            <Skeleton lines={1} height={12} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ErrorBox({ msg, retry }: { msg: string; retry: () => void }) {
+  const { t } = useApp();
+  return (
+    <div
+      role="alert"
+      className="card rounded-xl border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+    >
+      <div>{msg}</div>
+      <button type="button" onClick={retry} className="btn-ghost mt-2 text-sm">
+        <Ic icon={RefreshCw} />
+        {t("retry")}
+      </button>
+    </div>
+  );
+}
+
 export default function MyOrders() {
-  const { t, lang, user, authReady } = useApp();
   const nav = useNavigate();
-
+  const { t, lang, user, authReady } = useApp();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [err, setErr] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [copiedPid, setCopiedPid] = useState<string | null>(null);
+  const [ids, setIds] = useState<GameId[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [idsLoading, setIdsLoading] = useState(true);
+  const [ordersErr, setOrdersErr] = useState("");
+  const [idsErr, setIdsErr] = useState("");
+  const [filter, setFilter] = useState("all");
 
-  // 🎮 IDҳои бозӣ — аз фармоишҳои воқеӣ (ягона, бе такрор).
-  // Аз профил ба ин ҷо оварда шуд (талаби корбар).
-  const gameIds = useMemo(() => {
-    const seen = new Map<string, { id: string; game: string }>();
-    for (const o of orders) {
-      const pid = (o.player_id || "").trim();
-      if (pid && !seen.has(pid)) {
-        seen.set(pid, { id: pid, game: o.game_name || "" });
-      }
+  const loadOrders = useCallback(async () => {
+    setOrdersLoading(true);
+    setOrdersErr("");
+    try {
+      setOrders(await api.myOrders(lang));
+    } catch (e) {
+      setOrdersErr((e as Error)?.message || t("error"));
+    } finally {
+      setOrdersLoading(false);
     }
-    return [...seen.values()];
-  }, [orders]);
+  }, [lang, t]);
 
-  // Ҳангоми боргирии аввалия анҷом ёфт → агар вуруд накарда бошад, ба /login
+  const loadIds = useCallback(async () => {
+    setIdsLoading(true);
+    setIdsErr("");
+    try {
+      setIds(await api.gameIds(lang));
+    } catch (e) {
+      setIdsErr((e as Error)?.message || t("error"));
+    } finally {
+      setIdsLoading(false);
+    }
+  }, [lang, t]);
+
   useEffect(() => {
-    if (!user && authReady) nav("/login", { replace: true });
+    if (user) {
+      void loadOrders();
+      void loadIds();
+    }
+  }, [user, loadOrders, loadIds]);
+
+  useEffect(() => {
+    if (!user && authReady) {
+      nav("/login", { replace: true });
+    }
   }, [user, authReady, nav]);
 
-  const load = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    setErr("");
-    try {
-      setOrders(await api.myOrders());
-    } catch (e) {
-      setErr((e as Error)?.message || t("error"));
-    } finally {
-      setLoading(false);
-    }
-  }, [user, t]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // Скелетон ҲАМЕША пас аз `authReady` → дар саҳифаи холӣ намеистад
   if (!user) {
-    if (authReady) return null; // → эффект боло ба `/login` меафтонад
+    if (authReady) return null;
     return (
       <div className="profile-soft min-h-[calc(100vh-4rem)]">
-        <div className="mx-auto max-w-3xl px-4 py-8 space-y-4">
+        <div className="mx-auto max-w-3xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8">
           <div className="card h-12 w-64 bg-slate-100"><Skeleton lines={1} height={24} /></div>
           <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
           <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
@@ -79,159 +152,162 @@ export default function MyOrders() {
     );
   }
 
+  const uniqueGames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const o of orders) {
+      if (o.game_slug && !map.has(o.game_slug)) map.set(o.game_slug, o.game_name || o.game_slug);
+    }
+    return [...map.entries()];
+  }, [orders]);
+
+  const activeFilter = useMemo(
+    () => (uniqueGames.some(([slug]) => slug === filter) ? filter : "all"),
+    [uniqueGames, filter],
+  );
+
+  const filteredOrders = useMemo(
+    () =>
+      activeFilter === "all"
+        ? orders
+        : orders.filter((o) => o.game_slug === activeFilter),
+    [orders, activeFilter],
+  );
+
+  const updateGameId = async (id: number, nickname: string | null) => {
+    const updated = await api.updateGameId(id, { nickname });
+    setIds((list) => list.map((x) => (x.id === id ? updated : x)));
+  };
+
+  const deleteGameId = async (id: number) => {
+    await api.deleteGameId(id);
+    setIds((list) => list.filter((x) => x.id !== id));
+  };
+
   return (
     <div className="profile-soft min-h-[calc(100vh-4rem)]">
-      {/* 📌 Сари саҳифаи часпак (талаби соҳиб 11.11.2026: «dar hamash haminxel») */}
       <StickyHeader title={t("myOrders")} />
-      {/* pt: сари ҳамешагӣ (56px + safe-area) → мазмун аз зери он дар
-          мобилӣ оғоз меёбад; md+ → padding-и аслӣ. */}
-      <div className="mx-auto max-w-3xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-8 md:pt-8 space-y-4">
-        {/* ===== САРЛАВҲА: [← иконка] [ном] — ТАНҲО десктоп =====
-             Мобилӣ: ← + ном ДАР САР ҳамеша ҳаст (StickyHeader) → ин сатр
-             пинҳон. Шумораи «76 / Фармоишҳо» (адад + фармоишҳо) низ хориҷ
-             шуд — талаби соҳиб 23.11.2026: «ад ва фармоишҳоро офф кун». */}
+      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8">
         <div className="hidden items-center gap-2.5 flex-wrap md:flex">
           <BackButton iconOnly />
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight">
-            {t("myOrders")}
-          </h1>
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight">{t("myOrders")}</h1>
         </div>
 
-        {err && (
-          <div
-            role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-          >
-            <div>{err}</div>
-            <button type="button" onClick={() => void load()} className="btn-ghost mt-2 text-sm">
-              <Ic icon={RefreshCw} />
-              {t("loading")}
-            </button>
-          </div>
-        )}
+        {ordersErr && <ErrorBox msg={ordersErr} retry={() => void loadOrders()} />}
+        {idsErr && <ErrorBox msg={idsErr} retry={() => void loadIds()} />}
 
-        {/* ===== БОРГИРӢ ===== */}
-        {loading && (
-          <div
-            className="card flex items-center justify-center gap-2 py-10 text-sm text-slate-500"
-            role="status"
-          >
-            <Ic icon={Loader2} className="animate-spin" />
-            {t("loading")}
-          </div>
-        )}
-
-        {/* ===== ХОЛИӢ ===== */}
-        {!loading && !err && orders.length === 0 && (
-          <div className="card py-12 text-center">
-            <div className="mb-3 flex justify-center text-slate-300 dark:text-slate-600">
-              <Ic icon={PackageOpen} size="xl" strokeWidth={1.5} />
-            </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {t("noOrders")}
-            </p>
-            <Link to="/home" className="btn-primary mt-4 text-sm">
-              <Ic icon={Inbox} />
-              {t("chooseGame")}
-            </Link>
-          </div>
-        )}
-
-        {/* ===== РӶЙХАТИ ФАРМОИШҲО ===== */}
-        {!loading && orders.length > 0 && (
-          <ul className="space-y-3">
-            {orders.map((o) => (
-              <li key={o.id}>
-                <Link
-                  to={`/order/${o.id}`}
-                  className="card flex items-center justify-between gap-3 p-4 transition hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400
-                             max-[420px]:flex-col max-[420px]:items-stretch max-[420px]:gap-2.5"
-                >
-                  {/* 🎮 Иконкаи бозӣ + ном — ҳамон тавр мисли кортҳои бозӣ
-                      (талаби соҳиб): сатри боло [logo] [ном], дар PC сатри ягона */}
-                  <div className="flex min-w-0 flex-1 items-start gap-3 max-[420px]:gap-2.5">
-                    <div
-                      aria-hidden
-                      className="w-10 h-10 shrink-0 max-[420px]:w-9 max-[420px]:h-9"
-                    >
-                      <GameLogo
-                        game={{
-                          name: o.game_name ?? "",
-                          image_url: o.image_url,
-                        }}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold">
-                        #{o.id} — {o.game_name}
+        <TwoPaneLayout
+          left={
+            <PaneShell
+              title={t("ordersColumn")}
+              count={filteredOrders.length}
+              body={
+                <>
+                  {ordersLoading && filteredOrders.length === 0 && <OrdersSkeleton />}
+                  {!ordersLoading && !ordersErr && orders.length === 0 && (
+                    <div className="card py-12 text-center">
+                      <div className="mb-3 flex justify-center text-slate-300 dark:text-slate-600">
+                        <Ic icon={PackageOpen} size="xl" strokeWidth={1.5} />
                       </div>
-                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        {o.product_name}
-                        {o.player_id ? ` · ID: ${o.player_id}` : ""} ·{" "}
-                        {new Date(o.created_at).toLocaleDateString(lang)}
+                      <p className="text-sm text-slate-500 dark:text-slate-400">{t("noOrdersYet")}</p>
+                      <Link to="/home" className="btn-primary mt-4 text-sm">
+                        <Ic icon={Inbox} />
+                        {t("chooseGame")}
+                      </Link>
+                    </div>
+                  )}
+                  {ordersLoading && orders.length > 0 && (
+                    <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
+                      <Ic icon={Loader2} className="animate-spin" />
+                      {t("loading")}
+                    </div>
+                  )}
+                  {!ordersLoading && orders.length > 0 && (
+                    <>
+                      {uniqueGames.length > 0 && (
+                        <div
+                          className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 no-scrollbar scrollbar-hidden"
+                          aria-label={t("filterAll")}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setFilter("all")}
+                            className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
+                              activeFilter === "all"
+                                ? "bg-brand-600 text-white shadow-sm"
+                                : "border border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
+                            }`}
+                          >
+                            {t("filterAll")}
+                          </button>
+                          {uniqueGames.map(([slug, name]) => (
+                            <button
+                              key={slug}
+                              type="button"
+                              onClick={() => setFilter(slug)}
+                              className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
+                                activeFilter === slug
+                                  ? "bg-brand-600 text-white shadow-sm"
+                                  : "border border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
+                              }`}
+                            >
+                              {name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {filteredOrders.length === 0 && (
+                        <div className="card py-10 text-center text-sm text-slate-500">
+                          {t("noOrdersYet")}
+                        </div>
+                      )}
+                      {filteredOrders.map((o) => (
+                        <OrderCard key={o.id} order={o} />
+                      ))}
+                    </>
+                  )}
+                </>
+              }
+            />
+          }
+          right={
+            <PaneShell
+              title={t("idsColumn")}
+              count={ids.length}
+              body={
+                <>
+                  {idsLoading && <IdsSkeleton />}
+                  {!idsLoading && !idsErr && ids.length === 0 && (
+                    <div className="card py-12 text-center">
+                      <div className="mb-3 flex justify-center text-slate-300 dark:text-slate-600">
+                        <Ic icon={PackageOpen} size="xl" strokeWidth={1.5} />
                       </div>
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        {t("gameIdsEmpty")}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                        {t("gameIdsListHint")}
+                      </p>
                     </div>
-                  </div>
-                  {/* Нарх + бейҷа: дар мобилӣ (≤420px) қтори алоҳидаи
-                      паҳн — то 320px танг набошад; дар PC сатри рост мисли қаблан */}
-                  <div className="shrink-0 text-right max-[420px]:flex max-[420px]:items-center max-[420px]:justify-between max-[420px]:text-left">
-                    <div className="text-sm font-bold tabular-nums">
-                      {Number(o.amount_tjs).toLocaleString("tj-TJ")}{" "}
-                      {t("currency")}
-                    </div>
-                    <StatusBadge status={o.status} />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* 🎮 IDҲОИ БОЗИИ МАН — аз профил ба ин ҷо оварда шуд (талаби корбар):
-            ягона, бе такрор; ҳар як ID бо тугмаи нусха */}
-        {!loading && !err && gameIds.length > 0 && (
-          <section className="card p-4" aria-label={t("gameIds")}>
-            <h2 className="flex items-center gap-2 text-sm font-extrabold tracking-tight text-slate-700 dark:text-slate-200">
-              <Ic icon={Gamepad2} className="text-brand-600" />
-              {t("gameIds")}
-            </h2>
-            <ul className="mt-3 space-y-2">
-              {gameIds.map((g) => (
-                <li
-                  key={g.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 dark:border-white/10"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold tabular-nums break-all">
-                      {g.id}
-                    </div>
-                    {g.game && (
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {g.game}
-                      </div>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (await copyText(g.id)) {
-                        setCopiedPid(g.id);
-                        setTimeout(() => setCopiedPid(null), 1500);
-                      }
-                    }}
-                    aria-label={`${t("copy")}: ${g.id}`}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 transition hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 dark:bg-white/10 dark:text-slate-300"
-                  >
-                    <Ic
-                      icon={copiedPid === g.id ? Check : Copy}
-                      size="sm"
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                  )}
+                  {!idsLoading && ids.length > 0 && (
+                    <ul className="space-y-2">
+                      {ids.map((g) => (
+                        <GameIdCard
+                          key={g.id}
+                          item={g}
+                          onNicknameChange={updateGameId}
+                          onDelete={deleteGameId}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </>
+              }
+            />
+          }
+          leftLabel={t("tabOrders")}
+          rightLabel={t("tabIds")}
+        />
       </div>
     </div>
   );
