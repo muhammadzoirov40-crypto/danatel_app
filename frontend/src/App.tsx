@@ -13,7 +13,6 @@ import ScrollProgress from "./components/ScrollProgress";
 import Footer from "./components/Footer";
 
 import UpdateToast from "./components/UpdateToast";
-import GameOpenAnim from "./components/GameOpenAnim";
 import Home from "./pages/Home";
 import { getRouteLayout } from "./routeConfig";
 import { ToastProvider } from "./components/ui/micro";
@@ -178,8 +177,6 @@ export default function App() {
       <ToastProvider>
         <BrowserRouter>
           <RefCapture />
-          {/* 🎞️ Кушодани бозӣ (зери корта) = аз поён ба боло (талаби соҳиб 17.11) */}
-          <GameOpenAnim />
           {/* 🔄 Авто-навсозӣ: версияи нав омад → тост + худаш reload */}
           <UpdateToast />
           <AppShell />
