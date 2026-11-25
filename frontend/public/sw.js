@@ -11,9 +11,9 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v11"; // v11 (25.11.2026): `/` — саҳифаи асосӣ
-// (Home), Пеналти танҳо /penalty — кӯҳнаи кэшшуда JS пок мешавад.
-// v1–v10 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
+const CACHE = "donatshop-v12"; // v12 (25.11.2026): admin v12 + network-first HTML
+// (то дигар ҳеҷ гоҳ HTML-и кӯҳнаи кэшшуда UI-и кӯҳнаро нишон надиҳад).
+// v1–v11 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
   /^\/assets\//,
   /^\/face-models\//,
@@ -47,24 +47,24 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.startsWith("/api/")) return; // network only
 
   if (req.mode === "navigate") {
-    // ⚡ Stale-while-revalidate: HTML-и кэшшуда ФАВРАН (native splash зуд
-    //    меравад), нусхаи нав дар замина гирифта мешавад. UpdateToast
-    //    версияи навро мебинад → бехатар reload мекунад.
-    const network = fetch(req)
-      .then(async (res) => {
-        if (res.ok) {
-          const c = await caches.open(CACHE);
-          await c.put("/", res.clone()).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => null);
-    e.waitUntil(network.catch(() => {}));
+    // ⚡ NETWORK-FIRST: онлайн ҳамеша HTML-и тоза (навсозии UI фаврӣ),
+    //    офлайн → нусхаи охирин аз cache. (Пештар stale-while-revalidate
+    //    буд → баъзан HTML-и кӯҳна ва bundle-и кӯҳна нишон медод.)
     e.respondWith(
       (async () => {
-        const c = await caches.open(CACHE);
-        const cached = (await c.match("/")) || (await c.match(req));
-        return cached || (await network) || Response.error();
+        try {
+          const res = await fetch(req);
+          if (res.ok) {
+            const c = await caches.open(CACHE);
+            await c.put("/", res.clone()).catch(() => {});
+          }
+          return res;
+        } catch {
+          const c = await caches.open(CACHE);
+          return (
+            (await c.match("/")) || (await c.match(req)) || Response.error()
+          );
+        }
       })(),
     );
     return;
