@@ -6,10 +6,12 @@ export interface CopyProps {
   label?: string;
   copiedLabel?: string;
   onCopied?: (ok: boolean) => void;
+  className?: string;
+  disabled?: boolean;
 }
 
 /** 40 — Copies text to the clipboard and shows a "Copied" state. */
-export function Copy({ text, label = "Copy link", copiedLabel = "Copied", onCopied }: CopyProps) {
+export function Copy({ text, label = "Copy link", copiedLabel = "Copied", onCopied, className, disabled }: CopyProps) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -35,7 +37,14 @@ export function Copy({ text, label = "Copy link", copiedLabel = "Copied", onCopi
   };
 
   return (
-    <button type="button" className="mic-copy" data-copied={copied} aria-label={copied ? copiedLabel : label} onClick={copy}>
+    <button
+      type="button"
+      className={className ? `${className} mic-copy-custom` : "mic-copy"}
+      data-copied={copied}
+      aria-label={copied ? copiedLabel : label}
+      disabled={disabled}
+      onClick={copy}
+    >
       {copied ? `✓ ${copiedLabel}` : label}
       <span className="mic-sr" aria-live="polite">{copied ? copiedLabel : ""}</span>
     </button>

@@ -11,9 +11,9 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v14"; // v14 (25.11.2026): admin cards collapsed-by-default
-// (users/products body hidden until tap; network-first HTML; live refresh stays open).
-// v1–v13 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
+const CACHE = "donatshop-v15"; // v15 (25.11.2026): UI showcase removed, cache purged
+// (old /ui-lab, /abc-of-ui, /ui bundles are no longer reachable from the menu).
+// v1–v14 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
   /^\/assets\//,
   /^\/face-models\//,

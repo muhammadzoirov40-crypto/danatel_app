@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Check,
   CircleCheck,
   CircleX,
-  Copy,
   Gift,
   History,
   Loader2,
@@ -26,7 +24,7 @@ import BalanceCard from "../components/profile/BalanceCard";
 import QuickActions from "../components/profile/QuickActions";
 import ProfileMenu, { type ProfileMenuRow } from "../components/profile/ProfileMenu";
 import { copyText } from "../utils/clipboard";
-import { useToast } from "../components/ui/micro";
+import { Copy as CopyButton, useToast } from "../components/ui/micro";
 
 /**
  * 👤 ПРОФИЛИ КОРБАР — услуби MegaFon (dark theme, танҳо layout + ранг):
@@ -168,7 +166,6 @@ export default function Profile() {
 
   // 🪙 Тангаҳо + қоидаҳо + коди даъват (як дафъа ҳангоми вуруд)
   const [coins, setCoins] = useState<CoinsInfo | null>(null);
-  const [inviteCopied, setInviteCopied] = useState(false);
 
   const loadCoins = useCallback(async () => {
     if (!user) return;
@@ -187,14 +184,6 @@ export default function Profile() {
   const inviteLink = coins?.referral_code
     ? `${window.location.origin}/?ref=${coins.referral_code}`
     : "";
-
-  const copyInvite = async () => {
-    if (!inviteLink) return;
-    if (await copyText(inviteLink)) {
-      setInviteCopied(true);
-      setTimeout(() => setInviteCopied(false), 1800);
-    }
-  };
 
   // 🗂️ Як панели кушода (accordion)
   const [panel, setPanel] = useState<PanelKey | null>(null);
@@ -359,15 +348,16 @@ export default function Profile() {
                 aria-label={t("inviteLink")}
                 className="input min-w-0 flex-1 rounded-xl border border-[var(--mf-divider)] bg-[var(--mf-card)] px-3 py-2 text-xs font-semibold text-[var(--mf-text)] focus:border-[var(--mf-accent)] focus:ring-2 focus:ring-[var(--mf-accent)]"
               />
-              <button
-                type="button"
-                onClick={copyInvite}
+              <CopyButton
+                text={inviteLink}
+                label={t("copy")}
+                copiedLabel={t("copied")}
                 disabled={!inviteLink}
                 className="btn-primary shrink-0 text-sm disabled:opacity-50"
-              >
-                <Ic icon={inviteCopied ? Check : Copy} />
-                {inviteCopied ? t("copied") : t("copy")}
-              </button>
+                onCopied={(ok) => {
+                  if (ok) toast(t("copied"), "success");
+                }}
+              />
             </div>
 
             <div className="mt-2 text-xs font-semibold text-[var(--mf-text-2)]">

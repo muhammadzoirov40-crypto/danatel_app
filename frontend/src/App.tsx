@@ -30,8 +30,6 @@ const Profile = lazy(() => import("./pages/Profile"));
 const Penalty = lazy(() => import("./pages/Penalty"));
 const ReviewsPage = lazy(() => import("./pages/ReviewsPage"));
 const About = lazy(() => import("./pages/About"));
-const AbcOfUi = lazy(() => import("./pages/AbcOfUi"));
-const UiLab = lazy(() => import("./pages/UiLab"));
 
 
 /**
@@ -121,11 +119,6 @@ function AppShell() {
               <Route path="/reviews" element={<ReviewsPage />} />
               {/* 📄 Дар бораи мо — маълумоти дароз (SEO/FAQ/тамос) */}
               <Route path="/about" element={<About />} />
-              {/* 🎨 Намунаи 42 микро-аниматсия — дастрас аз менюи ҳар саҳифа */}
-              <Route path="/abc-of-ui" element={<AbcOfUi />} />
-              <Route path="/ui" element={<AbcOfUi />} />
-              {/* 🧪 Галереяи 42 Компонентҳои микро-интераксия */}
-              <Route path="/ui-lab" element={<UiLab />} />
               <Route path="/admin" element={<Admin />} />
 
               {/* 🔁 Роҳҳои нопурра → ба саҳифаи асосӣ */}
