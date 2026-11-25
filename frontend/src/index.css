@@ -750,6 +750,39 @@ body::before {
   }
 }
 
+/* ✨ Скелетони баннер — дурахшон то бор шудани тасвир (ҳамон шакли корт) */
+.promo-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+.promo-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.22),
+    transparent
+  );
+  animation: promoShimmer 1.2s ease-in-out infinite;
+}
+@keyframes promoShimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .promo-shimmer::after {
+    animation: none;
+  }
+}
+
 /* =====================================================================
    🪙 ИКОНАҲОИ ТАНГА ДАР HEADER — ФЛИПИ 3D (Y-axis):
    · Танга мисли тангаи воқеӣ мечархад: ПЕШ → КАНОРА (линияи тунук) → ПАС

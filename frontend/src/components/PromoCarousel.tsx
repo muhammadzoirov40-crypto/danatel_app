@@ -4,14 +4,17 @@ import { ArrowRight, Gamepad2 } from "lucide-react";
 import type { Game } from "../types";
 import { useApp } from "../context/AppContext";
 import { Ic } from "./Icons";
+import { useReducedMotion } from "./ui/micro";
 
 /**
  * 🎠 Баннери промо — мисли persshop.com:
  *   - Тасвири бозӣ дар тарафи рост мебарояд (bleed)
  *   - Chip + рақами калон + зерматн + тугма дар чап
  *   - Ҳар бозӣ ранги худро дорад (мисли MLBB бунафш, FF норанҷӣ...)
- *   - Нуқтаҳо + ҳаракати худкор (5 сония)
+ *   - Нуқтаҳо + ҳаракати худкор (5 сония; ҳангоми ламс таваққуф мекунад)
  *   - 🛞 Ҳаракати ҳамвори слайд ба чап (1 сония) — то дида шавад
+ *   - ✨ Скелетони дурахшон то бор шудани тасвир; ҳама ҳаракат ҳангоми
+ *     prefers-reduced-motion қатъ мешавад
  */
 
 /** Рангҳои баннер аз рӯи slug (мисли persshop) */
@@ -39,29 +42,40 @@ const FALLBACK =
 export default function PromoCarousel({ games }: { games: Game[] }) {
   const { t } = useApp();
   const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+  const reduced = useReducedMotion();
   const n = games.length;
 
+  // Авто-ҳаракат: ҳар 5 сония, аммо ҳангоми ламс/reduced-motion таваққуф.
   useEffect(() => {
-    if (n < 2) return;
-    const id = setInterval(() => setI((v) => (v + 1) % n), 5000);
-    return () => clearInterval(id);
-  }, [n]);
+    if (n < 2 || paused || reduced) return;
+    const id = window.setTimeout(() => setI((v) => (v + 1) % n), 5000);
+    return () => window.clearTimeout(id);
+  }, [n, i, paused, reduced]);
 
   if (!n) return null;
 
   return (
-    <section aria-label={t("featured")}>
+    <section
+      aria-label={t("featured")}
+      onPointerDown={() => setPaused(true)}
+      onPointerUp={() => setPaused(false)}
+      onPointerCancel={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+    >
       <div className="overflow-hidden rounded-3xl shadow-[0_18px_40px_-22px_rgba(37,99,235,0.6)]">
         {/* 🛞 Треки уфуқӣ — слайдҳо дар ҷои худ, translateX ба чап (1s ҳамвор) */}
         <div
-          className="flex transition-transform duration-1000 ease-in-out"
+          className={`flex ${reduced ? "" : "transition-transform duration-1000 ease-in-out"}`}
           style={{ transform: `translateX(-${i * 100}%)` }}
         >
           {games.map((g) => (
             <Link
               key={g.id}
               to={`/game/${g.slug}`}
-              className="relative block w-full shrink-0 overflow-hidden text-white active:scale-[0.995]"
+              className="group relative block w-full shrink-0 overflow-hidden text-white active:scale-[0.995]"
               style={{ background: THEMES[g.slug] ?? FALLBACK }}
             >
               {/* Диагоналии нозук (мисли persshop) */}
@@ -79,6 +93,8 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                   src={g.image_url}
                   alt=""
                   aria-hidden
+                  onLoad={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
+                  onError={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
                   className="banner-img pointer-events-none absolute right-0 top-0 h-full w-[44%] sm:w-[34%] md:w-[30%]
                              object-cover object-right"
                   style={{
@@ -88,6 +104,9 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                       "linear-gradient(to right,transparent 0%,rgba(0,0,0,0.55) 38%,#000 62%,#000 100%)",
                   }}
                 />
+              )}
+              {g.image_url && !loaded[g.id] && (
+                <span className="promo-shimmer" aria-hidden />
               )}
 
               {/* ✨ Офтоби нарм барои чуқурӣ — тасвирро зеботар мекунад */}
@@ -144,7 +163,8 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                 <span
                   className="mt-3.5 inline-flex w-fit items-center gap-2 rounded-full bg-white
                              px-4 py-2 sm:px-5 sm:py-2 text-xs sm:text-sm font-bold text-slate-900
-                             shadow-md hover:bg-slate-50 transition"
+                             shadow-md hover:bg-slate-50 transition duration-200
+                             group-active:scale-[0.97] motion-reduce:transition-none"
                 >
                   <Ic icon={ArrowRight} size="xs" strokeWidth={2.5} />
                   {t("pay")}
@@ -163,7 +183,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
               key={gg.id}
               onClick={() => setI(idx)}
               aria-label={gg.name}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
+              className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${
                 idx === i ? "w-6 bg-brand-600" : "w-1.5 bg-slate-300 hover:bg-slate-400"
               }`}
             />
