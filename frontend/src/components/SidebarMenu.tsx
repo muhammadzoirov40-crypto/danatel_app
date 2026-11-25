@@ -4,6 +4,7 @@ import {
   Download,
   Goal,
   Info,
+  LayoutGrid,
   LogIn,
   LogOut,
   Moon,
@@ -309,6 +310,23 @@ export default function SidebarMenu({
             >
               <Ic icon={Info} className={pathname === "/about" ? "text-blue-600 dark:text-blue-300 shrink-0" : "text-slate-400 shrink-0"} />
               {t("navAbout")}
+            </button>
+
+            {/* 🎨 The ABC of UI — 42 микро-аниматсия; аз ҳар саҳифа дастрас */}
+            <button
+              type="button"
+              onClick={() => go("/abc-of-ui")}
+              className={`${rowCls} ${pathname === "/abc-of-ui" ? "!bg-blue-50 !text-blue-700 dark:!bg-blue-900/30 dark:!text-blue-300" : ""}`}
+              aria-current={pathname === "/abc-of-ui" ? "page" : undefined}
+            >
+              <Ic icon={LayoutGrid} className="text-purple-500 shrink-0" />
+              {lang === "ru"
+                ? "UI-примеры"
+                : lang === "uz"
+                  ? "UI namunalari"
+                  : lang === "en"
+                    ? "UI showcase"
+                    : "Намунаҳои UI"}
             </button>
 
             {isAdmin && (
