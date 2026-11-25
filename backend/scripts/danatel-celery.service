@@ -1,0 +1,12 @@
+[Unit]
+Description=danatel Celery worker (user traffic / GeoIP / UA)
+After=network.target
+
+[Service]
+WorkingDirectory=/home/dev/.donatshop/backend
+ExecStart=/home/dev/.donatshop/backend/venv/bin/celery -A app.tasks.celery_app:celery_app worker --loglevel=INFO --queues=default --concurrency=2 --hostname=danatel@%%h
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
