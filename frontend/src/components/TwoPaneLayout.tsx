@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "../context/AppContext";
+import TabSwitch from "./ui/TabSwitch";
 
 interface TwoPaneLayoutProps {
   left: ReactNode;
@@ -55,52 +56,16 @@ export default function TwoPaneLayout({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-3">
-      {/* Таб-бар — только мобили */}
-      <div className="md:hidden rounded-2xl border border-slate-200/80 bg-white/90 p-1 shadow-sm dark:border-white/10 dark:bg-slate-950/90">
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/10">
-          <button
-            type="button"
-            onClick={() => goTo(0)}
-            aria-pressed={active === 0}
-            className={`min-h-[40px] rounded-lg px-3 text-sm font-extrabold transition ${
-              active === 0
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white"
-            }`}
-          >
-            {leftLabel}
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo(1)}
-            aria-pressed={active === 1}
-            className={`min-h-[40px] rounded-lg px-3 text-sm font-extrabold transition ${
-              active === 1
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white"
-            }`}
-          >
-            {rightLabel}
-          </button>
-        </div>
-        <div className="mt-1.5 flex justify-center gap-2" role="tablist" aria-label="Выбор раздела">
-          <button
-            type="button"
-            aria-label={t("tabOrders")}
-            className={`grid h-11 w-11 place-items-center rounded-lg transition ${
-              active === 0 ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-400"
-            }`}
-            onClick={() => goTo(0)}
-          />
-          <button
-            type="button"
-            aria-label={t("tabIds")}
-            className={`grid h-11 w-11 place-items-center rounded-lg transition ${
-              active === 1 ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-400"
-            }`}
-            onClick={() => goTo(1)}
-          />
-        </div>
+      {/* Таб-бар — только мобили (две равные вкладки + sliding-индикатор) */}
+      <div className="md:hidden">
+        <TabSwitch
+          tabs={[
+            { key: "0", label: leftLabel },
+            { key: "1", label: rightLabel },
+          ]}
+          value={active === 0 ? "0" : "1"}
+          onChange={(key) => goTo(Number(key) as 0 | 1)}
+        />
       </div>
 
       {/* Единый контейнер: мобили — скролл с 2 слайдами; десктоп — grid с 2 колонками */}
