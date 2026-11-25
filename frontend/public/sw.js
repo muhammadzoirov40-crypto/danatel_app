@@ -11,7 +11,7 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v20"; // v20 (26.11.2026): merged My Orders + Game IDs page
+const CACHE = "donatshop-v21"; // v21 (26.11.2026): reusable TabSwitch in TwoPaneLayout
 // (real game icon tile + independent panes; SW cleared for the new UI).
 // v1–v19 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
