@@ -560,7 +560,7 @@ function ProductRow({
                       <div className="min-w-0">
                         <b className="block truncate text-sm">{b.name}</b>
                         <span className="text-xs text-slate-500">
-                          {b.phone || b.phone_masked} · {new Date(b.created_at).toLocaleString("tj-TJ", {
+                          {b.phone_masked} · {new Date(b.created_at).toLocaleString("tj-TJ", {
                             dateStyle: "short",
                             timeStyle: "short",
                           })}
