@@ -38,7 +38,7 @@ import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
 import { formatSm } from "../../utils/money";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
-const ADMIN_VERSION = "v12.0 · 25.11.2026";
+const ADMIN_VERSION = "v14.0 · 25.11.2026";
 
 type Tab =
   | "dashboard"

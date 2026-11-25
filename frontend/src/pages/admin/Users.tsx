@@ -40,6 +40,7 @@ import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import { copyText } from "../../utils/clipboard";
 import UserPrices from "./UserPrices";
+import { Collapse } from "../../components/Collapse";
 
 /**
  * 👥 Идоракунии баланси корбарон.
@@ -69,8 +70,8 @@ export default function Users({
   // 🔑 Кодҳои даъват + вазъияти парол (як бор ҳангоми кушодан)
   const [secrets, setSecrets] = useState<Record<number, UserSecret>>({});
   const [copiedId, setCopiedId] = useState<number | null>(null);
-  // ❌ Ду-қадама несткунӣ: аввал «Ҳазф» → баъд «Тасдиқ» (то тугмаи тасодуфӣ)
-  const [delId, setDelId] = useState<number | null>(null);
+  // ❌ Несткунӣ: модали тасдиқ «Шумо мутмаин ҳастед?»
+  const [delUser, setDelUser] = useState<AdminUser | null>(null);
   const [delBusy, setDelBusy] = useState(false);
   // 🔑 Иваз/нсб кардани пароли корбар (админ) — пароли аслӣ бозхонидан номумкин
   const [pwdId, setPwdId] = useState<number | null>(null);
@@ -82,11 +83,13 @@ export default function Users({
   const [pwdShown, setPwdShown] = useState<{ id: number; val: string } | null>(null);
   const [copiedPwd, setCopiedPwd] = useState(false);
 
-  // 🧾 Акордеони тафсилот — танҳо корбари кушодашуда маълумот мегирад
+  // 🧾 Акордеони корт — танҳо корбари кушодашуда тафсилот мегирад.
+  // `detailCache` → ҳар корбар як бор бор мешавад ва то live-update нигоҳ дошта мешавад.
   const [detailId, setDetailId] = useState<number | null>(null);
-  const [detail, setDetail] = useState<UserDetails | null>(null);
+  const [detailCache, setDetailCache] = useState<
+    Record<number, { data: UserDetails; page: number }>
+  >({});
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detailPage, setDetailPage] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -101,15 +104,16 @@ export default function Users({
     };
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    // 📡 Live/refresh — БЕ skeleton, то корти кушода нафурояд ва ҷой иваз нашавад
+    if (!silent) setLoading(true);
     try {
       setUsers(await api.adminUsers());
       setErr("");
     } catch (e) {
       setErr((e as Error)?.message ?? t("error"));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [t]);
 
@@ -119,7 +123,7 @@ export default function Users({
 
   // 📡 Навсозии зинда: рӯйхат + корти кушодашуда бе reload
   useEffect(() => {
-    if (refreshKey != null && refreshKey > 0) void load();
+    if (refreshKey != null && refreshKey > 0) void load(true);
   }, [load, refreshKey]);
 
   /** 🧾 Маълумот танҳо барои корбари кушодашуда ва саҳифаи ҷорӣ */
@@ -128,12 +132,14 @@ export default function Users({
       setDetailLoading(true);
       try {
         const data = await api.adminUserDetails(id, 20, page * 20);
-        setDetail((prev) =>
-          append && prev
-            ? { ...data, purchases: [...prev.purchases, ...data.purchases] }
-            : data,
-        );
-        setDetailPage(page);
+        setDetailCache((prev) => {
+          const old = prev[id]?.data;
+          const merged =
+            append && old
+              ? { ...data, purchases: [...old.purchases, ...data.purchases] }
+              : data;
+          return { ...prev, [id]: { data: merged, page } };
+        });
       } catch {
         /* корбар дастрас нест — тафсилот холӣ мемонад */
       } finally {
@@ -149,16 +155,28 @@ export default function Users({
       return;
     }
     setDetailId(id);
-    setDetail(null);
-    setDetailPage(0);
-    void loadDetails(id, 0, false);
+    // 🧵 Lazy: танҳо кушоиши аввал API мехонад; баъд аз он cache кор мекунад
+    if (!detailCache[id]) void loadDetails(id, 0, false);
   };
 
   useEffect(() => {
     if (!live) return;
-    if (live.msg.type === "user_registered" || live.msg.type === "balance_changed") {
-      void load();
-      if (detailId != null) void loadDetails(detailId, 0, false);
+    if (
+      live.msg.type === "user_registered" ||
+      live.msg.type === "balance_changed" ||
+      live.msg.type === "purchase_new" ||
+      live.msg.type === "topup_updated"
+    ) {
+      void load(true);
+      // 🔄 Live-update cache-ро бекор мекунад, вале корти кушода кушода мемонад
+      if (detailId != null) {
+        setDetailCache((prev) => {
+          const next = { ...prev };
+          delete next[detailId];
+          return next;
+        });
+        void loadDetails(detailId, 0, false);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
@@ -181,13 +199,13 @@ export default function Users({
     }
   };
 
-  // ❌ Нест кардани корбар (ду қадам: Ҳазф → Тасдиқ; такрорӣ = имкон нест)
+  // ❌ Нест кардани корбар (модали тасдиқ → API; такрорӣ = имкон нест)
   const doDelete = async (u: AdminUser) => {
     if (delBusy) return;
     setDelBusy(true);
     try {
       await api.adminDeleteUser(u.id);
-      setDelId(null);
+      setDelUser(null);
       setSecrets((prev) => {
         const next = { ...prev };
         delete next[u.id];
@@ -297,6 +315,7 @@ export default function Users({
                 {/* 🧾 Сарлавҳаи корт — клик/клавиатура бо аккордеон */}
                 <button
                   type="button"
+                  id={`user-header-${u.id}`}
                   onClick={() => toggleDetails(u.id)}
                   aria-expanded={detailId === u.id}
                   aria-controls={`user-details-${u.id}`}
@@ -318,6 +337,11 @@ export default function Users({
                   />
                 </button>
 
+                <Collapse
+                  open={detailId === u.id}
+                  id={`user-details-${u.id}`}
+                  labelledBy={`user-header-${u.id}`}
+                >
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex-1 min-w-[160px]">
                     <div className="font-medium text-sm flex items-center gap-1.5">
@@ -549,41 +573,16 @@ export default function Users({
                       <Ic icon={History} size="xs" />
                       {t("history")}
                     </button>
-                    {/* ❌ Несткунӣ: қадами 1 «Ҳазф» → қадами 2 «Тасдиқ/Бекор» */}
-                    {delId === u.id ? (
-                      <div className="flex gap-1.5 w-full sm:w-auto">
-                        <button
-                          onClick={() => void doDelete(u)}
-                          disabled={delBusy}
-                          aria-label={`${t("deleteUser")}: ${u.full_name || u.phone || `#${u.id}`}`}
-                          className="btn-danger text-xs px-3 py-1.5 justify-center flex-1 sm:w-auto whitespace-nowrap"
-                        >
-                          {delBusy ? (
-                            <Ic icon={Loader2} className="animate-spin" />
-                          ) : (
-                            <Ic icon={Trash2} size="xs" />
-                          )}
-                          {t("confirm")}
-                        </button>
-                        <button
-                          onClick={() => setDelId(null)}
-                          disabled={delBusy}
-                          className="btn-ghost text-xs px-3 py-1.5 justify-center flex-1 sm:w-auto whitespace-nowrap"
-                        >
-                          {t("cancel")}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setDelId(u.id)}
-                        aria-label={`${t("deleteUser")}: ${u.full_name || u.phone || `#${u.id}`}`}
-                        title={t("deleteUser")}
-                        className="btn-ghost text-rose-600 hover:text-rose-700 text-xs px-3 py-1.5 justify-center w-full sm:w-auto whitespace-nowrap"
-                      >
-                        <Ic icon={Trash2} size="xs" />
-                        {t("delete")}
-                      </button>
-                    )}
+                    {/* ❌ Несткунӣ: модали тасдиқ → баъд API */}
+                    <button
+                      onClick={() => setDelUser(u)}
+                      aria-label={`${t("deleteUser")}: ${u.full_name || u.phone || `#${u.id}`}`}
+                      title={t("deleteUser")}
+                      className="btn-ghost text-rose-600 hover:text-rose-700 text-xs px-3 py-1.5 justify-center w-full sm:w-auto whitespace-nowrap"
+                    >
+                      <Ic icon={Trash2} size="xs" />
+                      {t("delete")}
+                    </button>
                   </div>
                 </div>
 
@@ -604,21 +603,16 @@ export default function Users({
                 {priceId === u.id && <UserPrices user={u} flash={flash} />}
 
                 {/* 🧾 Тафсилот — ТАНҲО корбари кушодашуда */}
-                <div
-                  id={`user-details-${u.id}`}
-                  className={`admin-accordion ${detailId === u.id ? "is-open" : ""}`}
-                  aria-hidden={detailId !== u.id}
-                >
-                  {detailId === u.id && (
-                    <UserDetailsBlock
-                      details={detail}
-                      loading={detailLoading}
-                      page={detailPage}
-                      onMore={() => void loadDetails(u.id, detailPage + 1, true)}
-                      t={t}
-                    />
-                  )}
-                </div>
+                <UserDetailsBlock
+                  details={detailCache[u.id]?.data ?? null}
+                  loading={detailLoading && detailId === u.id}
+                  page={detailCache[u.id]?.page ?? 0}
+                  onMore={() =>
+                    void loadDetails(u.id, (detailCache[u.id]?.page ?? 0) + 1, true)
+                  }
+                  t={t}
+                />
+                </Collapse>
               </div>
               );
             })}
@@ -629,6 +623,17 @@ export default function Users({
       {/* Таърихи баланс */}
       {history && (
         <TxModal data={history} t={t} onClose={() => setHistory(null)} />
+      )}
+
+      {/* ❌ Тасдиқи несткунии корбар */}
+      {delUser && (
+        <ConfirmDeleteModal
+          user={delUser}
+          t={t}
+          busy={delBusy}
+          onCancel={() => !delBusy && setDelUser(null)}
+          onConfirm={() => void doDelete(delUser)}
+        />
       )}
     </div>
   );
@@ -899,6 +904,85 @@ function AddBalanceForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** ❌ Модали тасдиқи несткунии корбар */
+function ConfirmDeleteModal({
+  user,
+  t,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  user: AdminUser;
+  t: (k: string) => string;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) onCancel();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [busy, onCancel]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] grid place-items-center bg-slate-900/45 p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-delete-title"
+        aria-describedby="confirm-delete-text"
+        className="card w-full max-w-sm p-5"
+      >
+        <div
+          id="confirm-delete-title"
+          className="inline-flex items-center gap-2 font-semibold text-sm text-rose-600"
+        >
+          <Ic icon={Trash2} size="sm" />
+          {t("deleteUser")}
+        </div>
+        <p id="confirm-delete-text" className="mt-3 text-sm text-slate-700 dark:text-slate-200">
+          Шумо мутмаин ҳастед?
+        </p>
+        <p className="mt-1 text-xs text-slate-500 break-words">
+          {user.full_name || user.username || `#${user.id}`}
+          {user.phone ? ` · ${user.phone}` : ""}
+        </p>
+        <div className="mt-5 flex gap-2 justify-end">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            autoFocus
+            className="btn-ghost text-xs px-3 py-2 min-h-[44px]"
+          >
+            {t("cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="btn-danger text-xs px-3 py-2 min-h-[44px] inline-flex items-center gap-1.5"
+          >
+            {busy ? (
+              <Ic icon={Loader2} className="animate-spin" size="xs" />
+            ) : (
+              <Ic icon={Trash2} size="xs" />
+            )}
+            {t("delete")}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

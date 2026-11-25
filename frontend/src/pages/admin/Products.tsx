@@ -16,6 +16,7 @@ import type { Game, Product, ProductBuyers } from "../../types";
 import { STATUS_META } from "../../types";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
+import { Collapse } from "../../components/Collapse";
 import type { LiveEvent } from "../../hooks/useAdminLive";
 import { formatSm } from "../../utils/money";
 
@@ -440,6 +441,7 @@ function ProductRow({
       {/* 👥 Сарлавҳаи маҳсулот — танҳо ҳангоми клик харидорон бор мешаванд */}
       <button
         type="button"
+        id={`product-header-${p.id}`}
         onClick={() => onToggleBuyers(p.id)}
         aria-expanded={expanded}
         aria-controls={`product-buyers-${p.id}`}
@@ -458,6 +460,11 @@ function ProductRow({
         />
       </button>
 
+      <Collapse
+        open={expanded}
+        id={`product-buyers-${p.id}`}
+        labelledBy={`product-header-${p.id}`}
+      >
       <div className="flex flex-wrap items-end gap-3">
       <div className="flex-1 min-w-[140px]">
         <div className="font-medium text-sm">{p.name}</div>
@@ -536,63 +543,56 @@ function ProductRow({
       </div>
 
       {/* 👥 Харидорон — танҳо ҳангоми кушодани ин маҳсулот */}
-      <div
-        id={`product-buyers-${p.id}`}
-        className={`admin-accordion ${expanded ? "is-open" : ""}`}
-        aria-hidden={!expanded}
-      >
-        {expanded && (
-          <div className="admin-detail">
-            {!buyers ? (
-              <div className="admin-detail-empty">
-                {buyersLoading ? <Loader2 size={16} className="animate-spin" /> : "—"}
-              </div>
-            ) : buyers.buyers.length === 0 ? (
-              <p className="admin-detail-empty">{t("noPurchases")}</p>
-            ) : (
-              <>
-                <div className="mb-2 text-xs font-semibold text-slate-500">
-                  {t("whoBought")}: {buyers.buyers_total}
-                </div>
-                <ul className="admin-detail-list">
-                  {buyers.buyers.map((b) => (
-                    <li key={`${b.user_id}-${b.created_at}`} className="admin-detail-row">
-                      <div className="min-w-0">
-                        <b className="block truncate text-sm">{b.name}</b>
-                        <span className="text-xs text-slate-500">
-                          {b.phone_masked} · {new Date(b.created_at).toLocaleString("tj-TJ", {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          })}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <b className="block text-sm text-emerald-600 dark:text-emerald-400">
-                          {formatSm(b.price_tjs)}
-                        </b>
-                        <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                          {t(STATUS_META[b.status as keyof typeof STATUS_META]?.key ?? "status")}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                {buyers.buyers.length < buyers.buyers_total && (
-                  <button
-                    type="button"
-                    onClick={onMoreBuyers}
-                    disabled={buyersLoading}
-                    className="btn-ghost mt-2 w-full text-xs"
-                  >
-                    {buyersLoading ? <Loader2 size={14} className="animate-spin" /> : null}
-                    {t("more")}
-                  </button>
-                )}
-              </>
-            )}
+      <div className="admin-detail">
+        {!buyers ? (
+          <div className="admin-detail-empty">
+            {buyersLoading ? <Loader2 size={16} className="animate-spin" /> : "—"}
           </div>
+        ) : buyers.buyers.length === 0 ? (
+          <p className="admin-detail-empty">{t("noPurchases")}</p>
+        ) : (
+          <>
+            <div className="mb-2 text-xs font-semibold text-slate-500">
+              {t("whoBought")}: {buyers.buyers_total}
+            </div>
+            <ul className="admin-detail-list">
+              {buyers.buyers.map((b) => (
+                <li key={`${b.user_id}-${b.created_at}`} className="admin-detail-row">
+                  <div className="min-w-0">
+                    <b className="block truncate text-sm">{b.name}</b>
+                    <span className="text-xs text-slate-500">
+                      {b.phone_masked} · {new Date(b.created_at).toLocaleString("tj-TJ", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <b className="block text-sm text-emerald-600 dark:text-emerald-400">
+                      {formatSm(b.price_tjs)}
+                    </b>
+                    <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      {t(STATUS_META[b.status as keyof typeof STATUS_META]?.key ?? "status")}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {buyers.buyers.length < buyers.buyers_total && (
+              <button
+                type="button"
+                onClick={onMoreBuyers}
+                disabled={buyersLoading}
+                className="btn-ghost mt-2 w-full text-xs"
+              >
+                {buyersLoading ? <Loader2 size={14} className="animate-spin" /> : null}
+                {t("more")}
+              </button>
+            )}
+          </>
         )}
       </div>
+      </Collapse>
     </div>
   );
 }

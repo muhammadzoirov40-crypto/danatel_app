@@ -2962,17 +2962,24 @@ nav.ios-bar {
 }
 
 .admin-accordion {
-  max-height: 0;
-  overflow: hidden;
+  display: grid;
+  grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    max-height 0.2s ease,
-    opacity 0.2s ease,
-    padding-top 0.2s ease;
+    grid-template-rows 0.2s ease,
+    opacity 0.2s ease;
 }
 .admin-accordion.is-open {
-  max-height: 2400px;
+  grid-template-rows: 1fr;
   opacity: 1;
+}
+.admin-accordion-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 0;
+  transition: padding-top 0.2s ease;
+}
+.admin-accordion.is-open .admin-accordion-inner {
   padding-top: 10px;
 }
 
@@ -3163,7 +3170,8 @@ nav.ios-bar {
 
 @media (prefers-reduced-motion: reduce) {
   .admin-chevron,
-  .admin-accordion {
+  .admin-accordion,
+  .admin-accordion-inner {
     transition: none;
   }
   .admin-live-dot,
