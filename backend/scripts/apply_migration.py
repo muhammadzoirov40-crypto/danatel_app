@@ -6,9 +6,11 @@ from pathlib import Path
 
 from sqlalchemy import text
 
-from app.database import SessionLocal
-
 HERE = Path(__file__).resolve().parent.parent
+# `python scripts/apply_migration.py` → app package низ ёфт шавад
+sys.path.insert(0, str(HERE))
+
+from app.database import SessionLocal  # noqa: E402
 
 
 def main() -> None:

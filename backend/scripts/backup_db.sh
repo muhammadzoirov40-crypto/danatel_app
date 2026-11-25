@@ -8,5 +8,7 @@ mkdir -p backups
 if [[ -f .env ]]; then
   set -a; source .env; set +a
 fi
-pg_dump "$DATABASE_URL" --no-owner --no-privileges -f "$OUT"
+# SQLAlchemy driver prefix (`postgresql+psycopg://`) ба pg_dump нафаҳманд аст
+PGURL="$(echo "${DATABASE_URL:-}" | sed -E 's#^postgresql\+psycopg2?://#postgresql://#')"
+pg_dump "$PGURL" --no-owner --no-privileges --exclude-table='donatshop_products_backup_*' -f "$OUT"
 echo "backup: $OUT ($(wc -c < "$OUT") bytes)"
