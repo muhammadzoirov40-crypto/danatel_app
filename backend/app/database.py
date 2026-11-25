@@ -154,11 +154,13 @@ def _ensure_missing_columns() -> None:
             "client_token",
             "payment_method",
             "user_id",
+            "player_nickname",
             "receipt_file",
             "receipt_text",
             "receipt_at",
             "access_token",
         ],
+        "game_ids": ["nickname"],
         "games": ["image_pad"],
     }
 
@@ -250,6 +252,8 @@ def _column_ddl(table: str, col: str) -> str | None:
         ("orders", "receipt_at"): "ALTER TABLE orders ADD COLUMN receipt_at TIMESTAMP",
         # 🎫 Токени дастрасии мизоҷи бе вуруд (муҳофизат аз IDOR)
         ("orders", "access_token"): "ALTER TABLE orders ADD COLUMN access_token VARCHAR(64)",
+        ("orders", "player_nickname"): "ALTER TABLE orders ADD COLUMN player_nickname VARCHAR(128)",
+        ("game_ids", "nickname"): "ALTER TABLE game_ids ADD COLUMN nickname VARCHAR(64)",
         ("games", "image_pad"): "ALTER TABLE games ADD COLUMN image_pad INTEGER NOT NULL DEFAULT 0",
     }
     return rules.get((table, col))

@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 from app import ratelimit
 from app.config import settings
 from app.database import get_db
-from app.models import Game, Order, OrderStatus, PaymentMethod, Product, User
-from app.schemas import OrderCreate, OrderOut, PaymentInitOut
+from app.models import Game, GameId, Order, OrderStatus, PaymentMethod, Product, User
+from app.schemas import OrderCreate, OrderOut, PaymentInitOut, clean_nickname
 from app.security import get_current_user, get_current_user_optional, require_admin
 from app.services import dc_service, realtime, telegram_service, wallet
 from app.services.user_prices import effective_price
@@ -68,6 +68,48 @@ def _payment_link(amount_tjs: float) -> str | None:
     return tpl.replace("{amount}", amt)
 
 
+def _resolve_player_nickname(
+    *,
+    db: Session,
+    user: User | None,
+    game: Game,
+    player_id: str,
+    supplied: str | None,
+) -> str | None:
+    """
+    Интихоби ники бастаи фармоиш.
+
+    Агар корбаре IDи бозӣ дорад → ники дар `game_ids.nickname` гирифта
+    шавад. Агар дар дархости интихоб чашмандоши ник бошад → он истифода
+    мешавад ва `game_ids.nickname` илова/иваз карда мешавад.
+    """
+    nickname = clean_nickname(supplied)
+    if user is None:
+        return nickname
+    row = db.scalar(
+        select(GameId).where(
+            GameId.user_id == user.id,
+            GameId.game_id == game.id,
+            GameId.player_id == player_id,
+        )
+    )
+    if row is None:
+        if nickname is not None:
+            db.add(
+                GameId(
+                    user_id=user.id,
+                    game_id=game.id,
+                    player_id=player_id,
+                    nickname=nickname,
+                )
+            )
+    elif nickname is not None:
+        row.nickname = nickname
+    else:
+        nickname = row.nickname
+    return nickname
+
+
 # =====================================================================
 # 🎫 МУҲОФИЗАТ АЗ IDOR — дастрасӣ ба фармоиш
 # =====================================================================
@@ -112,6 +154,7 @@ def _order_out(order: Order, lang: str = "tj") -> OrderOut:
         status=order.status,
         amount_tjs=order.amount_tjs,
         player_id=order.player_id,
+        player_nickname=order.player_nickname,
         region=order.region or "",
         payment_method=order.payment_method,
         dc_payment_url=order.dc_payment_url,
@@ -213,6 +256,15 @@ async def create_order(
     if len(player_id) < 2:
         raise HTTPException(status_code=422, detail="Player ID нодуруст аст")
 
+    # 🔎 Ники ID-и бозӣ (гирифта шудаванд барои оптимизатсияи бастаи фармоиш)
+    player_nickname = _resolve_player_nickname(
+        db=db,
+        user=current_user,
+        game=game,
+        player_id=player_id,
+        supplied=payload.player_nickname,
+    )
+
     # 💰 Нархи самаранӣ: нархи ШАХСИИ корбар (админ таъин кардааст) ё
     #    нархи умумӣ. Дар `order.amount_tjs` ҳамин мемонад → дарвозаҳои
     #    тасдиқи пардохт (dc-push/чек) БЕ ТАҒЙИРИ МАНТИҚ кор мекунанд.
@@ -226,6 +278,7 @@ async def create_order(
             game=game,
             product=product,
             player_id=player_id,
+            player_nickname=player_nickname,
             region=(payload.region or "").strip()[:64],
             price=price,
             lang=lang,
@@ -240,7 +293,7 @@ async def create_order(
         product_id=product.id,
         user_id=user.id if user else None,
         player_id=player_id,
-        player_nickname=(payload.player_nickname or "").strip() or None,
+        player_nickname=player_nickname,
         region=(payload.region or "").strip()[:64],
         amount_tjs=float(price),
         language=lang,
@@ -333,6 +386,7 @@ async def _pay_from_balance(
     game: Game,
     product: Product,
     player_id: str,
+    player_nickname: str | None,
     region: str,
     price: Decimal,
     lang: str,
@@ -375,7 +429,7 @@ async def _pay_from_balance(
             product_id=product.id,
             user_id=user.id,
             player_id=player_id,
-            player_nickname=None,
+            player_nickname=player_nickname,
             region=region,
             amount_tjs=float(price),
             language=lang,

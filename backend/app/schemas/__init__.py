@@ -5,6 +5,25 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # =====================================================================
+# 🛡️ Тартиби безопаснии текстҳои пурсишуда ба UI
+# =====================================================================
+
+
+def clean_nickname(value: str | None) -> str | None:
+    """Ники пурсишударо санчат: трим, контрол-ҳоро полох кунед, дарозии >64 қат' кунед."""
+    if value is None:
+        return None
+    cleaned = "".join(ch for ch in str(value).strip() if ch.isprintable())
+    return cleaned[:64] or None
+
+
+def clean_external_id(value: str) -> str:
+    """IDи бозӣи пурсишударо санчат: трим, контрол-ҳоро полох кунед, дарозии >64 қат' кунед."""
+    cleaned = "".join(ch for ch in str(value).strip() if ch.isprintable())
+    return cleaned[:64]
+
+
+# =====================================================================
 # 🔐 АВТОРИЗАТСИЯ
 # =====================================================================
 
@@ -176,8 +195,14 @@ class OrderCreate(BaseModel):
     game_slug: str
     product_id: int
     player_id: str = Field(min_length=2, max_length=64)
-    player_nickname: str | None = Field(default=None, max_length=128)
+    # 🏷️ Ник-и снепшот: дар фармоиш ҳамчун ники ID-и интихобшуда гузошта мешавад.
+    player_nickname: str | None = Field(default=None, max_length=64)
     language: str = Field(default="tj", max_length=5)
+
+    @field_validator("player_nickname", mode="before")
+    @classmethod
+    def _trim_player_nickname(cls, v):
+        return clean_nickname(v)
 
     # 🌍 Минтақаи интихобшуда (CIS / BRAZIL / MLBB RUSSIA …) — барои иҷро
     region: str = Field(default="", max_length=64)
@@ -390,6 +415,8 @@ class OrderOut(BaseModel):
     status: str
     amount_tjs: Decimal
     player_id: str
+    # 🏷️ Ник-и снепшот: ҳангоми фармоиш гирифташуда (боқимонда тағйир намешавад)
+    player_nickname: str | None = None
     # 🌍 Минтақаи интихобшуда (барои иҷро дар FireLoot)
     region: str = ""
     payment_method: str
@@ -407,6 +434,70 @@ class OrderOut(BaseModel):
     payment_link: str | None = None
     payment_card: str | None = None
     payment_phone: str | None = None
+
+
+# =====================================================================
+# 🎮 ID-ҲОИ БОЗИИ КОРБАР («IDҳои бозии ман»)
+# =====================================================================
+
+
+class GameIdGameOut(BaseModel):
+    """Объекти бозӣ дар ответи GET /game-ids (азвал бе расм, барои як бор тамом кардан)."""
+
+    id: int
+    slug: str
+    name: str
+    emoji: str = ""
+    currency: str = ""
+    image_url: str | None = None
+    player_id_label: str = "Player ID"
+
+
+class GameIdOut(BaseModel):
+    """Дарозии як ID-и бозӣ корбар: IDи бозӣ + ник + маълумоти бозӣ."""
+
+    id: int
+    game: GameIdGameOut
+    game_id: str
+    nickname: str | None = None
+    created_at: datetime
+    updated_at: datetime | None = None
+
+
+class GameIdCreate(BaseModel):
+    """Сохтани нави ID-и бозӣ нова: бозӣ + IDи воқеии интихобшуда (+ ник, ихтиёрӣ)."""
+
+    game_slug: str = Field(min_length=1, max_length=64)
+    game_id: str = Field(min_length=2, max_length=64)
+    nickname: str | None = Field(default=None, max_length=64)
+
+    @field_validator("game_slug", mode="before")
+    @classmethod
+    def _trim_game_slug(cls, v):
+        if v is None:
+            return ""
+        return clean_external_id(v) or ""
+
+    @field_validator("game_id", mode="before")
+    @classmethod
+    def _trim_game_id(cls, v):
+        return clean_external_id(v)
+
+    @field_validator("nickname", mode="before")
+    @classmethod
+    def _trim_nickname(cls, v):
+        return clean_nickname(v)
+
+
+class GameIdUpdate(BaseModel):
+    """Ивазкунии ники ID-и бозӣ. `nickname=None` — хориҷ кардани ник (PATCH)."""
+
+    nickname: str | None = Field(default=None, max_length=64)
+
+    @field_validator("nickname", mode="before")
+    @classmethod
+    def _trim_nickname(cls, v):
+        return clean_nickname(v)
 
 
 class ReceiptSubmit(BaseModel):

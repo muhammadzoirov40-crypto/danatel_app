@@ -79,6 +79,10 @@ class User(Base):
         cascade="all, delete-orphan",
         foreign_keys="Order.user_id",
     )
+    game_ids: Mapped[list["GameId"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
     transactions: Mapped[list["BalanceTransaction"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
@@ -426,6 +430,49 @@ class Order(Base):
     @property
     def amount_float(self) -> float:
         return float(self.amount_tjs)
+
+
+# =====================================================================
+# 🎮 ID-ҲОИ БОЗИИ КОРБАР (профил / «IDҳои бозии ман»)
+# =====================================================================
+
+
+class GameId(Base):
+    """ID-и бозӣ, ки корбар дар фармоишҳояш истифода мебарад.
+
+    Ин ҷадвал аз фармоишҳо худкор пур мешавад (рӯи ҳамон player_id),
+    то корбар ID-ҳои такрорӣ ва никҳои онҳоро дар як ҷо бинад.
+    `nickname` ихтиёрӣ аст: ник метавонад аз lookup/фармоиш гирифта шавад
+    ё дастӣ тағйир дода шавад. Дар фармоиш нусхаи ник (snapshot) мемонад.
+    """
+
+    __tablename__ = "game_ids"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    game_id: Mapped[int] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), index=True
+    )
+    # 📛 ID-и воқеии бозӣ (рақам/матн; баъзе бозиҳо zone дохил мекунанд)
+    player_id: Mapped[str] = mapped_column(String(64))
+    # 🏷️ Ник — ихтиёрӣ; дархости корбар: нишон додани ник дар корт
+    nickname: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+    user: Mapped["User"] = relationship(back_populates="game_ids")
+    game: Mapped["Game"] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "game_id", "player_id", name="uq_game_ids_user_game_player"
+        ),
+    )
 
 
 # =====================================================================

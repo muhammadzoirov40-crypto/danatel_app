@@ -20,6 +20,7 @@ from app.routers import (
     apk,
     auth,
     coins,
+    game_ids,
     games,
     lookup,
     orders,
@@ -92,6 +93,7 @@ async def security_headers(request, call_next):
 
 # ========================== Роутерҳо ==========================
 app.include_router(auth.router)
+app.include_router(game_ids.router)
 app.include_router(games.router)
 app.include_router(orders.router)
 app.include_router(webhook.router)
