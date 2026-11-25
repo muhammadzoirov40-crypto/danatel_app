@@ -503,7 +503,7 @@ def test_orders_my_isolation(client: TestClient):
 # 12. RATE LIMITING
 # =====================================================================
 def test_login_rate_limit(client: TestClient):
-    """12. 13 кӯшиши беҳуда → 429 + Retry-After."""
+    """3 кӯшиши ноком: 2 × 401 боқимонда, кӯшиши 3-юм → 429 + Retry-After."""
     phone = new_phone()
     client.post("/api/auth/register", json={"phone": phone, "password": PASSWORD})
 
