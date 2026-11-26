@@ -15,8 +15,8 @@ interface TwoPaneLayoutProps {
  *
  * - Десктоп (md+): grid с двумя колонками, каждая колонка — независимый
  *   вертикальный скролл со стикированным заголовком (см. страницу).
- * - Мобили: CSS-скролл с snap-x (2 слайда, `min-w-full`), таб-бар и dots
- *   синхронизированы со свайпом через `onScroll`.
+ * - Мобили: CSS-скролл с snap-x (2 слайда, `min-w-full`), TabSwitch
+ *   синхронизирован со свайпом через `onScroll`.
  */
 export default function TwoPaneLayout({
   left,
