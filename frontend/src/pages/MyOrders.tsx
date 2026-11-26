@@ -305,8 +305,8 @@ export default function MyOrders() {
               }
             />
           }
-          leftLabel={t("tabOrders")}
-          rightLabel={t("tabIds")}
+          leftLabel={t("myOrders")}
+          rightLabel={t("tabIdsMine")}
         />
       </div>
     </div>

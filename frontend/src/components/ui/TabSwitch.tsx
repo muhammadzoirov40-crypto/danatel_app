@@ -22,7 +22,7 @@ const rootCls =
   "relative grid w-full grid-cols-2 gap-2 rounded-2xl bg-[#141414] p-2 pb-5";
 
 const tabCls = (active: boolean) =>
-  `flex min-h-[48px] items-center justify-center rounded-xl px-4 text-[20px] font-bold transition-colors duration-200 ${
+  `flex min-h-[48px] items-center justify-center rounded-xl px-2 text-[16px] font-bold transition-colors duration-200 sm:px-4 sm:text-[20px] ${
     active ? "text-[var(--mf-green)]" : "text-white hover:text-white/90"
   }`;
 
