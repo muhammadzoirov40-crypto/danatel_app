@@ -3,11 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { Inbox, Loader2, PackageOpen, RefreshCw } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { api } from "../api/client";
-import type { GameId, Order } from "../types";
+import type { Order } from "../types";
 import BackButton from "../components/BackButton";
 import StickyHeader from "../components/StickyHeader";
 import OrderCard from "../components/OrderCard";
-import GameIdCard from "../components/GameIdCard";
 import TwoPaneLayout from "../components/TwoPaneLayout";
 import { Ic, Skeleton } from "../components/ui/micro";
 
@@ -95,11 +94,9 @@ export default function MyOrders() {
   const nav = useNavigate();
   const { t, lang, user, authReady } = useApp();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [ids, setIds] = useState<GameId[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
-  const [idsLoading, setIdsLoading] = useState(true);
+
   const [ordersErr, setOrdersErr] = useState("");
-  const [idsErr, setIdsErr] = useState("");
   const [filter, setFilter] = useState("all");
 
   const loadOrders = useCallback(async () => {
@@ -114,24 +111,11 @@ export default function MyOrders() {
     }
   }, [lang, t]);
 
-  const loadIds = useCallback(async () => {
-    setIdsLoading(true);
-    setIdsErr("");
-    try {
-      setIds(await api.gameIds(lang));
-    } catch (e) {
-      setIdsErr((e as Error)?.message || t("error"));
-    } finally {
-      setIdsLoading(false);
-    }
-  }, [lang, t]);
-
   useEffect(() => {
     if (user) {
       void loadOrders();
-      void loadIds();
     }
-  }, [user, loadOrders, loadIds]);
+  }, [user, loadOrders]);
 
   useEffect(() => {
     if (!user && authReady) {
@@ -173,15 +157,7 @@ export default function MyOrders() {
     [orders, activeFilter],
   );
 
-  const updateGameId = async (id: number, nickname: string | null) => {
-    const updated = await api.updateGameId(id, { nickname });
-    setIds((list) => list.map((x) => (x.id === id ? updated : x)));
-  };
 
-  const deleteGameId = async (id: number) => {
-    await api.deleteGameId(id);
-    setIds((list) => list.filter((x) => x.id !== id));
-  };
 
   return (
     <div className="profile-soft min-h-[calc(100vh-4rem)]">
@@ -193,7 +169,6 @@ export default function MyOrders() {
         </div>
 
         {ordersErr && <ErrorBox msg={ordersErr} retry={() => void loadOrders()} />}
-        {idsErr && <ErrorBox msg={idsErr} retry={() => void loadIds()} />}
 
         <TwoPaneLayout
           left={
@@ -269,45 +244,10 @@ export default function MyOrders() {
               }
             />
           }
-          right={
-            <PaneShell
-              title={t("idsColumn")}
-              count={ids.length}
-              body={
-                <>
-                  {idsLoading && <IdsSkeleton />}
-                  {!idsLoading && !idsErr && ids.length === 0 && (
-                    <div className="card py-12 text-center">
-                      <div className="mb-3 flex justify-center text-slate-300 dark:text-slate-600">
-                        <Ic icon={PackageOpen} size="xl" strokeWidth={1.5} />
-                      </div>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">
-                        {t("gameIdsEmpty")}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                        {t("gameIdsListHint")}
-                      </p>
-                    </div>
-                  )}
-                  {!idsLoading && ids.length > 0 && (
-                    <ul className="space-y-2">
-                      {ids.map((g) => (
-                        <GameIdCard
-                          key={g.id}
-                          item={g}
-                          onNicknameChange={updateGameId}
-                          onDelete={deleteGameId}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </>
-              }
-            />
-          }
           leftLabel={t("myOrders")}
-          rightLabel={t("tabIdsMine")}
         />
+          leftLabel={t("myOrders")}
+
       </div>
     </div>
   );

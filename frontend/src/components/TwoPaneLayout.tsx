@@ -3,10 +3,10 @@ import { useApp } from "../context/AppContext";
 import TabSwitch from "./ui/TabSwitch";
 
 interface TwoPaneLayoutProps {
+  right?: ReactNode;
+  rightLabel?: string | undefined;
   left: ReactNode;
-  right: ReactNode;
   leftLabel: string;
-  rightLabel: string;
   onActiveChange?: (index: 0 | 1) => void;
 }
 
@@ -61,7 +61,7 @@ export default function TwoPaneLayout({
         <TabSwitch
           tabs={[
             { key: "0", label: leftLabel },
-            { key: "1", label: rightLabel },
+            { key: "1", label: rightLabel || "" },
           ]}
           value={active === 0 ? "0" : "1"}
           onChange={(key) => goTo(Number(key) as 0 | 1)}
