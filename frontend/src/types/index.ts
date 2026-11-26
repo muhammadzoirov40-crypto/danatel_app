@@ -143,27 +143,6 @@ export interface Order {
   payment_phone?: string | null;
 }
 
-export interface GameIdGame {
-  id: number;
-  slug: string;
-  name: string;
-  emoji?: string;
-  currency?: string;
-  image_url?: string | null;
-  player_id_label?: string;
-}
-
-export interface GameId {
-  id: number;
-  game: GameIdGame;
-  /** 🎮 IDи воқеии бозӣ (барои копироиши тамом: рақам ё символҳои дуруст) */
-  game_id: string;
-  /** 🏷️ Ники ихтиёрӣ; барои "—" нулиро истифода баред */
-  nickname?: string | null;
-  created_at?: string;
-  updated_at?: string | null;
-}
-
 export interface PaymentInit {
   order_id: number;
   status: OrderStatus;

@@ -7,33 +7,14 @@ import type { Order } from "../types";
 import BackButton from "../components/BackButton";
 import StickyHeader from "../components/StickyHeader";
 import OrderCard from "../components/OrderCard";
-import TwoPaneLayout from "../components/TwoPaneLayout";
 import { Ic, Skeleton } from "../components/ui/micro";
 
-interface PaneShellProps {
-  title: string;
-  count: number;
+function OrdersBlock({
+  body,
+}: {
   body: ReactNode;
-}
-
-function PaneShell({ title, count, body }: PaneShellProps) {
-  return (
-    <div className="min-w-full space-y-3">
-      <div
-        className="sticky top-0 z-10 -mx-4 rounded-2xl border-b border-slate-200/80 bg-[#f5f9ff]/85 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-slate-950/85 md:mx-0"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="truncate text-base font-extrabold tracking-tight text-slate-700 dark:text-slate-200">
-            {title}
-          </h2>
-          <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-slate-500 shadow-sm dark:bg-white/10 dark:text-slate-300">
-            {count}
-          </span>
-        </div>
-      </div>
-      {body}
-    </div>
-  );
+}) {
+  return <div className="min-w-full space-y-3">{body}</div>;
 }
 
 function OrdersSkeleton({ n = 4 }: { n?: number }) {
@@ -52,25 +33,6 @@ function OrdersSkeleton({ n = 4 }: { n?: number }) {
         </div>
       ))}
     </div>
-  );
-}
-
-function IdsSkeleton({ n = 3 }: { n?: number }) {
-  return (
-    <ul className="space-y-2">
-      {Array.from({ length: n }, (_, i) => (
-        <li
-          key={i}
-          className="flex gap-3 rounded-xl border border-slate-200 p-4 dark:border-white/10"
-        >
-          <div aria-hidden className="h-11 w-11 rounded-xl bg-slate-200 dark:bg-slate-700" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <Skeleton lines={1} height={20} />
-            <Skeleton lines={1} height={12} />
-          </div>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -162,7 +124,7 @@ export default function MyOrders() {
   return (
     <div className="profile-soft min-h-[calc(100vh-4rem)]">
       <StickyHeader title={t("myOrders")} />
-      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pt-8 md:pb-8">
         <div className="hidden items-center gap-2.5 flex-wrap md:flex">
           <BackButton iconOnly />
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">{t("myOrders")}</h1>
@@ -170,83 +132,77 @@ export default function MyOrders() {
 
         {ordersErr && <ErrorBox msg={ordersErr} retry={() => void loadOrders()} />}
 
-        <TwoPaneLayout
-          left={
-            <PaneShell
-              title={t("ordersColumn")}
-              count={filteredOrders.length}
-              body={
-                <>
-                  {ordersLoading && filteredOrders.length === 0 && <OrdersSkeleton />}
-                  {!ordersLoading && !ordersErr && orders.length === 0 && (
-                    <div className="card py-12 text-center">
-                      <div className="mb-3 flex justify-center text-slate-300 dark:text-slate-600">
-                        <Ic icon={PackageOpen} size="xl" strokeWidth={1.5} />
-                      </div>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">{t("noOrdersYet")}</p>
-                      <Link to="/home" className="btn-primary mt-4 text-sm">
-                        <Ic icon={Inbox} />
-                        {t("chooseGame")}
-                      </Link>
+        <div className="mx-auto w-full max-w-6xl space-y-3">
+          <OrdersBlock
+            body={
+              <>
+                {ordersLoading && filteredOrders.length === 0 && <OrdersSkeleton />}
+                {!ordersLoading && !ordersErr && orders.length === 0 && (
+                  <div className="card py-12 text-center">
+                    <div className="mb-3 flex justify-center text-slate-300 dark:text-slate-600">
+                      <Ic icon={PackageOpen} size="xl" strokeWidth={1.5} />
                     </div>
-                  )}
-                  {ordersLoading && orders.length > 0 && (
-                    <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
-                      <Ic icon={Loader2} className="animate-spin" />
-                      {t("loading")}
-                    </div>
-                  )}
-                  {!ordersLoading && orders.length > 0 && (
-                    <>
-                      {uniqueGames.length > 0 && (
-                        <div
-                          className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 no-scrollbar scrollbar-hidden"
-                          aria-label={t("filterAll")}
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{t("noOrdersYet")}</p>
+                    <Link to="/home" className="btn-primary mt-4 text-sm">
+                      <Ic icon={Inbox} />
+                      {t("chooseGame")}
+                    </Link>
+                  </div>
+                )}
+                {ordersLoading && orders.length > 0 && (
+                  <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
+                    <Ic icon={Loader2} className="animate-spin" />
+                    {t("loading")}
+                  </div>
+                )}
+                {!ordersLoading && orders.length > 0 && (
+                  <>
+                    {uniqueGames.length > 0 && (
+                      <div
+                        className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 no-scrollbar scrollbar-hidden"
+                        aria-label={t("filterAll")}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setFilter("all")}
+                          className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
+                            activeFilter === "all"
+                              ? "bg-brand-600 text-white shadow-sm"
+                              : "border border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
+                          }`}
                         >
+                          {t("filterAll")}
+                        </button>
+                        {uniqueGames.map(([slug, name]) => (
                           <button
+                            key={slug}
                             type="button"
-                            onClick={() => setFilter("all")}
+                            onClick={() => setFilter(slug)}
                             className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
-                              activeFilter === "all"
+                              activeFilter === slug
                                 ? "bg-brand-600 text-white shadow-sm"
                                 : "border border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
                             }`}
                           >
-                            {t("filterAll")}
+                            {name}
                           </button>
-                          {uniqueGames.map(([slug, name]) => (
-                            <button
-                              key={slug}
-                              type="button"
-                              onClick={() => setFilter(slug)}
-                              className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
-                                activeFilter === slug
-                                  ? "bg-brand-600 text-white shadow-sm"
-                                  : "border border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
-                              }`}
-                            >
-                              {name}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {filteredOrders.length === 0 && (
-                        <div className="card py-10 text-center text-sm text-slate-500">
-                          {t("noOrdersYet")}
-                        </div>
-                      )}
-                      {filteredOrders.map((o) => (
-                        <OrderCard key={o.id} order={o} />
-                      ))}
-                    </>
-                  )}
-                </>
-              }
-            />
-          }
-          leftLabel={t("myOrders")}
-        />
-          leftLabel={t("myOrders")}
+                        ))}
+                      </div>
+                    )}
+                    {filteredOrders.length === 0 && (
+                      <div className="card py-10 text-center text-sm text-slate-500">
+                        {t("noOrdersYet")}
+                      </div>
+                    )}
+                    {filteredOrders.map((o) => (
+                      <OrderCard key={o.id} order={o} />
+                    ))}
+                  </>
+                )}
+              </>
+            }
+          />
+        </div>
 
       </div>
     </div>

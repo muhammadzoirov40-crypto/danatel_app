@@ -15,7 +15,6 @@ import type {
   FirelootBalance,
   FirelootCatalog,
   Game,
-  GameId,
   LeakstudioPackages,
   Order,
   OrderDetail,
@@ -414,22 +413,6 @@ export const api = {
   // ========================== 💰 БАЛАНС ==========================
   myBalance: () => request<BalanceInfo>("/auth/me/balance"),
   myOrders: (lang = "tj") => request<Order[]>(`/orders/my?lang=${lang}`),
-
-  // ========================== 🎮 IDҲОИ БОЗӢ ==========================
-  /** IDҳои интихобшудаи корбар («IDҳои бозии ман») */
-  gameIds: (lang = "tj") => request<GameId[]>(`/game-ids?lang=${lang}`),
-  createGameId: (data: { game_slug: string; game_id: string; nickname?: string }) =>
-    request<GameId>("/game-ids", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-  updateGameId: (id: number, data: { nickname?: string | null }) =>
-    request<GameId>(`/game-ids/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
-  deleteGameId: (id: number) =>
-    request<void>(`/game-ids/${id}`, { method: "DELETE" }),
 
   // ========================== 🪙 PERS COINS ==========================
   /** Тангаҳо + қоидаҳои ҳисоб + коди даъват + таърих */

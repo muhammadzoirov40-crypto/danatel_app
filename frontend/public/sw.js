@@ -11,7 +11,7 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v23"; // v23 (26.11.2026): Tab labels "Фармоишҳои ман" / "IDҳои ман", responsive text
+const CACHE = "donatshop-v26"; // v26 (26.11.2026): removed leftover tab/header strip on My Orders page
 // (real game icon tile + independent panes; SW cleared for the new UI).
 // v1–v19 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
