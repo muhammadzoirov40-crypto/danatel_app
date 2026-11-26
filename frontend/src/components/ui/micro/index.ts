@@ -5,5 +5,5 @@ export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { Toast, ToastProvider, useToast, type ToastTone, type ToastData } from "./Toast";
 export { DayNight, type DayNightProps } from "./DayNight";
 export { Copy, type CopyProps } from "./Copy";
-export { useReducedMotion } from "./useReducedMotion";
+export { useReducedMotion, useAnimOff, useAnimLevelValue } from "./useReducedMotion";
 export { Ic } from "../../Icons";

@@ -94,10 +94,12 @@
 .mic-copy[data-copied="true"] { background: var(--mic-green); }
 .mic-copy-custom[data-copied="true"] { background: var(--mic-green) !important; }
 
-@media (prefers-reduced-motion: reduce) {
-  [class*="mic-"], [class*="mic-"]::before, [class*="mic-"]::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+/* 🎞️ «Хомӯш» — ҳеҷ аниматсия/переход дар компонентҳои микро.
+   «Кам» — мемонад: спиннер, скелетон, фейди toast, фидбэки тугма. */
+html[data-anim="off"] [class*="mic-"],
+html[data-anim="off"] [class*="mic-"]::before,
+html[data-anim="off"] [class*="mic-"]::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

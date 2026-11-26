@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { Ic } from "./Icons";
+import { useReducedMotion } from "./ui/micro";
 
 /**
  * ⬅️ Тугмаи «Бозгашт» — ягона барои ҳамаи саҳифаҳо.
@@ -58,6 +59,8 @@ export default function BackButton({
 }) {
   const nav = useNavigate();
   const { t } = useApp();
+  // 🎞️ «Кам»/«Хомӯш» → саҳифа бе ҳаракати калон баромада мешавад
+  const reducedMotion = useReducedMotion();
 
   const goBack = () => {
     if (animating) return;
@@ -136,9 +139,8 @@ export default function BackButton({
       else if (steps > 0) nav(-steps);
       else nav(-1); // дар '/' бе қаблӣ → ҳамон nav(-1)-и беҳаракат
     };
-    const reduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Саҳифа кашида мешавад → «Кам»/«Хомӯш»: бе аниматсия (ҳаракати калон)
+    const reduced = reducedMotion;
     // Бе анимация: reduced-motion / element нест / idx=0 бо қаблӣ (ҳамон пешин)
     const skipAnim =
       !el ||

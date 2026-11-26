@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Headphones, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Ic } from "./Icons";
+import { useReducedMotion } from "./ui/micro";
 import BrandIcon, { type BrandName } from "./BrandIcon";
 import { INSTAGRAM_URL, TELEGRAM_URL, WHATSAPP_URL } from "../config/constants";
 
@@ -28,10 +29,8 @@ export default function SupportSheet({ open, onClose }: SupportSheetProps) {
   const [visible, setVisible] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({ startY: 0, dragging: false, current: 0 });
-  const reducedMotion =
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // «Кам»: ниҳдани кӯтоҳи парда мемонад; «Хомӯш»: фавран намоён
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (open) {

@@ -1,0 +1,9 @@
+{
+  "models": [
+    {
+      "title": "Local Qwen 1.5B",
+      "provider": "ollama",
+      "model": "qwen2.5-coder:1.5b"
+    }
+  ]
+}

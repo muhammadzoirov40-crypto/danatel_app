@@ -2,6 +2,27 @@
 <html lang="tj" class="splash-active">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      /* 🎞️ САТҲИ АНИМАТСИЯ → ПЕШ аз ҲАМАИ CSS (бе "флеш").
+       *   Калидҳо: `danatel_anim:<uid>` ё `danatel_anim` (умумӣ).
+       *   `auto`/холӣ → аз рӯи танзимоти СИСТЕМАИ телефон:
+       *     «Remove animations» (Android) / «Reduce Motion» (iOS) →
+       *     data-anim="reduced" (КАМ — на ХОМӮШ, то UI ҷавоб диҳад).
+       *   Сабаби ислоҳ: телефонҳо `prefers-reduced-motion: reduce` медиҳанд
+       *   → блокҳои кӯҳна ҲАМА аниматсияро мекушоданд → «аниматсия нест». */
+      try {
+        var a = null;
+        try { a = localStorage.getItem("danatel_anim"); } catch (e) {}
+        if (a !== "full" && a !== "reduced" && a !== "off") {
+          a = (window.matchMedia &&
+               window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+            ? "reduced" : "full";
+        }
+        document.documentElement.setAttribute("data-anim", a);
+      } catch (e) {
+        document.documentElement.setAttribute("data-anim", "full");
+      }
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -103,10 +124,8 @@
         box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.95);
       }
       .boot-retry-btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
-      @media (prefers-reduced-motion: reduce) {
-        .boot-retry-btn { transition: none; }
-        .boot-progress span { transition: none; }
-      }
+      html[data-anim="off"] .boot-retry-btn { transition: none; }
+      html[data-anim="off"] .boot-progress span { transition: none; }
     </style>
     <!-- 🔄 Худкор бозхонӣ v4 (18.11.2026 — скриншотҳои соҳиб: логотип +
          нуқтаҳо мемонад + «abnovid nameshavad» — намеҳамворакад):
@@ -547,25 +566,50 @@
         45% { opacity: 0.95; }
         100% { opacity: 0.18; transform: translateY(-9px) scale(1.15); }
       }
-      @media (prefers-reduced-motion: reduce) {
-        .splash-bg, .splash-logo img, .splash-wordmark {
-          animation: none !important;
-          opacity: 1 !important;
-          transform: none !important;
-        }
-        .splash-logo-float, .splash-glow,
-        .splash-logo-sweep::before, .splash-wordmark-shimmer::before,
-        .splash-sparks i {
-          animation: none !important;
-        }
-        .splash-progress span {
-          animation: none !important;
-          transform: scaleX(0.85);
-        }
-        #splash.is-ready .splash-progress span { transform: scaleX(0.9); }
-        #splash { transition: opacity 0.2s ease; }
-        #splash.is-done { transform: none; }
+      /* 🎞️ «Кам»/«Хомӯш» → вуруди кӯтоҳ мемонад дар «Кам»;
+         ҳалқаҳо (float/glow/sweep/shimmer/sparks) қатъ.
+         (Пештар: @media prefers-reduced-motion → ҲАМА мемурд.) */
+      html[data-anim="reduced"] .splash-logo-float,
+      html[data-anim="reduced"] .splash-glow,
+      html[data-anim="reduced"] .splash-logo-sweep::before,
+      html[data-anim="reduced"] .splash-wordmark-shimmer::before,
+      html[data-anim="reduced"] .splash-sparks i,
+      html[data-anim="reduced"] .splash-progress span::after,
+      html[data-anim="off"] .splash-bg,
+      html[data-anim="off"] .splash-logo img,
+      html[data-anim="off"] .splash-wordmark,
+      html[data-anim="off"] .splash-logo-float,
+      html[data-anim="off"] .splash-glow,
+      html[data-anim="off"] .splash-logo-sweep::before,
+      html[data-anim="off"] .splash-wordmark-shimmer::before,
+      html[data-anim="off"] .splash-sparks i,
+      html[data-anim="off"] .splash-wordmark {
+        animation: none !important;
       }
+      html[data-anim="off"] .splash-bg,
+      html[data-anim="off"] .splash-logo img,
+      html[data-anim="off"] .splash-wordmark {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      html[data-anim="off"] .splash-progress span {
+        animation: none !important;
+        transform: scaleX(0.85);
+      }
+      html[data-anim="reduced"] .splash-progress span {
+        animation: none !important;
+        transform: scaleX(0.85);
+      }
+      html[data-anim="reduced"] #splash.is-ready .splash-progress span,
+      html[data-anim="off"] #splash.is-ready .splash-progress span {
+        transform: scaleX(0.9);
+      }
+      html[data-anim="reduced"] #splash { transition: opacity 0.2s ease; }
+      html[data-anim="reduced"] #splash.is-done { transform: none; }
+      html[data-anim="off"] #splash { transition: opacity 0.2s ease; }
+      html[data-anim="off"] #splash.is-done { transform: none; }
+      html[data-anim="off"] .boot-retry-btn,
+      html[data-anim="off"] .boot-progress span { transition: none; }
     </style>
   </head>
   <body>

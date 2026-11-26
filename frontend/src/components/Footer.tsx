@@ -9,6 +9,7 @@ import { useApp } from "../context/AppContext";
 import { Ic } from "./Icons";
 import Logo from "./Logo";
 import { copyText } from "../utils/clipboard";
+import { useAnimOff } from "./ui/micro";
 
 /**
  * 🦶 Футери iOS/macOS — glass-карти калон дар мобил, 4 сутун дар desktop.
@@ -19,10 +20,8 @@ export default function Footer() {
   const [copied, setCopied] = useState(false);
   const [visible, setVisible] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
-  const reducedMotion =
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // «Кам»: fade-и кӯтоҳ мемонад; «Хомӯш»: бе fade
+  const animOff = useAnimOff();
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -50,13 +49,12 @@ export default function Footer() {
   };
 
   // Аниматсияи fade + translateY(8px) ҳангоми ба экран омадан
+  // IntersectionObserver дар viewport-ҳои хурд низ кор мекунад
+  // (threshold 0.12 + rootMargin; fall-back бе IO → ҳамеша намоён).
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    const reduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
+    if (animOff) {
       setVisible(true);
       return;
     }
@@ -71,16 +69,16 @@ export default function Footer() {
           io.disconnect();
         }
       },
-      { threshold: 0.12 },
+      { threshold: 0.12, rootMargin: "0px 0px -5% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [animOff]);
 
   const reveal = (delay: number) => ({
     opacity: visible ? 1 : 0,
     transform: visible ? "translateY(0)" : "translateY(8px)",
-    transition: reducedMotion
+    transition: animOff
       ? "none"
       : visible
         ? `opacity 240ms var(--ios-ease) ${delay}ms, transform 240ms var(--ios-ease) ${delay}ms`

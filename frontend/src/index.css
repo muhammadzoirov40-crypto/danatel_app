@@ -210,8 +210,13 @@ body:has(.auth-page) {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
+/* «Кам»/«Хомӯш»: float-и беоҳира қатъ; вуруди кӯтоҳ мемонад дар «Кам» */
+html[data-anim="reduced"] .auth-logo,
+html[data-anim="off"] .auth-logo {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .auth-logo { animation: none; }
+  html:not([data-anim]) .auth-logo { animation: none; }
 }
 
 /* 📝 Сарлавҳа */
@@ -479,11 +484,24 @@ body:has(.auth-page) {
   from { opacity: 0; transform: scale(.9); }
   to { opacity: 1; transform: scale(1); }
 }
+/* «Хомӯш»: ҳеҷ вуруд; «Кам»: вуруди кӯтоҳ (opacity+scale 0.45s) мемонад */
+html[data-anim="off"] .auth-card,
+html[data-anim="off"] .auth-logo {
+  animation: none;
+}
+html[data-anim="off"] .auth-name-wrap,
+html[data-anim="off"] .auth-thumb,
+html[data-anim="off"] .auth-input,
+html[data-anim="off"] .auth-submit {
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .auth-card, .auth-logo { animation: none; }
-  .auth-name-wrap { transition: none; }
-  .auth-thumb { transition: none; }
-  .auth-input, .auth-submit { transition: none; }
+  html:not([data-anim]) .auth-card,
+  html:not([data-anim]) .auth-logo { animation: none; }
+  html:not([data-anim]) .auth-name-wrap,
+  html:not([data-anim]) .auth-thumb,
+  html:not([data-anim]) .auth-input,
+  html:not([data-anim]) .auth-submit { transition: none; }
 }
 
 /* ============ 📱 Саҳифаи «Профил» — услуби MegaFon ============
@@ -719,10 +737,13 @@ body::before {
     transform: translateX(-50%);
   }
 }
+/* «Кам»/«Хомӯш»: марқаи беоҳира (34s) қатъ — рӯйхат ҷойаш мемонад */
+html[data-anim="reduced"] .ticker-track,
+html[data-anim="off"] .ticker-track {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track {
-    animation: none;
-  }
+  html:not([data-anim]) .ticker-track { animation: none; }
 }
 
 /* =====================================================================
@@ -744,10 +765,13 @@ body::before {
     transform: scale(1.09) translateX(-2.5%);
   }
 }
+/* «Кам»/«Хомӯш»: ken-burns-и беоҳира (15s) қатъ — тасвир дар ҷои худ */
+html[data-anim="reduced"] .banner-img,
+html[data-anim="off"] .banner-img {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .banner-img {
-    animation: none;
-  }
+  html:not([data-anim]) .banner-img { animation: none; }
 }
 
 /* ✨ Скелетони баннер — дурахшон то бор шудани тасвир (ҳамон шакли корт) */
@@ -777,10 +801,12 @@ body::before {
     transform: translateX(100%);
   }
 }
+/* «Кам»: shimmer-и скелетон МЕМОНАД (фидбэки боргирӣ); «Хомӯш»: қатъ */
+html[data-anim="off"] .promo-shimmer::after {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .promo-shimmer::after {
-    animation: none;
-  }
+  html:not([data-anim]) .promo-shimmer::after { animation: none; }
 }
 
 /* =====================================================================
@@ -803,10 +829,13 @@ body::before {
     transform: perspective(160px) rotateY(360deg);
   }
 }
+/* «Кам»/«Хомӯш»: флипи тангаҳои беоҳира (2.5s) қатъ */
+html[data-anim="reduced"] .coin-spin,
+html[data-anim="off"] .coin-spin {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .coin-spin {
-    animation: none;
-  }
+  html:not([data-anim]) .coin-spin { animation: none; }
 }
 
 /* =====================================================================
@@ -829,10 +858,12 @@ body::before {
     transform: translateY(0) scale(1);
   }
 }
+/* «Кам»: вуруди кӯтоҳ (0.16s) мемонад; «Хомӯш»: бе вуруд */
+html[data-anim="off"] .cc-panel {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .cc-panel {
-    animation: none;
-  }
+  html:not([data-anim]) .cc-panel { animation: none; }
 }
 
 
@@ -1412,15 +1443,20 @@ nav.ios-bar {
 }
 
 /* ── Ҳаракат камтар: prefers-reduced-motion ── */
+/* «Хомӯш»: ҳеҷ transform дар фидбэк; «Кам»: фидбэки ламс/тугма МЕМОНАД */
+html[data-anim="off"] .lk-card {
+  transition: none;
+}
+html[data-anim="off"] .lk-card:hover,
+html[data-anim="off"] .lk-card:active,
+html[data-anim="off"] .lk-card[aria-pressed="true"] {
+  transform: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .lk-card {
-    transition: none;
-  }
-  .lk-card:hover,
-  .lk-card:active,
-  .lk-card[aria-pressed="true"] {
-    transform: none;
-  }
+  html:not([data-anim]) .lk-card { transition: none; }
+  html:not([data-anim]) .lk-card:hover,
+  html:not([data-anim]) .lk-card:active,
+  html:not([data-anim]) .lk-card[aria-pressed="true"] { transform: none; }
 }
 
 /* =====================================================================
@@ -2918,33 +2954,72 @@ nav.ios-bar {
 }
 
 /* ── Ҳаракати кам ── */
+/* «Кам»: ҳалқаҳои беоҳира (дарвозабон, ҳадаф, нўхта) қатъ, аммо
+   ҳаракати асосии бозӣ (тӯб, партофт, ҷамъшавии тӯб) МЕМОНАД, то
+   бозӣ фаҳмо бимонад. «Хомӯш»: ҳама + конфетти ҳам қатъ. */
+html[data-anim="reduced"] .pen-keeper-char,
+html[data-anim="reduced"] .pen-target::before,
+html[data-anim="reduced"] .pen-aim-line,
+html[data-anim="reduced"] .pen-confetti,
+html[data-anim="off"] .pen-keeper-char,
+html[data-anim="off"] .pen-target::before,
+html[data-anim="off"] .pen-aim-line,
+html[data-anim="off"] .pen-goal.is-shaking .pen-net,
+html[data-anim="off"] .pen-goal.is-shaking .pen-frame,
+html[data-anim="off"] .pen-ball.is-flying,
+html[data-anim="off"] .pen-keeper.is-diving,
+html[data-anim="off"] .pen-target {
+  animation: none;
+}
+html[data-anim="reduced"] .pen-confetti {
+  display: none;
+}
+html[data-anim="off"] .pen-confetti {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .pen-keeper-char,
-  .pen-target::before,
-  .pen-aim-line,
-  .pen-goal.is-shaking .pen-net,
-  .pen-goal.is-shaking .pen-frame {
+  html:not([data-anim]) .pen-keeper-char,
+  html:not([data-anim]) .pen-target::before,
+  html:not([data-anim]) .pen-aim-line,
+  html:not([data-anim]) .pen-goal.is-shaking .pen-net,
+  html:not([data-anim]) .pen-goal.is-shaking .pen-frame,
+  html:not([data-anim]) .pen-ball.is-flying,
+  html:not([data-anim]) .pen-keeper.is-diving,
+  html:not([data-anim]) .pen-target {
     animation: none;
   }
-  .pen-confetti {
-    display: none;
-  }
-  .pen-ball.is-flying,
-  .pen-keeper.is-diving {
+  html:not([data-anim]) .pen-confetti { display: none; }
+  html:not([data-anim]) .pen-ball.is-flying,
+  html:not([data-anim]) .pen-keeper.is-diving {
     animation-duration: 0.2s;
   }
-  .pen-result,
-  .pen-last {
+  html:not([data-anim]) .pen-result,
+  html:not([data-anim]) .pen-last {
     animation: none;
   }
-  .pen-zone,
-  .pen-target {
+  html:not([data-anim]) .pen-zone,
+  html:not([data-anim]) .pen-target {
     transition: none;
   }
-  .pen-promo-cta,
-  .pen-promo-ball {
+  html:not([data-anim]) .pen-promo-cta,
+  html:not([data-anim]) .pen-promo-ball {
     animation: none;
   }
+}
+/* «Кам»: ҷамъшавии натиҷа/охирин кӯтоҳ мемонад, ҳалқаҳои промо қатъ */
+html[data-anim="reduced"] .pen-promo-cta,
+html[data-anim="reduced"] .pen-promo-ball {
+  animation: none;
+}
+html[data-anim="off"] .pen-result,
+html[data-anim="off"] .pen-last,
+html[data-anim="off"] .pen-promo-cta,
+html[data-anim="off"] .pen-promo-ball {
+  animation: none;
+}
+html[data-anim="off"] .pen-zone,
+html[data-anim="off"] .pen-target {
+  transition: none;
 }
 
 
@@ -3201,14 +3276,29 @@ nav.ios-bar {
   }
 }
 
+/* «Кам»: аккордеон (фидбэк) мемонад, ҳалқаи «зинда» қатъ; «Хомӯш»: ҳама */
+html[data-anim="reduced"] .admin-live-dot,
+html[data-anim="reduced"] .admin-live-toast,
+html[data-anim="off"] .admin-chevron,
+html[data-anim="off"] .admin-accordion,
+html[data-anim="off"] .admin-accordion-inner,
+html[data-anim="off"] .admin-live-dot,
+html[data-anim="off"] .admin-live-toast {
+  animation: none;
+}
+html[data-anim="off"] .admin-chevron,
+html[data-anim="off"] .admin-accordion,
+html[data-anim="off"] .admin-accordion-inner {
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .admin-chevron,
-  .admin-accordion,
-  .admin-accordion-inner {
+  html:not([data-anim]) .admin-chevron,
+  html:not([data-anim]) .admin-accordion,
+  html:not([data-anim]) .admin-accordion-inner {
     transition: none;
   }
-  .admin-live-dot,
-  .admin-live-toast {
+  html:not([data-anim]) .admin-live-dot,
+  html:not([data-anim]) .admin-live-toast {
     animation: none;
   }
 }

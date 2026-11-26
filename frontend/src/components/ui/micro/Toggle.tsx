@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useReducedMotion } from "./useReducedMotion";
+import { useAnimOff } from "./useReducedMotion";
 import "./micro.css";
 
 export interface ToggleProps {
@@ -13,7 +13,8 @@ export interface ToggleProps {
 /** 01 — Accessible switch with a sliding knob. */
 export function Toggle({ checked, defaultChecked = false, onChange, label = "Toggle", disabled }: ToggleProps) {
   const [internal, setInternal] = useState(defaultChecked);
-  const reduced = useReducedMotion();
+  // «Кам»: фидбэки ламс/тугма МЕМОНАД; «Хомӯш»: танҳо ҷои худ
+  const off = useAnimOff();
   const on = checked ?? internal;
   return (
     <button
@@ -23,7 +24,7 @@ export function Toggle({ checked, defaultChecked = false, onChange, label = "Tog
       aria-label={label}
       disabled={disabled}
       className="mic-button mic-toggle"
-      style={reduced ? { transition: "none" } : undefined}
+      style={off ? { transition: "none" } : undefined}
       onClick={() => {
         const next = !on;
         setInternal(next);

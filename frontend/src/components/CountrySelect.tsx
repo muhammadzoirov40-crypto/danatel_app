@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { useReducedMotion } from "./ui/micro";
 import { COUNTRIES, type Country } from "../data/countries";
 import { Ic } from "./Icons";
 
@@ -25,8 +26,8 @@ export default function CountrySelect({ value, onChange }: Props) {
   const selected = COUNTRIES.find((c) => c.code === value) ?? COUNTRIES[0];
 
   const requestClose = () => {
-    const prefersReduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
+    const reduced = useReducedMotion();
+    if (reduced) {
       setOpen(false);
       setDragY(0);
       setQ("");
@@ -124,8 +125,14 @@ export default function CountrySelect({ value, onChange }: Props) {
     }
   };
   const onTouchEnd = () => {
-    const prefersReduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduced = useReducedMotion();
     const threshold = 80; // 25% of ~320px is ~80
+    if (reduced) {
+      setOpen(false);
+      setDragY(0);
+      setQ("");
+      return;
+    }
     if (dragDeltaY.current > threshold || dragDeltaY.current > 120) {
       requestClose();
     } else {

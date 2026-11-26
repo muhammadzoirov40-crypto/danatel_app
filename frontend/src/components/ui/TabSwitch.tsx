@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useReducedMotion } from "./micro";
+import { useAnimOff } from "./micro";
 
 export interface TabSwitchItem {
   key: string;
@@ -34,7 +34,7 @@ const tabCls = (active: boolean) =>
  * - Клавиатура: Left/Right переключает, role="tablist"/"tab" + aria-selected.
  */
 export default function TabSwitch({ tabs, value, onChange }: TabSwitchProps) {
-  const reduce = useReducedMotion();
+  const reduce = useAnimOff();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const activeRef = useRef<HTMLButtonElement | null>(null);
   const [indicator, setIndicator] = useState<Indicator>({

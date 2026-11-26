@@ -433,11 +433,28 @@ header[class*="bg-blue"] {
   }
 }
 
-/* ---------- Motion / a11y fallbacks ---------- */
+/* ---------- Motion / a11y fallbacks ----------
+   🎞️ Сатҳҳои аниматсия (`html[data-anim]`, аз `danatel_anim` / система):
+     • full    — «Пурра»: ҳамаи аниматсияҳо;
+     • reduced — «Кам»: фейди кӯтоҳи ранг/opacity мемонад, ҳалқаҳои
+                 беоҳира ва ҳаракати калон қатъ мешаванд;
+     • off     — «Хомӯш»: ҳеҷ аниматсия/переход.
+   ⚠️ Пештар ин блок `prefers-reduced-motion`-и СИСТЕМАро мепехонд
+   → дар телефонҳои бо «Remove animations» / «Reduce Motion» ҲАМА
+   чизи интерфейс мемурд (аниматсияҳо «кор намекунанд»). */
+html[data-anim="off"] *,
+html[data-anim="off"] *::before,
+html[data-anim="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+/* Эҳтиёт: JS ҳанӯз `data-anim` нагузошта бошад → аз рӯи танзимоти система */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-anim]) *,
+  html:not([data-anim]) *::before,
+  html:not([data-anim]) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -682,12 +699,22 @@ header[class*="bg-blue"] {
   50% { opacity: 1; }
 }
 
+/* «Хомӯш» — скелетон бе ҳалқа (рангаш мемонад, ҳаракат нест) */
+html[data-anim="off"] .balance-sticky,
+html[data-anim="off"] .balance-sticky__amount,
+html[data-anim="off"] .balance-sticky__currency,
+html[data-anim="off"] .balance-sticky__actions,
+html[data-anim="off"] .balance-sticky__skeleton {
+  transition: none !important;
+  animation: none !important;
+}
+/* Эҳтиёт: JS ҳанӯз `data-anim` нагузошта бошад */
 @media (prefers-reduced-motion: reduce) {
-  .balance-sticky,
-  .balance-sticky__amount,
-  .balance-sticky__currency,
-  .balance-sticky__actions,
-  .balance-sticky__skeleton {
+  html:not([data-anim]) .balance-sticky,
+  html:not([data-anim]) .balance-sticky__amount,
+  html:not([data-anim]) .balance-sticky__currency,
+  html:not([data-anim]) .balance-sticky__actions,
+  html:not([data-anim]) .balance-sticky__skeleton {
     transition: none !important;
     animation: none !important;
   }
