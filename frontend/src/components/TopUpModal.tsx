@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import {
   CircleCheck,
   ExternalLink,
+  Gift,
   ImagePlus,
   Loader2,
+  PartyPopper,
   Send,
   Timer,
   TriangleAlert,
@@ -13,12 +15,21 @@ import {
 import { api } from "../api/client";
 import { openRealtime } from "../api/realtime";
 import { useApp } from "../context/AppContext";
-import type { Topup, TopupPrepare } from "../types";
+import type {
+  Topup,
+  TopupBonusPreview,
+  TopupBonusTier,
+  TopupBonusTiers,
+  TopupPrepare,
+} from "../types";
 import { GoldCoin, Ic } from "./Icons";
+import { useReducedMotion, useToast } from "./ui/micro";
 
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** 🎁 Маблағи пешазинтихобшуда — аз корти бонусӣ («Пур кардан») */
+  initialAmount?: number | null;
 }
 
 const PRESETS = [20, 50, 100, 200, 500, 1000];
@@ -55,8 +66,10 @@ const STATUS_CLS: Record<Topup["status"], string> = {
  *    тасдиқи админ аз панели веб)
  * 3️⃣ Telegram танҳо хабар медиҳад (бе тугмаҳои қабул/рад)
  */
-export default function TopUpModal({ open, onClose }: Props) {
+export default function TopUpModal({ open, onClose, initialAmount }: Props) {
   const { user, balance, lang, t, refreshUser } = useApp();
+  const toast = useToast();
+  const reduced = useReducedMotion();
   // маблағ
   const [amount, setAmount] = useState<number>(50);
   const [custom, setCustom] = useState<string>("50");
@@ -71,6 +84,16 @@ export default function TopUpModal({ open, onClose }: Props) {
   const [done, setDone] = useState<Topup | null>(null);
   const [requests, setRequests] = useState<Topup[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // 🎁 Бонуси пур кардан — ҳама аз сервер, ҲЕҘ ГОҲ сахт навишта нашудааст
+  const [bonusTiers, setBonusTiers] = useState<TopupBonusTiers | null>(null);
+  const [bonusPreview, setBonusPreview] = useState<TopupBonusPreview | null>(null);
+  const [expectedBonus, setExpectedBonus] = useState<number>(0);
+  const [grantedBonus, setGrantedBonus] = useState<number | null>(null);
+  const bonusChecked = useRef(false);
+
+  const fmt = (value: number) =>
+    Number(value || 0).toLocaleString("tj-TJ", { maximumFractionDigits: 2 });
 
   const loadRequests = useCallback(async () => {
     if (!user) return;
@@ -109,6 +132,98 @@ export default function TopUpModal({ open, onClose }: Props) {
     void loadRequests();
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose, loadRequests]);
+
+  // 🎁 Ҳангоми кушодани модал — ҳолатҳои бонус аз нав оғоз мешаванд
+  useEffect(() => {
+    if (!open) return;
+    setGrantedBonus(null);
+    bonusChecked.current = false;
+  }, [open]);
+
+  // 🎁 Сатҳҳои бонус аз сервер (тибқи танзими админ — ҲЕҘ ГОҲ фикри фронт)
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    api
+      .topupBonusTiers()
+      .then((d) => {
+        if (alive) setBonusTiers(d);
+      })
+      .catch(() => {
+        if (alive) setBonusTiers(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open]);
+
+  // 🎁 Пешниҳоди бонус барои маблағи ҷорӣ — сервер ҳисоб мекунад,
+  //    фронт ТАНҲО нишон медиҳад (debounce 250ms → бе трафики беҳуда)
+  useEffect(() => {
+    if (!open || !(amount > 0)) {
+      setBonusPreview(null);
+      return;
+    }
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      api
+        .topupBonusPreview(amount)
+        .then((d) => {
+          if (alive) setBonusPreview(d);
+        })
+        .catch(() => {
+          if (alive) setBonusPreview(null);
+        });
+    }, 250);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [open, amount]);
+
+  // 🎁 Маблағи пешазинтихобшуда аз корти бонусӣ («Пур кардан»)
+  useEffect(() => {
+    if (!open || !initialAmount || initialAmount <= 0) return;
+    setAmount(initialAmount);
+    setCustom(String(initialAmount));
+  }, [open, initialAmount]);
+
+  // 🎁 Нигоҳ доштани бонуси пешакӣ барои қадами «Фиристода шуд»
+  useEffect(() => {
+    if (!bonusPreview) return;
+    setExpectedBonus(bonusPreview.enabled ? Number(bonusPreview.bonus) : 0);
+  }, [bonusPreview]);
+
+  // 🎁 Баъди ТАСДИҚИ пуркуни — мебинем, оё бонус дода шуд →
+  //    тости «Бонус: +30 sm» + ҷашн (только дар ҳақиқӣ, на пешакӣ)
+  useEffect(() => {
+    if (!open || !prepared || bonusChecked.current) return;
+    const approved = requests.find(
+      (r) => r.id === prepared.id && r.status === "approved",
+    );
+    if (!approved) return;
+    bonusChecked.current = true;
+    api
+      .topupBonusHistory(20, 0)
+      .then((h) => {
+        const grant = h.items.find(
+          (i) =>
+            i.balance_request_id === prepared.id && i.status === "credited",
+        );
+        const value = grant ? Number(grant.bonus_amount) : 0;
+        if (value > 0) {
+          setGrantedBonus(value);
+          toast(
+            t("topupBonusGrantedToast").replace("{bonus}", fmt(value)),
+            "success",
+          );
+        }
+      })
+      .catch(() => {
+        bonusChecked.current = false; // дубра кӯшиш мекунем
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requests, open, prepared]);
 
   // 📡 Зиндаи обновит (WebSocket): қабул (пуш DC / админ) / рад / бозгирӣ →
   //    фавран рӯйхат + баланси нав, БЕ ягон refresh ё калидаи дастӣ.
@@ -163,6 +278,17 @@ export default function TopUpModal({ open, onClose }: Props) {
         ? `Сумма должна быть от ${MIN_TJS} до ${MAX_TJS} сомони`
         : `Маблағ бояд аз ${MIN_TJS} то ${MAX_TJS} сомонӣ бошад`
       : "";
+
+  /** 🎁 Сатҳҳои бонус фаъоланд? — танҳо аз сервер (на аз фронт) */
+  const bonusActive = !!bonusTiers?.enabled && bonusTiers.tiers.length > 0;
+  const tierList: TopupBonusTier[] = bonusActive ? bonusTiers!.tiers : [];
+  /** 🎁 Нишонаи «Бештар фоида» — сатҳе, ки бонуси калонтарин медиҳад */
+  const maxBonus = tierList.reduce(
+    (m, x) => Math.max(m, Number(x.bonus_amount)),
+    0,
+  );
+  const bestTier: TopupBonusTier | null =
+    tierList.find((x) => Number(x.bonus_amount) === maxBonus) ?? null;
 
   // 1️⃣ Омодасозии пардохт → кушодани саҳифаи pay.dc.tj
   const handlePrepare = async () => {
@@ -280,9 +406,24 @@ export default function TopUpModal({ open, onClose }: Props) {
 
         {done ? (
           /* ============ 3️⃣ ДАРХОСТ ФИРИСТОДА ШУД ============ */
-          <div className="text-center py-2">
-            <div className="grid place-items-center w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 mb-3">
-              <Ic icon={CircleCheck} size="xl" strokeWidth={2} />
+          <div className="relative text-center py-2">
+            {/* 🎉 Конфетти танҳо ҳангоми воқеан дода шудани бонус
+                ва бе режими «кам кардани ҳаракат» */}
+            {grantedBonus !== null && grantedBonus > 0 && !reduced && (
+              <Confetti />
+            )}
+            <div
+              className={`grid place-items-center w-14 h-14 mx-auto rounded-2xl mb-3 ${
+                grantedBonus
+                  ? "bg-amber-100 text-amber-600"
+                  : "bg-emerald-100 text-emerald-600"
+              }`}
+            >
+              <Ic
+                icon={grantedBonus ? PartyPopper : CircleCheck}
+                size="xl"
+                strokeWidth={2}
+              />
             </div>
             <h3 className="font-black text-slate-900 mb-1">{t("topupSent")}</h3>
             <p className="text-xs text-slate-500 mb-2">
@@ -293,6 +434,31 @@ export default function TopUpModal({ open, onClose }: Props) {
             >
               {t(STATUS_LABEL[done.status])}
             </span>
+
+            {/* 🎁 Сатри бонус: аввал «ҳангоми тасдиқ», баъд маблағи воқеӣ */}
+            {expectedBonus > 0 || (grantedBonus !== null && grantedBonus > 0) ? (
+              <div
+                aria-live="polite"
+                className={`mt-3 rounded-2xl border px-3.5 py-3 text-[13px] font-extrabold tabular-nums ${
+                  grantedBonus !== null && grantedBonus > 0
+                    ? "bg-amber-50 border-amber-200 text-amber-800"
+                    : "bg-sky-50 border-sky-200 text-sky-800"
+                }`}
+              >
+                {grantedBonus !== null && grantedBonus > 0 ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Ic icon={Gift} size="xs" />
+                    {t("topupBonusGrantedToast").replace(
+                      "{bonus}",
+                      fmt(grantedBonus),
+                    )}
+                  </span>
+                ) : (
+                  t("topupBonusPending").replace("{bonus}", fmt(expectedBonus))
+                )}
+              </div>
+            ) : null}
+
             <div className="mt-5 space-y-2">
               <button
                 onClick={backToAmount}
@@ -361,7 +527,61 @@ export default function TopUpModal({ open, onClose }: Props) {
               </div>
             )}
 
-            {/* Интихоби маблағ (presets) — 3 сатр, ҳар як кнопка «объёмӣ» */}
+            {/* 🎁 Сатҳҳои бонус (аз сервер) — агар бонус хомӯш бошад →
+                оддии presets нишон дода мешавад */}
+            {bonusActive ? (
+              <div className="mb-5">
+                <label className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500 mb-2.5">
+                  {t("topupBonusTitle")}
+                </label>
+                <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-1.5">
+                  {tierList.map((tier) => {
+                    const val = Number(tier.min_amount);
+                    const active = amount === val;
+                    const isBest = !!bestTier && bestTier.id === tier.id;
+                    return (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        onClick={() => handleSelect(val)}
+                        aria-pressed={active}
+                        className={`relative rounded-2xl py-3.5 px-2 text-[13px] font-extrabold
+                                    tabular-nums tracking-[0.01em] transition-all duration-150
+                                    ring-1 active:scale-[0.97]
+                                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-1
+                                    ${
+                                      active
+                                        ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white ring-emerald-400/60 shadow-[0_10px_20px_-12px_rgba(16,185,129,0.8),inset_0_1px_0_rgba(255,255,255,0.35)]"
+                                        : "bg-white text-slate-700 ring-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_6px_14px_-10px_rgba(15,23,42,0.25)] hover:ring-emerald-300 hover:text-emerald-700"
+                                    }`}
+                      >
+                        {isBest && (
+                          <span
+                            className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap
+                                        rounded-full px-2 py-0.5 text-[8px] font-black uppercase
+                                        tracking-[0.08em] shadow-sm ${
+                                          active
+                                            ? "bg-white text-emerald-700"
+                                            : "bg-amber-400 text-amber-950"
+                                        }`}
+                          >
+                            {t("topupBonusBest")}
+                          </span>
+                        )}
+                        <span className="block leading-none">{val}</span>
+                        <span
+                          className={`block mt-1 text-[9px] font-bold tabular-nums ${
+                            active ? "text-emerald-100/90" : "text-slate-400"
+                          }`}
+                        >
+                          +{Number(tier.bonus_amount)} sm
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
             <div className="mb-5">
               <label className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500 mb-2.5">
                 {lang === "ru"
@@ -400,6 +620,7 @@ export default function TopUpModal({ open, onClose }: Props) {
                 })}
               </div>
             </div>
+            )}
 
             {/* Ворид кардани маблағи дилхоҳ */}
             <div className="mb-5">
@@ -449,6 +670,37 @@ export default function TopUpModal({ open, onClose }: Props) {
                   : `Аз ${MIN_TJS} то ${MAX_TJS} сомонӣ`}
               </p>
             </div>
+
+            {/* 🎁 Сатри зиндаи бонус — ҲИСОБРО СЕРВЕР мекунад,
+                фронт ТАНҲО нишон медиҳад */}
+            {bonusPreview && bonusPreview.enabled && (
+              <div
+                aria-live="polite"
+                className={`mb-3 rounded-2xl border px-3.5 py-3 ${
+                  Number(bonusPreview.bonus) > 0
+                    ? "bg-emerald-50 border-emerald-200"
+                    : "bg-slate-50 border-slate-200"
+                }`}
+              >
+                {Number(bonusPreview.bonus) > 0 ? (
+                  <>
+                    <span className="block text-[10px] font-black uppercase tracking-[0.1em] text-emerald-500 mb-1">
+                      {t("topupBonusYouGet")}
+                    </span>
+                    <span className="block text-[13px] font-extrabold leading-snug tabular-nums text-emerald-800">
+                      {t("topupBonusFormula")
+                        .replace("{amount}", fmt(bonusPreview.amount))
+                        .replace("{bonus}", fmt(bonusPreview.bonus))
+                        .replace("{total}", fmt(bonusPreview.total))}
+                    </span>
+                  </>
+                ) : (
+                  <span className="block text-[12px] font-bold text-slate-500">
+                    {t("topupBonusNoBonus")}
+                  </span>
+                )}
+              </div>
+            )}
 
             {err && (
               <div
@@ -679,6 +931,40 @@ export default function TopUpModal({ open, onClose }: Props) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * 🎉 Конфетти барои муваффақияти бонус — САБУК (6 дона) ва ҳамеша
+ * бо эҳтироми `prefers-reduced-motion` (дар React ҳам `reduced` санҷида мешавад,
+ * дар CSS ҳам `@media` ҳамонро мебандад).
+ */
+function Confetti() {
+  const pieces = [
+    { left: "8%", delay: "0ms", color: "#f59e0b" },
+    { left: "24%", delay: "70ms", color: "#10b981" },
+    { left: "41%", delay: "130ms", color: "#3b82f6" },
+    { left: "57%", delay: "40ms", color: "#a855f7" },
+    { left: "73%", delay: "110ms", color: "#ec4899" },
+    { left: "89%", delay: "170ms", color: "#14b8a6" },
+  ];
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 -top-1 h-24 overflow-hidden"
+    >
+      {pieces.map((p, i) => (
+        <span
+          key={i}
+          className="tc-confetti"
+          style={{
+            left: p.left,
+            animationDelay: p.delay,
+            background: p.color,
+          }}
+        />
+      ))}
     </div>
   );
 }

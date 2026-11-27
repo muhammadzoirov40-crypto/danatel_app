@@ -19,6 +19,7 @@ from app.models import Game, GameId, Order, OrderStatus, PaymentMethod, Product,
 from app.schemas import OrderCreate, OrderOut, PaymentInitOut, clean_nickname
 from app.security import get_current_user, get_current_user_optional, require_admin
 from app.services import dc_service, realtime, telegram_service, wallet
+from app.services.daily_bonus import safe_grant_daily_bonus
 from app.services.user_prices import effective_price
 
 logger = logging.getLogger("orders")
@@ -455,6 +456,9 @@ async def _pay_from_balance(
         db.commit()
         db.refresh(order)
 
+        # 🎁 Бонуси рӯзона пас аз пардохт аз баланс (идемпотент)
+        safe_grant_daily_bonus(user.id, db, order_id=order.id)
+
     except wallet.WalletError as exc:
         db.rollback()
         logger.info("Донат манъ шуд (user=%s): %s", user.id, exc)
@@ -567,6 +571,8 @@ async def order_status(
             if st in ("paid", "success"):
                 order.status = OrderStatus.PAID
                 db.commit()
+                # 🎁 Бонуси рӯзона пас аз тасдиқи DC Wallet (идемпотент)
+                safe_grant_daily_bonus(order.user_id, db, order_id=order.id)
                 await telegram_service.notify_order_paid(
                     order.id, order.telegram_chat_id, float(order.amount_tjs)
                 )

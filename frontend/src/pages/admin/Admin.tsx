@@ -14,6 +14,7 @@ import {
   Trophy,
   Users as UsersIcon,
   Wallet,
+  Gift,
   type LucideIcon,
 } from "lucide-react";
 import { api, ApiError } from "../../api/client";
@@ -36,9 +37,11 @@ import PenaltyAdmin from "./PenaltyAdmin";
 import Security from "./Security";
 import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
 import { formatSm } from "../../utils/money";
+import BonusTiers from "../../components/BonusTiers";
+import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
-const ADMIN_VERSION = "v14.0 · 25.11.2026";
+const ADMIN_VERSION = "v14.1 · 27.11.2026";
 
 type Tab =
   | "dashboard"
@@ -51,7 +54,9 @@ type Tab =
   | "leakstudio"
   | "regions"
   | "penalty"
-  | "security";
+  | "security"
+  | "bonus"
+  | "topupbonus";
 
 /** Панели идора — танҳо бо вуруди админ */
 export default function Admin() {
@@ -148,6 +153,8 @@ export default function Admin() {
     { id: "regions", label: "Минтақаҳо", icon: Globe2 },
     { id: "penalty", label: "Пеналти", icon: Trophy },
     { id: "security", label: t("security"), icon: ShieldAlert },
+    { id: "bonus", label: t("adminBonusTiers"), icon: Gift },
+    { id: "topupbonus", label: t("adminTopupBonus"), icon: Wallet },
   ];
 
   return (
@@ -219,6 +226,8 @@ export default function Admin() {
       {tab === "regions" && <Regions />}
       {tab === "penalty" && <PenaltyAdmin />}
       {tab === "security" && <Security live={liveEvent} refreshKey={refreshKey} />}
+      {tab === "bonus" && <BonusTiers live={liveEvent} refreshKey={refreshKey} />}
+      {tab === "topupbonus" && <TopupBonusAdmin live={liveEvent} refreshKey={refreshKey} />}
 
       {/* 🌐 Версияи насбшуда — барои тафтиши зуд дар браузер */}
       <p className="mt-6 text-center text-[10px] font-medium text-slate-400 dark:text-slate-500">

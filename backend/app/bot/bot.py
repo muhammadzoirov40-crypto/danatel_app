@@ -16,6 +16,7 @@ from app.config import settings
 from app.database import SessionLocal
 from app.models import AuditLog, Game, Order, OrderStatus, Product
 from app.services import dc_push, dc_service, telegram_service
+from app.services.daily_bonus import safe_grant_daily_bonus
 
 logger = logging.getLogger("bot")
 
@@ -486,6 +487,10 @@ async def cb_order(call: CallbackQuery):
             )
         )
         db.commit()
+
+        if order.status == OrderStatus.PAID:
+            # 🎁 Бонуси рӯзона ҳангоми тасдиқи дастӣ аз Telegram (идемпотент)
+            safe_grant_daily_bonus(order.user_id, db, order_id=order.id)
     except Exception as exc:  # noqa: BLE001 — ҷавоб ба админ
         logger.warning("Фармоиши #%s ҳал нашуд: %s", raw_id, exc)
         await call.answer(str(exc), show_alert=True)

@@ -260,11 +260,28 @@ def debit_balance(
 
         # ===== 🛡️ САНҶИШИ БАЛАНС =====
         if not allow_negative:
-            if current <= Decimal("0.00"):
-                raise InsufficientBalance("Баланс сифат аст — донат ғайриимкон аст")
-            if current < value:
+            # 🔒 Пулҳои бонуси қуфлшуда (танзими админ: `min_wager`).
+            #    Пешфарз = хомӯш → `held=0` → ҳеҷ тағйир дар рафтори
+            #    фармоишҳо. Хатогӣ ҲЕҘ ГОҲ фармоишро банд намекунад.
+            held = Decimal("0.00")
+            try:
+                from app.services import topup_bonus as _topup_bonus
+
+                held = _topup_bonus.held_bonus(db, user_id)
+            except Exception:  # noqa: BLE001
+                held = Decimal("0.00")
+            spendable = current - held if held > Decimal("0.00") else current
+
+            if spendable <= Decimal("0.00"):
                 raise InsufficientBalance(
-                    f"Баланс нокифоя аст: {current} сомонӣ (лозим {value} сомонӣ)"
+                    "Баланс сифат аст — донат ғайриимкон аст"
+                    if held <= Decimal("0.00")
+                    else "Пулҳои бонусӣ ҳанӯз кушода нашудаанд "
+                    "(шарти вагерро иҷро кунед)"
+                )
+            if spendable < value:
+                raise InsufficientBalance(
+                    f"Баланс нокифоя аст: {spendable} сомонӣ (лозим {value} сомонӣ)"
                 )
 
         # ===== ➖ БУРИШ =====

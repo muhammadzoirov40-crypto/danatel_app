@@ -1,9 +1,10 @@
 """Моделии ҷадвалҳои датабес."""
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
     text,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -101,8 +103,9 @@ class BalanceTransactionKind:
     CREDIT = "credit"      # ➕ илова аз ҷониби Admin
     DEBIT = "debit"        # ➖ буриш ҳангоми донат
     REFUND = "refund"      # 🔄 баргардонидани пул
+    BONUS = "bonus"        # 🎁 бонуси рӯзонаи харид (система, бе админ)
 
-    ALL = [CREDIT, DEBIT, REFUND]
+    ALL = [CREDIT, DEBIT, REFUND, BONUS]
 
 
 class BalanceTransaction(Base):
@@ -730,3 +733,211 @@ class FaceChallenge(Base):
     used: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+# =====================================================================
+# 🎁 БОНУСҲОИ РӮЗОНА (Daily Purchase Bonus)
+# =====================================================================
+
+
+class BonusTier(Base):
+    """Сатҳи бонуси рӯзона — аз ҷониби админ танзим мешавад.
+
+    Мисол: threshold=100 → bonus=10 (ҳангоми ҷамъи хариди рӯзона
+    ба 100 расидан, 10 сомонӣ бонус дода мешавад).
+    """
+
+    __tablename__ = "bonus_tiers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # 💰 Пул ҳамеша NUMERIC/Decimal — ҲЕҘ ГОҲ float
+    threshold_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    bonus_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    sort_order: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+    claims: Mapped[list["DailyBonusClaim"]] = relationship(
+        back_populates="tier", cascade="all, delete-orphan"
+    )
+
+
+class DailyBonusClaim(Base):
+    """Бонуси додашуда: як сатҳ × як рӯз = якдафъаӣ.
+
+    UNIQUE(user_id, tier_id, bonus_date) → бонус ҲЕҘ ГОҲ дубл намешавад
+    (дӯ фармоишҳои ҳамзамон "paid" шудан беҳтарин мусобиқа намекунанд).
+    """
+
+    __tablename__ = "daily_bonus_claims"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "tier_id", "bonus_date",
+            name="uq_daily_bonus_claim",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    tier_id: Mapped[int] = mapped_column(
+        ForeignKey("bonus_tiers.id", ondelete="CASCADE"), index=True
+    )
+    # 📅 Санаи маҳаллии Душанбе (Asia/Dushanbe, UTC+5) дар шакли YYYY-MM-DD
+    bonus_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    # 📸 SNAPSHOT: маблағи бонус ДАР ЛАҲЗАИ ДОДАН — тағйири минбаъдаи
+    #    сатҳ аз рӯйи таърихи қаблӣ таъсир намерасонад
+    amount_given: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+
+    user: Mapped["User"] = relationship(foreign_keys=[user_id])
+    tier: Mapped["BonusTier"] = relationship(
+        foreign_keys=[tier_id], back_populates="claims"
+    )
+
+
+# =====================================================================
+# 🎁 БОНУСИ ПУР КАРДАНИ БАЛАНС (Top-up Bonus)
+# =====================================================================
+# Қоида: 100 sm → +10 sm, 300 sm → +30 sm, 500 sm → +50 sm (10%).
+# Сатҳҳо дар база ва аз ҷониби админ иваз мешаванд (Redis cache).
+
+
+class TopupBonusTier(Base):
+    """Сатҳи бонусии пур кардани баланс (min_amount → bonus_amount)."""
+
+    __tablename__ = "topup_bonus_tiers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # Ҳадди ақали пуркунии барои гирифтани бонус (sm)
+    min_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # Маблағи бонус (sm)
+    bonus_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False, server_default=text("true")
+    )
+    sort_order: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False, server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class TopupBonusGrant(Base):
+    """Дафтари бонуси додашуда (ledger).
+
+    UNIQUE(balance_request_id) → бонус ҲЕҘ ГОҲ барои як дархост дубл
+    намешавад (кӯшиши такрории callback / ду дархости ҳамзамон).
+    """
+
+    __tablename__ = "topup_bonus_grants"
+    __table_args__ = (
+        UniqueConstraint(
+            "balance_request_id", name="uq_topup_bonus_grant_request"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    balance_request_id: Mapped[int] = mapped_column(
+        ForeignKey("balance_requests.id", ondelete="CASCADE"), index=True
+    )
+    tier_id: Mapped[int | None] = mapped_column(
+        ForeignKey("topup_bonus_tiers.id", ondelete="SET NULL"), index=True
+    )
+    # 📸 SNAPSHOT — тағйири сатҳи минбаъда таъсир намерасонад
+    topup_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    bonus_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # Баланс ПАС аз илова шудани пуркунӣ + бонус
+    balance_after: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    # credited = дода шуд · reversed = боз гирифта шуд
+    status: Mapped[str] = mapped_column(
+        String(16), default="credited", nullable=False, server_default="credited"
+    )
+    # Минимуми вагер (пул баъди чанд харҷ кардан мебарояд) — иҷозати админ
+    wager_required: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    wagered: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), default=Decimal("0.00"),
+        nullable=False, server_default="0",
+    )
+    admin_id: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), index=True
+    )
+    reversed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    reversed_by_id: Mapped[int | None] = mapped_column(Integer)
+
+    user: Mapped["User"] = relationship(foreign_keys=[user_id])
+    tier: Mapped["TopupBonusTier | None"] = relationship(
+        foreign_keys=[tier_id]
+    )
+
+
+class TopupBonusSettings(Base):
+    """Танзимоти умумии бонуси пур кардан (як сатр, id=1)."""
+
+    __tablename__ = "topup_bonus_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # Калиди умумии фаъолсозии тамоми система
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    # "highest" = баландтарин сатҳи мувофиқ · "exact" = танҳо баробарӣ
+    calc_mode: Mapped[str] = mapped_column(
+        String(16), default="highest", nullable=False, server_default="highest"
+    )
+    # Танҳо барои ПУРКУНИИ АВВАЛ
+    first_topup_only: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    # Маҳдудияти бонус дар рӯз / моҳ барои як корбар (sm, NULL = бе маҳдудият)
+    daily_limit: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    monthly_limit: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    # Минимуми вагер пеш аз баровардани пули бонус (sm, NULL = хомӯш)
+    min_wager: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    # Мӯҳлати аксия (NULL = ҳамеша)
+    promo_start: Mapped[datetime | None] = mapped_column(DateTime)
+    promo_end: Mapped[datetime | None] = mapped_column(DateTime)
+    # Ҳангоми возвратка: бонус боз гирифта шавад (true) ё дар баланс монад
+    reverse_on_refund: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False, server_default=text("true")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class TopupBonusFreeze(Base):
+    """Манъи бонус барои як корбар (муқоизаи анти-abuse)."""
+
+    __tablename__ = "topup_bonus_freezes"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    frozen: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False, server_default=text("true")
+    )
+    reason: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )

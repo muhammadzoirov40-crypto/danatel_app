@@ -9,12 +9,13 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.models import (AuditLog,BalanceRequest,BalanceRequestStatus,BalanceTransaction,CoinTransactionKind,Game,Order,OrderStatus,Product,User,)
+from app.models import (AuditLog,BalanceRequest,BalanceRequestStatus,BalanceTransaction,CoinTransactionKind,Game,Order,OrderStatus,Product,TopupBonusGrant,User,)
 from app.schemas import (AdminCoinsGrant,AdminOrderUpdate,AdminStats,AdminTopupOut,AdminUserOut,BalanceAdjustRequest,BalanceOut,BalanceTransactionOut,BotImportReport,CoinsGrantOut,GameDetailOut,GameOut,GameUpsert,OrderOut,ProductOut,ProductUpdate,ProductUpsert,TopupDecideOut,)
 from app.security import require_admin
 from app.routers.lookup import SLUG_SKU_PREFIXES, _fireloot
 from app.services import coins, leakstudio, realtime, telegram_service, topups, wallet
 from app.services.catalog_sync import _amount_of
+from app.services.daily_bonus import safe_grant_daily_bonus
 
 router = APIRouter(
     prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)]
@@ -116,6 +117,7 @@ async def update_order(
     if order is None:
         raise HTTPException(status_code=404, detail="Фармоиш ёфт нашуд")
 
+    prev_status = order.status
     order.status = payload.status
     if payload.transaction_id:
         order.transaction_id = payload.transaction_id
@@ -130,6 +132,10 @@ async def update_order(
     )
     db.commit()
     db.refresh(order)
+
+    if payload.status == OrderStatus.PAID and prev_status != OrderStatus.PAID:
+        # 🎁 Бонуси рӯзона ҳангоми аввалин табдил ба "paid" (идемпотент)
+        safe_grant_daily_bonus(order.user_id, db, order_id=order.id)
 
     if payload.status == OrderStatus.DELIVERED:
         # 🪙 Cashback барои фармоиши иҷрочуда.
@@ -516,9 +522,25 @@ def list_users(db: Session = Depends(get_db)):
         .subquery()
     )
 
+    # 🎁 Ҷамъи бонусҳои пур кардани ҳар корбар (только credited)
+    bonus_sum = (
+        select(
+            TopupBonusGrant.user_id,
+            func.coalesce(func.sum(TopupBonusGrant.bonus_amount), 0).label("bonus"),
+        )
+        .where(TopupBonusGrant.status == "credited")
+        .group_by(TopupBonusGrant.user_id)
+        .subquery()
+    )
+
     rows = db.execute(
-        select(User, func.coalesce(orders_count.c.cnt, 0))
+        select(
+            User,
+            func.coalesce(orders_count.c.cnt, 0),
+            func.coalesce(bonus_sum.c.bonus, 0),
+        )
         .outerjoin(orders_count, orders_count.c.user_id == User.id)
+        .outerjoin(bonus_sum, bonus_sum.c.user_id == User.id)
         .order_by(User.id.desc())
     ).all()
 
@@ -532,9 +554,10 @@ def list_users(db: Session = Depends(get_db)):
             is_admin=u.is_admin,
             balance=u.balance or 0,
             orders_count=int(cnt or 0),
+            total_bonus=bonus or 0,
             created_at=u.created_at,
         )
-        for u, cnt in rows
+        for u, cnt, bonus in rows
     ]
 
 

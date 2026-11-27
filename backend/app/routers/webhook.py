@@ -16,6 +16,7 @@ from app.config import settings
 from app.database import get_db
 from app.models import Order, OrderStatus
 from app.services import dc_push, dc_service, delivery, telegram_service
+from app.services.daily_bonus import safe_grant_daily_bonus
 
 logger = logging.getLogger("webhook")
 router = APIRouter(prefix="/api/webhook", tags=["webhook"])
@@ -54,6 +55,8 @@ async def dc_webhook(request: Request, db: Session = Depends(get_db)):
             if transaction_id:
                 order.transaction_id = str(transaction_id)
             db.commit()
+            # 🎁 Бонуси рӯзона (идемпотент; хатогӣ пардохтро халалдор намекунад)
+            safe_grant_daily_bonus(order.user_id, db, order_id=order.id)
             await telegram_service.notify_order_paid(
                 order.id, order.telegram_chat_id, float(order.amount_tjs)
             )

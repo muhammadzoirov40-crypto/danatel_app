@@ -171,7 +171,7 @@ export interface BalanceInfo {
   balance: number;
 }
 
-export type TxKind = "credit" | "debit" | "refund";
+export type TxKind = "credit" | "debit" | "refund" | "bonus";
 
 export interface BalanceTx {
   id: number;
@@ -184,6 +184,109 @@ export interface BalanceTx {
   order_id?: number | null;
   created_at: string;
   admin_name?: string | null;
+}
+
+/** 🎁 Сатҳи бонуси рӯзона (админ танзим мекунад) */
+export interface BonusTier {
+  id: number;
+  threshold_amount: number;
+  bonus_amount: number;
+  is_active: boolean;
+  sort_order?: number | null;
+  created_at: string;
+}
+
+/** 🎁 Як сатҳ дар корти корбар (GET /api/bonus/today) */
+export interface BonusTierInfo {
+  id: number;
+  threshold: number;
+  bonus: number;
+  reached: boolean;
+  claimed: boolean;
+  remaining: number;
+}
+
+/** 🎁 Бонуси имрӯза: ҷамъи харид + сатҳҳо + вақти барқарорсозӣ */
+export interface BonusToday {
+  spent_today: number;
+  resets_at: string;
+  tiers: BonusTierInfo[];
+}
+
+/** 🎁 Як сабти таърихи бонус (GET /api/bonus/history) */
+export interface BonusHistoryItem {
+  date: string;
+  threshold: number;
+  amount: number;
+}
+
+/** 🎁 Сатҳи бонуси ПУР КАРДАН (Top-up Bonus) — 100→10, 300→30, 500→50 */
+export interface TopupBonusTier {
+  id: number;
+  min_amount: number;
+  bonus_amount: number;
+  is_active: boolean;
+  sort_order: number;
+}
+
+/** 🎁 Сатҳҳои фаъол барои фронт */
+export interface TopupBonusTiers {
+  enabled: boolean;
+  calc_mode: "highest" | "exact";
+  tiers: TopupBonusTier[];
+}
+
+/** 🎁 Пешниҳоди бонус барои як маблағ — сервер ҳисоб мекунад */
+export interface TopupBonusPreview {
+  amount: number;
+  enabled: boolean;
+  tier_id: number | null;
+  bonus: number;
+  total: number;
+}
+
+/** 🎁 Як сабти дафтарии бонуси пур кардан */
+export interface TopupBonusGrant {
+  id: number;
+  user_id: number;
+  balance_request_id: number;
+  topup_amount: number;
+  bonus_amount: number;
+  balance_after: number;
+  status: "credited" | "reversed";
+  created_at: string | null;
+  reversed_at?: string | null;
+  user_label?: string;
+}
+
+/** 🎁 Таърихи бонусҳо бо саҳифабандӣ */
+export interface TopupBonusHistory {
+  items: TopupBonusGrant[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** ⚙️ Танзимоти бонуси пур кардан (админ) */
+export interface TopupBonusSettings {
+  enabled: boolean;
+  calc_mode: "highest" | "exact";
+  first_topup_only: boolean;
+  daily_limit: number | null;
+  monthly_limit: number | null;
+  min_wager: number | null;
+  promo_start: string | null;
+  promo_end: string | null;
+  reverse_on_refund: boolean;
+}
+
+/** 📊 Омори бонуси пур кардан */
+export interface TopupBonusStats {
+  grants_count: number;
+  bonus_paid: number;
+  topups_amount: number;
+  topups_count: number;
+  by_day: { day: string; count: number; amount: number }[];
 }
 
 /** 🪙 Як сатри таърихи тангаҳо (Pers Coins) */
@@ -273,6 +376,8 @@ export interface AdminUser {
   is_admin: boolean;
   balance: number;
   orders_count: number;
+  /** 🎁 Ҷамъи бонусҳои пур кардани гирифта */
+  total_bonus: number;
   created_at: string;
 }
 
@@ -282,6 +387,7 @@ import {
   CircleX,
   Clock,
   Gamepad2,
+  Gift,
   Minus,
   Plus,
   ReceiptText,
@@ -300,6 +406,7 @@ export const TX_META: Record<
   credit: { cls: "bg-emerald-100 text-emerald-800", icon: Plus, key: "credit" },
   debit: { cls: "bg-rose-100 text-rose-800", icon: Minus, key: "debit" },
   refund: { cls: "bg-sky-100 text-sky-800", icon: Undo2, key: "refund" },
+  bonus: { cls: "bg-violet-100 text-violet-800", icon: Gift, key: "bonus" },
 };
 
 /** ⭐ Отзиви воқеӣ (танҳо тасдиқшуда нишон дода мешавад) */

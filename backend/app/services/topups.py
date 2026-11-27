@@ -22,6 +22,7 @@ from app.models import (
     User,
 )
 from app.services import realtime, wallet
+from app.services import topup_bonus
 
 logger = logging.getLogger("topups")
 
@@ -146,28 +147,21 @@ def approve_topup(
 
     admin_id = _admin_for(db, admin_user_id)
 
-    # Ҳолат + audit ПЕШ аз credit → ҳама дар як commit;
-    # агар credit ноком шавад → ROLLBACK → ҳолат ҳам барқарор мешавад
-    req.status = BalanceRequestStatus.APPROVED
-    req.decided_by_id = admin_id
-    req.decided_at = datetime.utcnow()
-    db.add(
-        AuditLog(
-            admin_id=admin_id,
-            action="topup_approve",
-            entity="balance_request",
-            entity_id=str(req.id),
-            details=f"+{req.amount_tjs} TJS | user={req.user_id} | {via}",
+    # 💰 Пуркунӣ + бонус + ҳолати APPROVED + audit ДАР ЯК transaction.
+    #    `credit_topup` ҳолатро аз PENDING → APPROVED мегузарад → дахолати
+    #    такрорӣ (web/Telegram/пуш DC ҳамзамон) 409 мегирад ва баланс
+    #    ЯК БОР зиёд мешавад.
+    try:
+        user, _grant = topup_bonus.credit_topup(
+            db,
+            req=req,
+            admin_id=admin_id or 0,
+            via=via,
         )
-    )
-
-    user, _entry = wallet.credit_balance(
-        db,
-        user_id=req.user_id,
-        amount=req.amount_tjs,
-        reason=f"Дархости пур кардан #{req.id} ({via})",
-        admin_id=admin_id or 0,
-    )
+    except topup_bonus.TopupBonusError as exc:
+        if exc.status == 409:
+            raise TopupAlreadyDecided(str(exc)) from exc
+        raise TopupError(str(exc), exc.status) from exc
 
     # 📧 Email-и огоҳинома (агар SMTP танзим бошад) — ҳеҷ гоҳ хатогӣ نакунад
     # 📡 Зиндаи обновит: мизоҷ (модал/таби дигар) фавран рӯйхат +
@@ -276,6 +270,10 @@ def revert_topup(
             details=f"-{req.amount_tjs} TJS | user={req.user_id} | {via}",
         )
     )
+
+    # 🎁 Боз гирифтани бонуси ин пуркуни (бе commit — ҳамон transaction
+    #    бо буриши маблағ поёнтар commit мешавад → ҳама ё ҳеҷ)
+    topup_bonus.reverse_bonus(db, req=req, admin_id=admin_id, via=via)
 
     user, _entry = wallet.debit_balance(
         db,

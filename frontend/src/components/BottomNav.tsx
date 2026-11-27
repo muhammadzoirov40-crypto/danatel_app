@@ -35,8 +35,23 @@ export default function BottomNav() {
   const { user, lang, t } = useApp();
 
   const [topUpOpen, setTopUpOpen] = useState(false);
+  const [topUpAmount, setTopUpAmount] = useState<number | null>(null);
   const [supportOpen, setSupportOpen] = useState(false);
   const [orderSearchOpen, setOrderSearchOpen] = useState(false);
+
+  // 🎁 Корти бонусӣ (саҳифаи асосӣ / профил) → кушодани модали пуркуни
+  //    бо маблағи пешакӣ интихобшуда («Пур кардан»)
+  useEffect(() => {
+    const onOpenTopup = (e: Event) => {
+      const detail = (e as CustomEvent<{ amount?: number }>).detail;
+      setTopUpAmount(
+        typeof detail?.amount === "number" ? detail.amount : null,
+      );
+      setTopUpOpen(true);
+    };
+    window.addEventListener("donatshop:open-topup", onOpenTopup);
+    return () => window.removeEventListener("donatshop:open-topup", onOpenTopup);
+  }, []);
 
   const isHome = pathname === "/home";
   const isProfile = pathname === "/profile";
@@ -106,7 +121,14 @@ export default function BottomNav() {
   return (
     <>
       {/* Модалҳо */}
-      <TopUpModal open={topUpOpen} onClose={() => setTopUpOpen(false)} />
+      <TopUpModal
+        open={topUpOpen}
+        onClose={() => {
+          setTopUpOpen(false);
+          setTopUpAmount(null);
+        }}
+        initialAmount={topUpAmount}
+      />
       <OrderSearchModal open={orderSearchOpen} onClose={() => setOrderSearchOpen(false)} />
 
       {/* 🧭 Панели навигатсияи поёнӣ — GLASSMORPHISM + градиенти кабуд-фӣолетӣ.

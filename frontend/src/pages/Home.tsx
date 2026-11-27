@@ -1,10 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Gamepad2, Search, SearchX, ShieldAlert, Star, TriangleAlert, X } from "lucide-react";
+import {
+  Gamepad2,
+  RefreshCw,
+  Search,
+  SearchX,
+  ShieldAlert,
+  Star,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { api } from "../api/client";
 import type { Game, Review } from "../types";
 import GameCard from "../components/GameCard";
 import PenaltyPromo from "../components/PenaltyPromo";
+import BonusCard from "../components/BonusCard";
 import PromoCarousel from "../components/PromoCarousel";
 import TrustTicker from "../components/TrustTicker";
 import { KEEP_BANNER_ON_HOME } from "../components/InfoSections";
@@ -61,10 +71,34 @@ function warmGameImages(list: Game[]) {
 }
 
 export default function Home() {
-  const { t, lang, search: query, setSearch: setQuery } = useApp();
+  const { t, lang, search: query, setSearch: setQuery, isAdmin } = useApp();
   const [games, setGames] = useState<Game[]>(() => homeCache.get(lang)?.games ?? []);
   const [loading, setLoading] = useState(() => !homeCache.has(lang));
   const [error, setError] = useState("");
+  const [errorStatus, setErrorStatus] = useState(0);
+  /** 🔧 Техникӣ детали (админ / ?debug=1) — бе `homeCache` ширкат нест */
+  const debugMode = useMemo(
+    () => new URLSearchParams(window.location.search).get("debug") === "1",
+    [],
+  );
+  /** 🔓 Техникӣ детали: фаъол барои админ ё `?debug=1` */
+  const showTech = debugMode || isAdmin;
+  /** 🔁 Auto-retry: 2 кәшиш (backoff 1с → 2с) → баъд аз 2-ум auto-борзиш */
+  const retryAttemptsRef = useRef(0);
+  const retryTimerRef = useRef<number | null>(null);
+  /** ⏱️ Хатогӣ → борзиши автоматик (2× backoff) */
+  const scheduleAutoRetry = (path: string, status: number, message: string) => {
+    const attempt = retryAttemptsRef.current + 1;
+    if (attempt > 2) return;
+    retryAttemptsRef.current = attempt;
+    const delay = 1000 * Math.pow(2, attempt - 1);
+    if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
+    retryTimerRef.current = window.setTimeout(() => {
+      retryTimerRef.current = null;
+      setError("");
+      setLoading(true);
+    }, delay);
+  };
   /** ⭐ Тақризҳои тасдиқшуда — НОМИ харидорони отзивдор барои тикер */
   const [revList, setRevList] = useState<Review[]>(() => homeCache.get(lang)?.revList ?? []);
   /** ⭐ Рейтинги воқеӣ аз ҷадвали отзывҳо (админ тасдиқкардаҳо) */
@@ -87,9 +121,11 @@ export default function Home() {
       setReviewSum(c.reviewSum);
       setLoading(false);
       setError("");
+      setErrorStatus(0);
     } else {
       setLoading(true);
       setError("");
+      setErrorStatus(0);
     }
     // SWR: ҳамеша дар пасмиз аз нав мегирем → маълумот ҳамеша тоза
     api
@@ -98,13 +134,29 @@ export default function Home() {
         if (!alive) return;
         setGames(d);
         save({ games: d });
+        retryAttemptsRef.current = 0;
         setLoading(false);
       })
       .catch((e) => {
         if (!alive) return;
-        // хато танҳо он вақт нишон дода мешавад, ки кэш ҳам набошад
-        if (!homeCache.get(lang)) setError(e?.message ?? t("error"));
-        setLoading(false);
+        const status = (e as { status?: number } | null)?.status ?? 0;
+        const msg = e?.message ?? t("error");
+        if (!homeCache.get(lang)) {
+          setError(msg);
+          setErrorStatus(status);
+          setLoading(false);
+          // 📡 Хатогӣ лог ба backend-и боргирӣ (бо status + message)
+          api
+            .logError({
+              path: "/api/games",
+              method: "GET",
+              status,
+              message: String(msg ?? "unknown"),
+            })
+            .catch(() => {});
+          // 🔁 Auto-retry 2× — backoff 1с → 2с
+          scheduleAutoRetry("/api/games", status, String(msg ?? ""));
+        }
       });
     api
       .reviews(12)
@@ -124,8 +176,10 @@ export default function Home() {
       .catch(() => {});
     return () => {
       alive = false;
+      if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     };
-  }, [lang, t]);
+  }, [lang, t, error, loading]);
 
   /** 🖼️ Логотипҳоро ҳамонзамон гарм мекунем (аз ҷумла аз кэш) → бозгашт
    *  бо суратҳои тайёр, бе пайдо шудани таъхирдор = «обновис» нест. */
@@ -134,7 +188,14 @@ export default function Home() {
   }, [games]);
 
   /** Ҷустуҷӯи зинда — ҳамаи бозиҳо бо филтри матнӣ */
-  const filtered = useMemo(() => {
+  const handleRetry = () => {
+    // Clear error state and set loading to trigger refetch
+    retryAttemptsRef.current = 0;
+    setError("");
+    setLoading(true);
+};
+
+const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return games;
     return games.filter(
@@ -235,6 +296,10 @@ export default function Home() {
           <PenaltyPromo />
         </div>
 
+        {/* 🎁 Бонуси пур кардан — ҷои корти кӯҳнаи «PERS COINS».
+            Агар бонус хомӯш бошад → худашро пинҳон мекунад. */}
+        <BonusCard />
+
         {/* ===== 3) 🎠 БАННЕР — дар заминаи сафед (кабуд аз боло поён рафт) ===== */}
         {!loading && !error && promo.length > 0 && (
           <div className="mt-3 sm:mt-4">
@@ -266,13 +331,36 @@ export default function Home() {
           )}
 
           {error && (
-            <div className="card p-6 text-center text-rose-600">
+            <div
+              role="alert"
+              className="card p-6 text-center text-rose-600 max-w-[420px] mx-auto"
+            >
               <div className="flex justify-center mb-2">
                 <Ic icon={TriangleAlert} size="xl" />
               </div>
-              {error}
+              <div className="text-sm font-semibold leading-snug">{t("bonusLoadError")}</div>
+              {showTech && (
+                <details className="mt-3 rounded-2xl bg-rose-50/70 dark:bg-rose-900/20 p-3 text-left">
+                  <summary className="cursor-pointer text-xs font-extrabold text-rose-600 dark:text-rose-400">
+                    {t("debugDetails")}
+                  </summary>
+                  <pre className="mt-2 max-h-40 overflow-auto rounded-xl bg-white dark:bg-slate-900 p-3 font-mono text-[10px] leading-relaxed text-rose-700 dark:text-rose-300 whitespace-pre-wrap break-all">
+                    {`GET /api/games → ${errorStatus || "?"} · ${error}`}
+                  </pre>
+                </details>
+              )}
               <div className="mt-4">
-                <button className="btn-ghost" onClick={() => location.reload()}>
+                <button
+                  type="button"
+                  className="btn-ghost w-full min-h-[44px] rounded-2xl"
+                  onClick={handleRetry}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <Ic icon={RefreshCw} size="sm" className="animate-spin" />
+                  ) : (
+                    <Ic icon={RefreshCw} size="sm" />
+                  )}
                   {t("retry")}
                 </button>
               </div>

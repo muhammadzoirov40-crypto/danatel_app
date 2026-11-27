@@ -394,6 +394,8 @@ class AdminUserOut(BaseModel):
     is_admin: bool = False
     balance: Decimal
     orders_count: int = 0
+    # 🎁 Ҷамъи бонусҳои пур кардани гирифтаи корбар (credited)
+    total_bonus: Decimal = Decimal("0")
     created_at: datetime
 
 

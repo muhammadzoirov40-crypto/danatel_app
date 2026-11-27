@@ -7,6 +7,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Gift,
   History,
   KeyRound,
   Loader2,
@@ -329,6 +330,11 @@ export default function Users({
                     <span className="badge shrink-0 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       {u.orders_count} харид
                     </span>
+                    {(u.total_bonus ?? 0) > 0 && (
+                      <span className="badge shrink-0 bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                        +{formatSm(u.total_bonus)} sm
+                      </span>
+                    )}
                   </span>
                   <ChevronDown
                     size={18}
@@ -360,6 +366,10 @@ export default function Users({
                       <span className="inline-flex items-center gap-1">
                         <Ic icon={Package} size="xs" className="text-slate-400" />
                         {u.orders_count}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
+                        <Ic icon={Gift} size="xs" className="text-amber-500" />
+                        +{formatSm(u.total_bonus ?? 0)} sm
                       </span>
                     </div>
 

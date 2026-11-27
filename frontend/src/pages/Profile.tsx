@@ -23,6 +23,8 @@ import UserInfo from "../components/profile/UserInfo";
 import BalanceCard from "../components/profile/BalanceCard";
 import QuickActions from "../components/profile/QuickActions";
 import ProfileMenu, { type ProfileMenuRow } from "../components/profile/ProfileMenu";
+import BonusCard from "../components/BonusCard";
+import BonusHistory from "../components/profile/BonusHistory";
 import { copyText } from "../utils/clipboard";
 import { Copy as CopyButton, useToast } from "../components/ui/micro";
 
@@ -453,11 +455,21 @@ export default function Profile() {
         {/* 5️⃣ Се тил: Пур кардан · Дастгирӣ · Фармоишҳо */}
         <QuickActions onTopUp={openTopUp} onSupport={() => setSupportOpen(true)} />
 
+        {/* 🎁 Версияи кӯтоҳи корти бонуси пур кардан (аз сервер) */}
+        <div className="mt-3">
+          <BonusCard variant="compact" />
+        </div>
+
         {/* 6️⃣ Ягона корти меню бо се сатр */}
         <ProfileMenu
           rows={menuRows}
           label={`${t("personalInfo")} · ${t("security")} · ${t("bonusesInvites")}`}
         />
+
+        {/* 📜 Таърихи бонусҳои пур кардан — саҳифабандӣ */}
+        <div className="mt-3">
+          <BonusHistory />
+        </div>
 
         {/* 📦 Барнома (PWA) — ҳамон блоки мавҷуда, дар саҳифаи торик */}
         <InstallApp />

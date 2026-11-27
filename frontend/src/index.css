@@ -3302,3 +3302,38 @@ html[data-anim="off"] .admin-accordion-inner {
     animation: none;
   }
 }
+
+/* =========================================================================
+   🎉 Конфетти барои муваффақияти пур кардан (TopUpModal)
+   Сабук + ҳамеша бо эҳтироми «кам кардани ҳаракат» (reduced motion).
+   ========================================================================= */
+.tc-confetti {
+  position: absolute;
+  top: -10px;
+  width: 7px;
+  height: 13px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: tc-confetti-fall 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes tc-confetti-fall {
+  0% {
+    transform: translateY(-12px) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(104px) rotate(430deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-confetti {
+    animation: none;
+    opacity: 0;
+  }
+}

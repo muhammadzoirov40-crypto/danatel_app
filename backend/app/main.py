@@ -19,7 +19,9 @@ from app.routers import (
     admin_extra,
     apk,
     auth,
+    bonus,
     coins,
+    errors,
     game_ids,
     games,
     lookup,
@@ -28,6 +30,7 @@ from app.routers import (
     pricing,
     reviews,
     topups,
+    topup_bonus,
     user_prices,
     webhook,
     ws,
@@ -105,10 +108,15 @@ app.include_router(user_prices.router)
 app.include_router(apk.router)
 app.include_router(pricing.router)
 app.include_router(reviews.router)
+app.include_router(bonus.router)
+app.include_router(bonus.admin_router)
 app.include_router(coins.router)
 app.include_router(penalty.router)
 app.include_router(penalty.admin_router)
 app.include_router(topups.router)
+app.include_router(topup_bonus.router)
+app.include_router(topup_bonus.admin_router)
+app.include_router(errors.router)
 app.include_router(ws.router)
 
 
@@ -151,9 +159,15 @@ async def receipt_image(
 @app.on_event("startup")
 async def on_startup() -> None:
     init_db()
-    from app.seed import seed_if_empty
+    from app.seed import (
+        seed_bonus_tiers_if_empty,
+        seed_if_empty,
+        seed_topup_bonus_if_empty,
+    )
 
     seed_if_empty()
+    seed_bonus_tiers_if_empty()
+    seed_topup_bonus_if_empty()
     logger.info("✅ danatel API оғоз ёфт")
 
     # 🔄 Ҳамоҳангсозии каталоги FireLoot: минтақаҳои нав (маҳсулотҳо + нарх)

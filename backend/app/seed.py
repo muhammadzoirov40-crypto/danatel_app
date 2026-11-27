@@ -17,6 +17,89 @@ from app.models import Game, Product
 logger = logging.getLogger("seed")
 
 # =====================================================================
+# 🎁 БОНУСҲОИ РӮЗОНА (Daily Purchase Bonus)
+# =====================================================================
+# (threshold, bonus, sort_order) — 3 сатҳи пешфарз
+SEED_BONUS_TIERS: list[tuple[str, str, int]] = [
+    ("100.00", "10.00", 1),
+    ("300.00", "30.00", 2),
+    ("500.00", "50.00", 3),
+]
+
+
+def seed_bonus_tiers_if_empty() -> None:
+    """Сатҳҳои бонуси рӯзона (агар ҷадвал холӣ бошад).
+
+    Ҳамон маблағҳо дар migrations/20261127_daily_bonus.sql низ ҳастанд —
+    ҳарду манбаъ идемпотент ва якдигарро такрор намекунанд.
+    """
+    from decimal import Decimal
+
+    from app.models import BonusTier
+
+    with SessionLocal() as db:
+        existing = db.scalar(select(BonusTier).limit(1))
+        if existing is not None:
+            return
+        for threshold, bonus, order in SEED_BONUS_TIERS:
+            db.add(
+                BonusTier(
+                    threshold_amount=Decimal(threshold),
+                    bonus_amount=Decimal(bonus),
+                    is_active=True,
+                    sort_order=order,
+                )
+            )
+        db.commit()
+        logger.info("✅ 3 сатҳи бонуси рӯзона сохта шуд")
+
+# =====================================================================
+# 🎁 БОНУСИ ПУР КАРДАНИ БАЛАНС (Top-up Bonus) — 100→10, 300→30, 500→50
+# =====================================================================
+SEED_TOPUP_BONUS_TIERS: list[tuple[str, str, int]] = [
+    ("100.00", "10.00", 1),
+    ("300.00", "30.00", 2),
+    ("500.00", "50.00", 3),
+]
+
+
+def seed_topup_bonus_if_empty() -> None:
+    """Сатҳҳои бонуси пуркуни + сатри танзимот (идемпотент).
+
+    ⚠️ Танзимот бо `enabled=False` сохта мешавад → то админ фаъол
+    накунад, ҳеҷ бонус дода намешавад.
+    """
+    from decimal import Decimal
+
+    from app.models import TopupBonusGrant, TopupBonusSettings, TopupBonusTier
+
+    with SessionLocal() as db:
+        if db.scalar(select(TopupBonusTier).limit(1)) is None:
+            for minimum, bonus, order in SEED_TOPUP_BONUS_TIERS:
+                db.add(
+                    TopupBonusTier(
+                        min_amount=Decimal(minimum),
+                        bonus_amount=Decimal(bonus),
+                        is_active=True,
+                        sort_order=order,
+                    )
+                )
+            db.commit()
+            logger.info("✅ 3 сатҳи бонуси пуркунии баланс сохта шуд")
+
+        if db.get(TopupBonusSettings, 1) is None:
+            db.add(TopupBonusSettings(id=1, enabled=False, calc_mode="highest"))
+            db.commit()
+            logger.info("⚙️ Танзимоти бонуси пуркунии баланс сохта шуд")
+
+        # Санҷиши UNIQUE(balance_request_id) — ҳифзи идемпотент
+        dup = db.execute(
+            select(TopupBonusGrant.balance_request_id).limit(1)
+        ).first()
+        if dup is not None:
+            logger.debug("✅ Дафтари бонуси пуркуни мавҷуд аст")
+
+# =====================================================================
 # 🎮 БОЗИҲО + 💎 НАРХҲО (СОМОНӢ / TJS)
 # =====================================================================
 SEED_GAMES: list[dict] = [

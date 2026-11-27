@@ -10,6 +10,9 @@ import type {
   AdminUser,
   BalanceInfo,
   BalanceTx,
+  BonusHistoryItem,
+  BonusTier,
+  BonusToday,
   CoinsExchange,
   CoinsInfo,
   FirelootBalance,
@@ -25,6 +28,13 @@ import type {
   ReviewSummary,
   Topup,
   TopupPrepare,
+  TopupBonusTier,
+  TopupBonusTiers,
+  TopupBonusPreview,
+  TopupBonusGrant,
+  TopupBonusHistory,
+  TopupBonusSettings,
+  TopupBonusStats,
   User,
   UserPriceItem,
   UserSecret,
@@ -185,6 +195,14 @@ export const api = {
   /** 📊 Омори воқеӣ: фармоишҳои иҷрочуда + муштариён */
   publicStats: () =>
     request<{ orders_delivered: number; users_total: number }>("/stats"),
+
+  /** 📡 Логи хатогҳои клиент (боргирӣ/танзим) — барои админ */
+  logError: (data: {
+    path: string;
+    method?: string;
+    status?: number;
+    message: string;
+  }) => request<{ ok: boolean }>("/errors", { method: "POST", body: JSON.stringify(data) }),
 
   // ========================== ⭐ ОТЗЫВҲО ==========================
   reviews: (limit = 12) => request<Review[]>(`/reviews?limit=${limit}`),
@@ -584,6 +602,99 @@ export const api = {
   penaltySettings: () => request<any>("/admin/penalty/settings"),
   updatePenaltySettings: (payload: unknown) =>
     request<any>("/admin/penalty/settings", { method: "PUT", body: JSON.stringify(payload) }),
+  // 🎁 Бонусҳои рӯзона — корбар
+  bonusToday: () => request<BonusToday>("/bonus/today"),
+  bonusHistory: () => request<BonusHistoryItem[]>("/bonus/history"),
+  // 🎁 Бонусҳои рӯзона — админ (CRUD-и сатҳҳо)
+  adminBonusTiers: () => request<BonusTier[]>("/admin/bonus-tiers"),
+  createBonusTier: (data: { threshold_amount: number; bonus_amount: number }) =>
+    request<BonusTier>("/admin/bonus-tiers", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateBonusTier: (
+    id: number,
+    data: {
+      threshold_amount?: number;
+      bonus_amount?: number;
+      is_active?: boolean;
+    },
+  ) =>
+    request<BonusTier>(`/admin/bonus-tiers/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  deleteBonusTier: (id: number) =>
+    request<{ detail: string }>(`/admin/bonus-tiers/${id}`, {
+      method: "DELETE",
+    }),
+  // ====================== 🎁 БОНУСИ ПУР КАРДАНИ БАЛАНС ======================
+  // Корбар
+  topupBonusTiers: () => request<TopupBonusTiers>("/topup-bonus/tiers"),
+  topupBonusPreview: (amount: number) =>
+    request<TopupBonusPreview>(
+      `/topup-bonus/preview?amount=${encodeURIComponent(String(amount))}`,
+    ),
+  topupBonusHistory: (limit = 20, offset = 0) =>
+    request<TopupBonusHistory>(
+      `/topup-bonus/history?limit=${limit}&offset=${offset}`,
+    ),
+  // 🛠️ Админ (дар backend ҳамеша require_admin)
+  adminTopupBonusTiers: () =>
+    request<TopupBonusTier[]>("/admin/topup-bonus/tiers"),
+  createTopupBonusTier: (data: {
+    min_amount: number;
+    bonus_amount: number;
+    is_active?: boolean;
+  }) =>
+    request<TopupBonusTier>("/admin/topup-bonus/tiers", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateTopupBonusTier: (
+    id: number,
+    data: {
+      min_amount?: number;
+      bonus_amount?: number;
+      is_active?: boolean;
+      sort_order?: number;
+    },
+  ) =>
+    request<TopupBonusTier>(`/admin/topup-bonus/tiers/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  deleteTopupBonusTier: (id: number) =>
+    request<{ detail: string }>(`/admin/topup-bonus/tiers/${id}`, {
+      method: "DELETE",
+    }),
+  adminTopupBonusSettings: () =>
+    request<TopupBonusSettings>("/admin/topup-bonus/settings"),
+  updateTopupBonusSettings: (data: Partial<TopupBonusSettings>) =>
+    request<TopupBonusSettings>("/admin/topup-bonus/settings", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  adminTopupBonusStats: () =>
+    request<TopupBonusStats>("/admin/topup-bonus/stats"),
+  adminTopupBonusGrants: (limit = 30, offset = 0, userId?: number) =>
+    request<TopupBonusHistory>(
+      `/admin/topup-bonus/grants?limit=${limit}&offset=${offset}` +
+        (userId ? `&user_id=${userId}` : ""),
+    ),
+  adminReverseTopupBonus: (grantId: number) =>
+    request<TopupBonusGrant>(`/admin/topup-bonus/grants/${grantId}/reverse`, {
+      method: "POST",
+    }),
+  freezeTopupBonus: (userId: number, frozen: boolean) =>
+    request<{ user_id: number; frozen: boolean }>(
+      `/admin/topup-bonus/freeze/${userId}`,
+      { method: frozen ? "POST" : "DELETE" },
+    ),
+  adminTopupBonusUserTotal: (userId: number) =>
+    request<{ user_id: number; total_bonus: number }>(
+      `/admin/topup-bonus/user-total/${userId}`,
+    ),
 };
 
 export { ApiError };
