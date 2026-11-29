@@ -160,6 +160,7 @@ def _ensure_missing_columns() -> None:
             "receipt_at",
             "access_token",
         ],
+        "penalty_rounds": ["outcome","miss_reason","aim_x","aim_y","ball_x","ball_y","keeper_x","keeper_y","save_prob","speed_level"],
         "game_ids": ["nickname"],
         "games": ["image_pad"],
     }

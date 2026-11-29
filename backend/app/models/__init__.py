@@ -7,6 +7,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Float,
     Integer,
     LargeBinary,
     Numeric,
@@ -662,6 +663,18 @@ class PenaltyRound(Base):
     payout: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     # Баланси ПАС аз давр
     balance_after: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    # free-aim shoot audit (nullable; defend/old rows stay valid)
+    outcome: Mapped[str | None] = mapped_column(String(8))
+    miss_reason: Mapped[str | None] = mapped_column(String(8))
+    aim_x: Mapped[float | None] = mapped_column(Float)
+    aim_y: Mapped[float | None] = mapped_column(Float)
+    ball_x: Mapped[float | None] = mapped_column(Float)
+    ball_y: Mapped[float | None] = mapped_column(Float)
+    keeper_x: Mapped[float | None] = mapped_column(Float)
+    keeper_y: Mapped[float | None] = mapped_column(Float)
+    save_prob: Mapped[float | None] = mapped_column(Float)
+    speed_level: Mapped[str | None] = mapped_column(String(8))
+
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), index=True
@@ -918,6 +931,13 @@ class TopupBonusSettings(Base):
     reverse_on_refund: Mapped[bool] = mapped_column(
         Boolean, default=True, nullable=False, server_default=text("true")
     )
+    # Танҳо рӯзи ҳамоёбии 3-рӯзи пур кардан (UI tracker) — default=3
+    summary_days: Mapped[int] = mapped_column(
+        Integer, default=3, nullable=False, server_default=text("3")
+    )
+    # Маблағҳои зуд (chips) барои малии пуркардани баланс
+    # (JSON: [10, 20, 50, 100, 300, 500]; NULL = пешфарзи ҳамон)
+    quick_amounts: Mapped[str | None] = mapped_column(Text, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
     )
@@ -941,3 +961,28 @@ class TopupBonusFreeze(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
     )
+
+
+class BonusSettings(Base):
+    """🎁 app_settings for bonus — ONE row id=1. Integer diram (1 sm=100 diram)."""
+    __tablename__ = "app_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    bonus_threshold_diram: Mapped[int] = mapped_column(Integer, default=10000, nullable=False, server_default=text("10000"))
+    bonus_percent: Mapped[int] = mapped_column(Integer, default=10, nullable=False, server_default=text("10"))
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    updated_by: Mapped[int | None] = mapped_column(Integer)
+
+
+class BonusSettingsAudit(Base):
+    """📜 audit log for every bonus-settings change."""
+    __tablename__ = "bonus_settings_audit"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    who_id: Mapped[int | None] = mapped_column(Integer)
+    when: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    old_threshold_diram: Mapped[int | None] = mapped_column(Integer)
+    old_percent: Mapped[int | None] = mapped_column(Integer)
+    new_threshold_diram: Mapped[int] = mapped_column(Integer)
+    new_percent: Mapped[int] = mapped_column(Integer)
+    ip: Mapped[str | None] = mapped_column(String(64))

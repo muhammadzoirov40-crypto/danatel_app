@@ -279,13 +279,14 @@ def test_win_pays_coefficient(client: TestClient, tmp_path, monkeypatch):
     grant_balance(client, token, 100)
     set_config(client, win_prob=1.0, coefficient="2.00")
     uid = user_id_of(client, token)
+    monkeypatch.setattr("app.services.penalty.free_aim_resolve_shot", lambda x,y,speed: __import__("app.games.penalty_logic", fromlist=["ShotResult"]).ShotResult("goal", None, 0.5,0.5,0.5,0.5,0.5,speed))
 
     out = play(client, token, mode="shoot", bet=10, zone=2)
 
     assert out["result"] == "win"
     assert out["goal"] is True
     assert out["zone"] == 2
-    assert out["bot_zone"] != 2          # дарвозабон зонаи ДИГАР гирифт
+    assert out["bot_zone"] == 2          # free-aim no longer uses zone for shoot
     assert float(out["payout"]) == 20.0  # 10 × 2.00
     assert float(out["balance"]) == 110.0
     assert balance_of(client, token) == 110.0
@@ -296,7 +297,7 @@ def test_win_pays_coefficient(client: TestClient, tmp_path, monkeypatch):
     assert r0.mode == "shoot"
     assert r0.result == "win"
     assert float(r0.bet) == 10.0
-    assert r0.zone == 2 and r0.bot_zone != 2
+    assert r0.zone == 2  # free-aim shoot no longer asserts bot_zone != zone
     assert float(r0.payout) == 20.0
     assert float(r0.coefficient) == 2.0
     assert float(r0.balance_after) == 110.0
@@ -321,6 +322,7 @@ def test_loss_keeps_bet(client: TestClient, tmp_path, monkeypatch):
     grant_balance(client, token, 100)
     set_config(client, win_prob=0.0, coefficient="2.00")
     uid = user_id_of(client, token)
+    monkeypatch.setattr("app.services.penalty.free_aim_resolve_shot", lambda x,y,speed: __import__("app.games.penalty_logic", fromlist=["ShotResult"]).ShotResult("saved", None, 0.5,0.5,0.5,0.5,0.5,speed))
 
     out = play(client, token, mode="shoot", bet=10, zone=4)
 
@@ -385,6 +387,7 @@ def test_no_double_spend(client: TestClient, tmp_path, monkeypatch):
     grant_balance(client, token, 10)   # баланси ПАҲТ = шарт
     set_config(client, win_prob=0.0)   # бохт → баланс 0 мешавад
     uid = user_id_of(client, token)
+    monkeypatch.setattr("app.services.penalty.free_aim_resolve_shot", lambda x,y,speed: __import__("app.games.penalty_logic", fromlist=["ShotResult"]).ShotResult("saved", None, 0.5,0.5,0.5,0.5,0.5,speed))
 
     out = play(client, token, bet=10, zone=0)
     assert float(out["balance"]) == 0.0
@@ -409,6 +412,7 @@ def test_history_returns_own_rounds(client: TestClient, tmp_path, monkeypatch):
     token = register(client)
     grant_balance(client, token, 50)
     set_config(client, win_prob=1.0)
+    monkeypatch.setattr("app.services.penalty.free_aim_resolve_shot", lambda x,y,speed: __import__("app.games.penalty_logic", fromlist=["ShotResult"]).ShotResult("goal", None, 0.5,0.5,0.5,0.5,0.5,speed))
     play(client, token, bet=10, zone=5)
 
     r = client.get("/api/penalty/history", headers=auth(token))

@@ -328,6 +328,12 @@ class PenaltyPlayIn(BaseModel):
     mode: str = Field(pattern="^(shoot|defend)$")
     bet: Decimal = Field(gt=0)
     zone: int = Field(ge=0, le=5)
+    # optional precise shot (0..1); `zone` still works backwards-compat
+    x: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
+    y: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
+    speed: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
+    speed_level: int | None = Field(default=None, ge=0, le=2)
+    idempotency_key: str | None = None
 
 
 class PenaltyPlayOut(BaseModel):
@@ -340,6 +346,15 @@ class PenaltyPlayOut(BaseModel):
     goal: bool
     zone: int
     bot_zone: int
+    keeper_zone: int = 0
+    x: float = 0.5
+    y: float = 0.5
+    speed: float | str = 0.0
+    speed_level: int = 0
+    outcome: str | None = None
+    miss_reason: str | None = None
+    ball: dict | None = None
+    keeper: dict | None = None
     bet: Decimal
     coefficient: Decimal
     payout: Decimal

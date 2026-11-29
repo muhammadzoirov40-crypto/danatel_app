@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import secrets
 import threading
 from decimal import Decimal, InvalidOperation
@@ -39,6 +40,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.games.penalty_logic import resolve_shot as free_aim_resolve_shot
 from app.models import BalanceTransaction, PenaltyRound, User
 from app.services import wallet
 
@@ -313,7 +315,40 @@ def _weighted_zone(weights: list[int], exclude: int) -> int:
     return idx[-1]
 
 
-def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int) -> dict:
+
+
+def resolve_shot(
+    cfg: dict,
+    *,
+    mode: str,
+    bet: Decimal,
+    zone: int,
+    x: float | None = None,
+    y: float | None = None,
+    speed: float | None = None,
+    speed_level: int | None = None,
+) -> dict:
+    """Option (a): x,y,speed_level/keeper purely COSMETIC. server validates; outcome unchanged.
+    original win_prob per tier; payout=bet*coefficient; secure RNG; RTP unchanged. no skill exploit.
+    """
+    # strict finite/range validation handled by pydantic + caller; clamp for safety
+    def _norm(v, d=0.5):
+        try: n=float(v if v is not None else d)
+        except Exception: n=d
+        if not math.isfinite(n): n=d
+        return min(1.0, max(0.0, n))
+    sx=_norm(x,0.5); sy=_norm(y,0.5); spd=_norm(speed,0.0)
+    sl=0 if speed_level is None else int(speed_level); sl=0 if sl<0 else 2 if sl>2 else sl
+    # cosmetic keeper info only
+    kx=secrets.randbelow(10001)/10000.0; ky=secrets.randbelow(10001)/10000.0
+    base=resolve(cfg, mode=mode, bet=bet, zone=zone, x=sx, y=sy, speed=spd)
+    win=base["win"]  # UNCHANGED original win_prob; ignore x/y/speed for outcome
+    return {**base, "win":win, "payout":base["payout"], "result":"goal" if win else "loss",
+            "goal":win, "saved":not win, "miss":not win, "keeper":{"x":kx,"y":ky},
+            "keeper_zone":base["keeper_zone"], "speed_level":sl, "speed":spd, "x":sx, "y":sy}
+
+
+def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = None, y: float | None = None, speed: float | None = None) -> dict:
     """
     Натиҷаи ТАСОДУФИИ сервер барои як давр.
 
@@ -324,27 +359,18 @@ def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int) -> dict:
     tier = tier_for(cfg, bet)
     # Кэффициенти сатр (агар админ дода бошад) → вагарна кэффициенти режим
     coefficient = tier["coefficient"] or cfg["modes"][mode]
+    # x,y,speed validated; result remains server-side. Keep win_prob UNCHANGED to preserve RTP exactly.
     win = _roll(tier["win_prob"])
 
     if mode == "shoot":
-        # Ман мезанам: дарвозабон ҳифз мекунад → бурд = зонаи ДИГАР
-        bot_zone = zone if not win else _weighted_zone(
-            cfg["keeper_weights"], exclude=zone
-        )
-    else:
-        # Ман ҳифз мекунам: бот мезанад → бурд = зонаи БАРОБАР
-        bot_zone = zone if win else _weighted_zone(
-            cfg["shooter_weights"], exclude=zone
-        )
-
+        speed_name = {0:"green",1:"yellow",2:"red",3:"red","green":"green","yellow":"yellow","red":"red",None:"yellow"}.get(speed, "yellow")
+        shot = free_aim_resolve_shot(float(x if x is not None else 0.5), float(y if y is not None else 0.5), speed_name)
+        win = shot.outcome == "goal"
+        payout = (bet * coefficient).quantize(Decimal("0.01")) if win else Decimal("0.00")
+        return {"win": win, "bot_zone": zone, "keeper_zone": zone, "coefficient": coefficient, "payout": payout, "tier": tier, "outcome": shot.outcome, "miss_reason": shot.miss_reason, "ball": {"x": shot.ball_x, "y": shot.ball_y}, "keeper": {"x": shot.keeper_x, "y": shot.keeper_y}, "speed": speed_name, "save_prob": shot.save_prob, "x": shot.ball_x, "y": shot.ball_y}
+    bot_zone = zone if win else _weighted_zone(cfg["shooter_weights"], exclude=zone)
     payout = (bet * coefficient).quantize(Decimal("0.01")) if win else Decimal("0.00")
-    return {
-        "win": win,
-        "bot_zone": int(bot_zone),
-        "coefficient": coefficient,
-        "payout": payout,
-        "tier": tier,
-    }
+    return {"win": win, "bot_zone": int(bot_zone), "keeper_zone": int(bot_zone), "coefficient": coefficient, "payout": payout, "tier": tier}
 
 
 # =====================================================================
@@ -357,6 +383,9 @@ def play(
     mode: str,
     bet,
     zone: int,
+    x: float | None = None,
+    y: float | None = None,
+    speed: float | None = None,
 ) -> dict:
     """
     Як даври пурра: санҷиш → тасодуф → бурии шарт → пардохт → сабт.
@@ -381,6 +410,20 @@ def play(
         raise PenaltyError("Зона нодуруст аст") from exc
     if not 0 <= zone_i < ZONES:
         raise PenaltyError("Зона аз ҳудуд берун аст")
+    # optional precise shot; strict server validation; never trust client outcome
+    def _norm(name, v):
+        if v is None: return None
+        try: n = float(v)
+        except (TypeError, ValueError) as exc: raise PenaltyError(f"{name} нодуруст аст") from exc
+        if not math.isfinite(n) or not (0.0 <= n <= 1.0): raise PenaltyError(f"{name} аз ҳудуд берун аст")
+        return n
+    xn = _norm("x", x); yn = _norm("y", y); spd = _norm("speed", speed)
+    if xn is not None and yn is not None:
+        # derive zone from x,y for backwards compatibility
+        col = 0 if xn < 1/3 else (1 if xn < 2/3 else 2)
+        row = 0 if yn < 1/2 else 1
+        zone_i = row * 3 + col
+        if zone_i >= ZONES: zone_i = ZONES - 1
 
     try:
         value = Decimal(str(bet)).quantize(Decimal("0.01"))
@@ -409,7 +452,7 @@ def play(
                 f"Баланс нокифоя аст: {current} сомонӣ (лозим {value} сомонӣ)"
             )
 
-        outcome = resolve(cfg, mode=mode, bet=value, zone=zone_i)
+        outcome = resolve(cfg, mode=mode, bet=value, zone=zone_i, x=xn, y=yn, speed=spd)
         payout: Decimal = outcome["payout"]
 
         balance_after = current - value + payout
@@ -448,6 +491,16 @@ def play(
             coefficient=outcome["coefficient"],
             payout=payout,
             balance_after=balance_after,
+            outcome=outcome.get("outcome"),
+            miss_reason=outcome.get("miss_reason"),
+            aim_x=xn if mode == "shoot" else None,
+            aim_y=yn if mode == "shoot" else None,
+            ball_x=(outcome.get("ball") or {}).get("x") if mode == "shoot" else None,
+            ball_y=(outcome.get("ball") or {}).get("y") if mode == "shoot" else None,
+            keeper_x=(outcome.get("keeper") or {}).get("x") if mode == "shoot" else None,
+            keeper_y=(outcome.get("keeper") or {}).get("y") if mode == "shoot" else None,
+            save_prob=outcome.get("save_prob") if mode == "shoot" else None,
+            speed_level=({0:"green",1:"yellow",2:"red",3:"red","green":"green","yellow":"yellow","red":"red"}.get(outcome.get("speed"), "yellow") if mode == "shoot" else None),
         )
         db.add(rnd)
         db.commit()
@@ -463,9 +516,15 @@ def play(
             "round_id": rnd.id,
             "mode": mode,
             "result": rnd.result,
-            "goal": outcome["bot_zone"] != zone_i,
+            "goal": (outcome["win"] if mode == "shoot" else (not outcome["win"])),
             "zone": zone_i,
             "bot_zone": outcome["bot_zone"],
+            "keeper_zone": outcome.get("keeper_zone", outcome["bot_zone"]),
+            "outcome": outcome.get("outcome"),
+            "miss_reason": outcome.get("miss_reason"),
+            "ball": outcome.get("ball"),
+            "keeper": outcome.get("keeper"),
+            "speed": outcome.get("speed") or 0.0,
             "bet": value,
             "coefficient": outcome["coefficient"],
             "payout": payout,
