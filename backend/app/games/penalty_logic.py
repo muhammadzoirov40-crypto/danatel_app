@@ -1,6 +1,3 @@
-class PenaltyError(Exception):
-    """Custom exception for penalty-related errors."""
-
 def normalize_speed(value) -> str | None:
     """Normalize speed_level value to "green"|"yellow"|"red"|None.
 
@@ -13,17 +10,15 @@ def normalize_speed(value) -> str | None:
     if value is None:
         return None  # zone-only: speed doesn't affect outcome
     if isinstance(value, bool):
-        raise PenaltyError("speed_level must be 0, 1, 2, green, yellow or red")
+        raise ValueError("speed_level must be 0, 1, 2, green, yellow or red")
     if isinstance(value, int):
-        if value in (0, 1, 2):
-            return {0: "green", 1: "yellow", 2: "red"}[value]
-        raise PenaltyError("speed_level must be 0, 1, 2, green, yellow or red")
+        return {0: "green", 1: "yellow", 2: "red"}[value]
     if isinstance(value, str):
         if value in ("0", "1", "2"):
             return {"0": "green", "1": "yellow", "2": "red"}[value]
         if value in ("green", "yellow", "red"):
             return value
-    raise PenaltyError("speed_level must be 0, 1, 2, green, yellow or red")
+    raise ValueError("speed_level must be 0, 1, 2, green, yellow or red")
 
 def resolve_shot(aim_x: float, aim_y: float, speed: str, win: bool) -> ShotResult:
     """Split geometry from cosmetic keeper placement.

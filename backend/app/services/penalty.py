@@ -360,6 +360,7 @@ def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = 
     # Кэффициенти сатр (агар админ дода бошад) → вагарна кэффициенти режим
     coefficient = tier["coefficient"] or cfg["modes"][mode]
     # x,y,speed validated; result remains server-side. Keep win_prob UNCHANGED to preserve RTP exactly.
+    win = _roll(tier["win_prob"])
 
     if mode == "shoot":
         speed_name = normalize_speed(speed_level)
@@ -367,10 +368,6 @@ def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = 
         win_final, shot_settled = settle_shot(
             float(x if x is not None else 0.5), float(y if y is not None else 0.5), speed_name, tier["win_prob"], _roll
         )
-    # Independent geometric miss check
-from app.games.penalty_logic import classify_frame
-if classify_frame(float(x if x is not None else 0.5), float(y if y is not None else 0.5)) is not None and win_final:
-    raise RuntimeError("geometric miss cannot win")
         # Fail-closed guard: win_final must agree with the shot result
         if win_final != shot_settled['win']:
             raise RuntimeError(
@@ -383,8 +380,7 @@ if classify_frame(float(x if x is not None else 0.5), float(y if y is not None e
             )
         payout = (bet * coefficient).quantize(Decimal("0.01")) if win_final else Decimal("0.00")
         return {"win": win_final, "bot_zone": shot_settled['keeper_zone'], "keeper_zone": shot_settled['keeper_zone'], "coefficient": coefficient, "payout": payout, "tier": tier, "outcome": shot_settled['result'], "miss_reason": shot_settled['miss_reason'], "ball": shot_settled['ball'], "keeper": shot_settled['keeper'], "speed": speed_name, "save_prob": shot_settled['save_prob'], "x": shot_settled['x'], "y": shot_settled['y']}
-    win = _roll(tier["win_prob"])
-        bot_zone = zone if win else _weighted_zone(cfg["shooter_weights"], exclude=zone)
+    bot_zone = zone if win else _weighted_zone(cfg["shooter_weights"], exclude=zone)
     payout = (bet * coefficient).quantize(Decimal("0.01")) if win else Decimal("0.00")
     return {"win": win, "bot_zone": int(bot_zone), "keeper_zone": int(bot_zone), "coefficient": coefficient, "payout": payout, "tier": tier}
 
