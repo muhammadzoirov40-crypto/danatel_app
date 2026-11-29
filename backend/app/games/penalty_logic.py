@@ -1,53 +1,24 @@
-"""Pure Penalty free-aim logic. No DB/HTTP. secrets.SystemRandom only."""
-from __future__ import annotations
-from dataclasses import dataclass
-import math, secrets
-from typing import Literal
+def normalize_speed(value) -> str | None:
+    """Normalize speed_level value to "green"|"yellow"|"red"|None.
 
-GOAL_X0 = 0.15
-GOAL_X1 = 0.85
-GOAL_Y0 = 0.22
-GOAL_Y1 = 0.80
-POST_W = 0.012
-
-@dataclass(frozen=True)
-class SpeedCfg:
-    aim_noise: float
-    reach_mul: float
-    read_sigma: float
-
-GREEN = SpeedCfg(0.010, 0.816, 0.080)
-YELLOW = SpeedCfg(0.025, 1.104, 0.110)
-RED = SpeedCfg(0.050, 1.369, 0.140)
-KEEPER_REACH = 0.150
-MISREAD_P = 0.10
-
-@dataclass(frozen=True)
-class ShotResult:
-    outcome: str
-    miss_reason: str | None
-    ball_x: float
-    ball_y: float
-    keeper_x: float
-    keeper_y: float
-    save_prob: float
-    speed: str
-
-_rng = secrets.SystemRandom()
-def _clamp(v: float, lo: float, hi: float) -> float: return max(lo, min(hi, v))
-
-def classify_frame(x: float, y: float) -> str | None:
-    if x < GOAL_X0 - POST_W or x > GOAL_X1 + POST_W: return "wide"
-    if y < GOAL_Y0 - POST_W: return "over"
-    if (abs(x - GOAL_X0) <= POST_W or abs(x - GOAL_X1) <= POST_W) and y >= GOAL_Y0 - POST_W: return "post"
-    if abs(y - GOAL_Y0) <= POST_W: return "bar"
-    return None
-
-def _speed(name: str) -> SpeedCfg:
-    if name == "green": return GREEN
-    if name == "yellow": return YELLOW
-    if name == "red": return RED
-    raise ValueError("bad speed")
+    Returns None for zone-only requests (speed_level=None).
+    Raises PenaltyError for bool (True==1 must not be accepted),
+    maps int 0/1/2 and str "0"/"1"/"2" to "green"/"yellow"/"red",
+    passes str "green"/"yellow"/"red" through,
+    raises PenaltyError for anything else.
+    """
+    if value is None:
+        return None  # zone-only: speed doesn't affect outcome
+    if isinstance(value, bool):
+        raise ValueError("speed_level must be 0, 1, 2, green, yellow or red")
+    if isinstance(value, int):
+        return {0: "green", 1: "yellow", 2: "red"}[value]
+    if isinstance(value, str):
+        if value in ("0", "1", "2"):
+            return {"0": "green", "1": "yellow", "2": "red"}[value]
+        if value in ("green", "yellow", "red"):
+            return value
+    raise ValueError("speed_level must be 0, 1, 2, green, yellow or red")
 
 def resolve_shot(aim_x: float, aim_y: float, speed: str, win: bool) -> ShotResult:
     """Split geometry from cosmetic keeper placement.
@@ -78,6 +49,9 @@ def settle_shot(aim_x: float, aim_y: float, speed: str, win_prob: float, roll) -
     win_prob: tier win probability (0.45, 0.42, 0.38, 0.33)
     roll: callable roll(p) -> bool, production uses secrets-based _roll
     """
+    # Derive speed config from the speed level string
+    cfg = _speed(speed)
+
     # Step 1: Geometry check — classify_frame on the aim point
     miss_reason = classify_frame(aim_x, aim_y)
 
@@ -96,14 +70,15 @@ def settle_shot(aim_x: float, aim_y: float, speed: str, win_prob: float, roll) -
     win_final = roll(win_prob)
 
     # Cosmetic ball position with mild noise; kept inside goal rectangle for goal/saved
+    # Use module-level _rng (secrets.SystemRandom) for aim noise
     if win_final:
         # Goal: ball inside goal rectangle, away from posts
-        ball_x = _clamp(aim_x + rng.gauss(0.0, cfg.aim_noise), GOAL_X0 + POST_W, GOAL_X1 - POST_W)
-        ball_y = _clamp(aim_y + rng.gauss(0.0, cfg.aim_noise), GOAL_Y0 + POST_W, GOAL_Y1 - POST_W)
+        ball_x = _clamp(aim_x + _rng.gauss(0.0, cfg.aim_noise), GOAL_X0 + POST_W, GOAL_X1 - POST_W)
+        ball_y = _clamp(aim_y + _rng.gauss(0.0, cfg.aim_noise), GOAL_Y0 + POST_W, GOAL_Y1 - POST_W)
     else:
         # Saved: ball inside goal rectangle, away from posts
-        ball_x = _clamp(aim_x + rng.gauss(0.0, cfg.aim_noise), GOAL_X0 + POST_W, GOAL_X1 - POST_W)
-        ball_y = _clamp(aim_y + rng.gauss(0.0, cfg.aim_noise), GOAL_Y0 + POST_W, GOAL_Y1 - POST_W)
+        ball_x = _clamp(aim_x + _rng.gauss(0.0, cfg.aim_noise), GOAL_X0 + POST_W, GOAL_X1 - POST_W)
+        ball_y = _clamp(aim_y + _rng.gauss(0.0, cfg.aim_noise), GOAL_Y0 + POST_W, GOAL_Y1 - POST_W)
 
     if win_final:
         # Goal: keeper farther than the reach from the ball
