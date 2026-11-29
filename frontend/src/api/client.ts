@@ -12,6 +12,7 @@ import type {
   BalanceTx,
   BonusHistoryItem,
   BonusTier,
+  BonusProgress,
   BonusToday,
   CoinsExchange,
   CoinsInfo,
@@ -35,6 +36,7 @@ import type {
   TopupBonusHistory,
   TopupBonusSettings,
   TopupBonusStats,
+  TopupBonusSummary,
   User,
   UserPriceItem,
   UserSecret,
@@ -146,11 +148,11 @@ async function request<T>(
   const orderToken = orderTokenFor(path);
   if (orderToken) headers["X-Order-Token"] = orderToken;
 
-  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+  const res = await fetch(`${BASE}${path}`, { ...options, headers, credentials: options.credentials ?? "include" });
 
-  if (res.status === 401) {
-    setToken(null);
-  }
+  // ⚠️ Do NOT clear the session on every 401. A single endpoint (e.g. bonus)
+  // failing auth must not log the user out. Clearing happens only on auth/session
+  // check or after a failed token refresh. No refresh endpoint here → leave token intact.
 
   if (!res.ok) {
     let detail: unknown = res.statusText;
@@ -444,7 +446,7 @@ export const api = {
   /** Маълумоти оммавии бозӣ (ҳудудҳо, кэффициентҳо) */
   penaltyConfig: () => request<PenaltyConfig>("/penalty/config"),
   /** Як давр — нарх аз баланс, натиҷа аз сервер */
-  playPenalty: (data: { mode: "shoot" | "defend"; bet: number; zone: number }) =>
+  playPenalty: (data: { mode: "shoot" | "defend"; bet: number; zone: number; x?: number; y?: number; speed?: number; speed_level?: number | "green" | "yellow" | "red"; idempotency_key?: string }) =>
     request<PenaltyPlayResult>("/penalty/play", { method: "POST", body: JSON.stringify(data) }),
   /** Охирин даврҳои ман */
   penaltyHistory: () => request<PenaltyRoundRow[]>("/penalty/history"),
@@ -604,6 +606,8 @@ export const api = {
     request<any>("/admin/penalty/settings", { method: "PUT", body: JSON.stringify(payload) }),
   // 🎁 Бонусҳои рӯзона — корбар
   bonusToday: () => request<BonusToday>("/bonus/today"),
+  /** GET /api/bonus/progress — server-computed toppedUp + tiers; 200 for logged-in (0 if no top-ups). */
+  bonusProgress: (signal?: AbortSignal) => request<BonusProgress>("/bonus/progress", { signal }),
   bonusHistory: () => request<BonusHistoryItem[]>("/bonus/history"),
   // 🎁 Бонусҳои рӯзона — админ (CRUD-и сатҳҳо)
   adminBonusTiers: () => request<BonusTier[]>("/admin/bonus-tiers"),
@@ -638,6 +642,11 @@ export const api = {
   topupBonusHistory: (limit = 20, offset = 0) =>
     request<TopupBonusHistory>(
       `/topup-bonus/history?limit=${limit}&offset=${offset}`,
+    ),
+  /** 📊 Ҷамъбаи 3-рӯзи пур кардан (Имрӯз / Дирӯз / 2 рӯз пеш) */
+  topupBonusSummary: (days = 3) =>
+    request<TopupBonusSummary>(
+      `/topup-bonus/summary?days=${encodeURIComponent(String(days))}`,
     ),
   // 🛠️ Админ (дар backend ҳамеша require_admin)
   adminTopupBonusTiers: () =>
