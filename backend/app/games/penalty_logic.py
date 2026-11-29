@@ -95,9 +95,15 @@ def settle_shot(aim_x: float, aim_y: float, speed: str, win_prob: float, roll) -
     # Step 3: Aim inside goal — RNG decides goal vs saved
     win_final = roll(win_prob)
 
-    # Cosmetic ball position with mild noise
-    ball_x = _clamp(aim_x + rng.gauss(0.0, cfg.aim_noise), -1.0, 2.0)
-    ball_y = _clamp(aim_y + rng.gauss(0.0, cfg.aim_noise), -1.0, 2.0)
+    # Cosmetic ball position with mild noise; kept inside goal rectangle for goal/saved
+    if win_final:
+        # Goal: ball inside goal rectangle, away from posts
+        ball_x = _clamp(aim_x + rng.gauss(0.0, cfg.aim_noise), GOAL_X0 + POST_W, GOAL_X1 - POST_W)
+        ball_y = _clamp(aim_y + rng.gauss(0.0, cfg.aim_noise), GOAL_Y0 + POST_W, GOAL_Y1 - POST_W)
+    else:
+        # Saved: ball inside goal rectangle, away from posts
+        ball_x = _clamp(aim_x + rng.gauss(0.0, cfg.aim_noise), GOAL_X0 + POST_W, GOAL_X1 - POST_W)
+        ball_y = _clamp(aim_y + rng.gauss(0.0, cfg.aim_noise), GOAL_Y0 + POST_W, GOAL_Y1 - POST_W)
 
     if win_final:
         # Goal: keeper farther than the reach from the ball
@@ -116,9 +122,7 @@ def settle_shot(aim_x: float, aim_y: float, speed: str, win_prob: float, roll) -
         save_prob = 0.0
         result = "goal"
     else:
-        # Saved: keeper within reach of the ball
-        ball_x = _clamp(aim_x + rng.gauss(0.0, cfg.aim_noise), -1.0, 2.0)
-        ball_y = _clamp(aim_y + rng.gauss(0.0, cfg.aim_noise), -1.0, 2.0)
+        # Saved: keeper within reach of the ball (ball position already set above)
         keeper_x = ball_x  # keeper at ball position (within reach)
         keeper_y = ball_y
         miss_reason = None
