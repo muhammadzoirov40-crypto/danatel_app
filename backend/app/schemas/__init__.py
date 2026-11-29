@@ -2,7 +2,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import model_validator, BaseModel, ConfigDict, Field, field_validator
 
 # =====================================================================
 # 🛡️ Тартиби безопаснии текстҳои пурсишуда ба UI
@@ -332,9 +332,16 @@ class PenaltyPlayIn(BaseModel):
     x: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
     y: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
     speed: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
-    speed_level: int | None = Field(default=None, ge=0, le=2)
+    speed_level: str | None = None  # shoot requires green|yellow|red
     idempotency_key: str | None = None
 
+
+    @model_validator(mode="after")
+    def _shoot_speed_required(self):
+        if self.mode == "shoot":
+            if self.speed_level not in ("green","yellow","red"):
+                raise ValueError("speed_level required for shoot: green|yellow|red")
+        return self
 
 class PenaltyPlayOut(BaseModel):
     """Натиҷаи як давр — ҳама аз сервер (фронт онро танҳо нишон медиҳад)."""

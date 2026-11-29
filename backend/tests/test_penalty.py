@@ -129,7 +129,7 @@ def play(
     r = client.post(
         "/api/penalty/play",
         headers=auth(token),
-        json={"mode": mode, "bet": bet, "zone": zone},
+        json={"mode": mode, "bet": bet, "zone": zone, "speed_level": ("yellow" if mode == "shoot" else None)},
     )
     assert r.status_code == 200, r.text
     return r.json()
@@ -191,7 +191,7 @@ def test_config_is_public(client: TestClient):
 # =====================================================================
 def test_play_requires_token(client: TestClient):
     r = client.post(
-        "/api/penalty/play", json={"mode": "shoot", "bet": 10, "zone": 2}
+        "/api/penalty/play", json={"mode": "shoot", "bet": 10, "zone": 2, "speed_level": "yellow"}
     )
     assert r.status_code == 401
 
@@ -227,7 +227,7 @@ def test_bet_out_of_limits(client: TestClient, tmp_path, monkeypatch):
         r = client.post(
             "/api/penalty/play",
             headers=auth(token),
-            json={"mode": "shoot", "bet": bet, "zone": 1},
+            json={"mode": "shoot", "bet": bet, "zone": 1, "speed_level": "yellow"},
         )
         assert r.status_code == 422, bet
 
@@ -235,7 +235,7 @@ def test_bet_out_of_limits(client: TestClient, tmp_path, monkeypatch):
     r = client.post(
         "/api/penalty/play",
         headers=auth(token),
-        json={"mode": "shoot", "bet": 20, "zone": 1},
+        json={"mode": "shoot", "bet": 20, "zone": 1, "speed_level": "yellow"},
     )
     assert r.status_code == 200, r.text
 
@@ -251,7 +251,7 @@ def test_insufficient_balance(client: TestClient, tmp_path, monkeypatch):
     r = client.post(
         "/api/penalty/play",
         headers=auth(token),
-        json={"mode": "shoot", "bet": 10, "zone": 3},
+        json={"mode": "shoot", "bet": 10, "zone": 3, "speed_level": "yellow"},
     )
     assert r.status_code == 422
     assert "баланс" in r.json()["detail"].lower()
@@ -397,7 +397,7 @@ def test_no_double_spend(client: TestClient, tmp_path, monkeypatch):
     r = client.post(
         "/api/penalty/play",
         headers=auth(token),
-        json={"mode": "shoot", "bet": 10, "zone": 0},
+        json={"mode": "shoot", "bet": 10, "zone": 0, "speed_level": "yellow"},
     )
     assert r.status_code == 422
     assert balance_of(client, token) == 0.0
@@ -495,7 +495,7 @@ def test_admin_can_disable_game(client: TestClient, tmp_path, monkeypatch):
     r = client.post(
         "/api/penalty/play",
         headers=auth(token),
-        json={"mode": "shoot", "bet": 10, "zone": 0},
+        json={"mode": "shoot", "bet": 10, "zone": 0, "speed_level": "yellow"},
     )
     assert r.status_code == 403
     assert balance_of(client, token) == 100.0

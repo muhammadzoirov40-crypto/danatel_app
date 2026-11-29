@@ -348,7 +348,7 @@ def resolve_shot(
             "keeper_zone":base["keeper_zone"], "speed_level":sl, "speed":spd, "x":sx, "y":sy}
 
 
-def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = None, y: float | None = None, speed: float | None = None) -> dict:
+def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = None, y: float | None = None, speed: float | None = None, speed_level: str | None = None) -> dict:
     """
     Натиҷаи ТАСОДУФИИ сервер барои як давр.
 
@@ -363,7 +363,7 @@ def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = 
     win = _roll(tier["win_prob"])
 
     if mode == "shoot":
-        speed_name = {0:"green",1:"yellow",2:"red",3:"red","green":"green","yellow":"yellow","red":"red",None:"yellow"}.get(speed, "yellow")
+        speed_name = speed_level if speed_level in ("green","yellow","red") else (_ for _ in ()).throw(PenaltyError("speed_level required: green|yellow|red"))
         shot = free_aim_resolve_shot(float(x if x is not None else 0.5), float(y if y is not None else 0.5), speed_name)
         win = shot.outcome == "goal"
         payout = (bet * coefficient).quantize(Decimal("0.01")) if win else Decimal("0.00")
@@ -386,6 +386,7 @@ def play(
     x: float | None = None,
     y: float | None = None,
     speed: float | None = None,
+    speed_level: str | None = None,
 ) -> dict:
     """
     Як даври пурра: санҷиш → тасодуф → бурии шарт → пардохт → сабт.
@@ -452,7 +453,7 @@ def play(
                 f"Баланс нокифоя аст: {current} сомонӣ (лозим {value} сомонӣ)"
             )
 
-        outcome = resolve(cfg, mode=mode, bet=value, zone=zone_i, x=xn, y=yn, speed=spd)
+        outcome = resolve(cfg, mode=mode, bet=value, zone=zone_i, x=xn, y=yn, speed=spd, speed_level=speed_level)
         payout: Decimal = outcome["payout"]
 
         balance_after = current - value + payout

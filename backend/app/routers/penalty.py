@@ -81,7 +81,7 @@ def play(
             mode=payload.mode,
             bet=payload.bet,
             zone=payload.zone,
-            x=payload.x, y=payload.y, speed=payload.speed,
+            x=payload.x, y=payload.y, speed=payload.speed, speed_level=payload.speed_level,
         )
     except penalty.GameDisabled as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
