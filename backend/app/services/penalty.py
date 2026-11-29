@@ -364,8 +364,8 @@ def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = 
 
     if mode == "shoot":
         speed_name = speed_level if speed_level in ("green","yellow","red") else (_ for _ in ()).throw(PenaltyError("speed_level required: green|yellow|red"))
-        shot = free_aim_resolve_shot(float(x if x is not None else 0.5), float(y if y is not None else 0.5), speed_name)
-        win = shot.outcome == "goal"
+        shot = free_aim_resolve_shot(float(x if x is not None else 0.5), float(y if y is not None else 0.5), speed_name, win_prob=tier["win_prob"])
+        # Keep the original win from _roll(tier["win_prob"]), don't overwrite with shot.outcome
         payout = (bet * coefficient).quantize(Decimal("0.01")) if win else Decimal("0.00")
         return {"win": win, "bot_zone": zone, "keeper_zone": zone, "coefficient": coefficient, "payout": payout, "tier": tier, "outcome": shot.outcome, "miss_reason": shot.miss_reason, "ball": {"x": shot.ball_x, "y": shot.ball_y}, "keeper": {"x": shot.keeper_x, "y": shot.keeper_y}, "speed": speed_name, "save_prob": shot.save_prob, "x": shot.ball_x, "y": shot.ball_y}
     bot_zone = zone if win else _weighted_zone(cfg["shooter_weights"], exclude=zone)
