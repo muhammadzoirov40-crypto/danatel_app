@@ -65,18 +65,19 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
       onPointerCancel={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
       onTouchEnd={() => setPaused(false)}
+      className="w-full h-[178px]"
     >
-      <div className="overflow-hidden rounded-3xl shadow-[0_18px_40px_-22px_rgba(37,99,235,0.6)]">
+      <div className="overflow-hidden h-full rounded-3xl shadow-[0_18px_40px_-22px_rgba(37,99,235,0.6)]">
         {/* 🛞 Треки уфуқӣ — слайдҳо дар ҷои худ, translateX ба чап (1s ҳамвор) */}
         <div
-          className={`flex ${reduced ? "" : "transition-transform duration-1000 ease-in-out"}`}
+          className={`flex h-full ${reduced ? "" : "transition-transform duration-1000 ease-in-out"}`}
           style={{ transform: `translateX(-${i * 100}%)` }}
         >
           {games.map((g) => (
             <Link
               key={g.id}
               to={`/game/${g.slug}`}
-              className="group relative block w-full shrink-0 overflow-hidden text-white active:scale-[0.995]"
+              className="group relative block w-full h-full shrink-0 overflow-hidden text-white active:scale-[0.995]"
               style={{ background: THEMES[g.slug] ?? FALLBACK }}
             >
               {/* Диагоналии нозук (мисли persshop) */}
@@ -123,7 +124,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/45 via-black/20 to-transparent" />
 
               {/* Мундариҷа */}
-              <div className="relative z-10 flex min-h-[210px] sm:min-h-[300px] flex-col justify-center
+              <div className="relative z-10 flex h-full min-h-0 flex-col justify-center
                               p-5 sm:p-8 max-w-[72%] sm:max-w-[58%]">
                 {/* 🎮 Иконкаи бозӣ — бо заминаи мудаввар (на танҳо геймпад) */}
                 <div className="flex w-full min-w-0 items-center gap-2.5">
@@ -155,7 +156,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                                backdrop-blur px-3 py-1 text-[11px] font-extrabold uppercase
                                tracking-wide ring-1 ring-white/20"
                   >
-                    <span className="truncate">{g.name}</span>
+                    <span className="min-w-0 whitespace-nowrap">{g.name}</span>
                   </span>
                 </div>
 

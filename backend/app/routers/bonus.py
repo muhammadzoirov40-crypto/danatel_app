@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict
+from app.services.bonus_settings import get_bonus_settings, update_bonus_settings, MAX_THRESHOLD_SM, MIN_PERCENT, MAX_PERCENT
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -24,6 +26,8 @@ from app.schemas.bonus import (
     BonusTodayOut,
 )
 from app.security import get_current_user, require_admin
+from app.services import topup_bonus as topup_bonus_svc
+from app.services.bonus_settings import progress_payload
 from app.services.daily_bonus import (
     check_and_grant_daily_bonus,
     next_dushanbe_midnight_iso,
@@ -32,6 +36,8 @@ from app.services.daily_bonus import (
 # =====================================================================
 # 🛠️ АДМИН — /api/admin/bonus-tiers (танҳо админ)
 # =====================================================================
+admin_settings_router = APIRouter(prefix="/api/admin", tags=["bonus"])
+
 admin_router = APIRouter(
     prefix="/api/admin/bonus-tiers",
     tags=["admin-bonus"],
@@ -237,3 +243,64 @@ def user_bonus_history(
         )
         for claim, threshold in rows
     ]
+
+@router.get("/progress")
+def user_bonus_progress(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """GET /api/bonus/progress (auth): { dayTotal, bonus, threshold, percent } current settings.
+
+    dayTotal = sum successful top-ups CURRENT day (Asia/Dushanbe). server computes bonus;
+    exact integer diram. bonus=floor(dayTotalDiram*percent/100) if dayTotalDiram>=threshold_diram else 0.
+    """
+    try:
+        summary = topup_bonus_svc.summary(db, user.id, days=1)  # current day only
+    except Exception:
+        summary = {"total_amount": 0.0}
+    day_total_diram = int(round(float(summary.get("total_amount", 0.0) or 0.0) * 100))
+    day_total_diram = max(0, day_total_diram)
+    return progress_payload(db, day_total_diram)
+
+class BonusSettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    threshold: float  # sm; 0 < threshold <= 100000
+    percent: int     # 1..100
+
+_rate_bucket: dict[int, list[float]] = {}
+
+def _rate_limit(admin_id: int, limit: int = 10, window: float = 60.0) -> None:
+    import time
+    now = time.monotonic()
+    hits = [x for x in _rate_bucket.get(admin_id, []) if now - x < window]
+    if len(hits) >= limit:
+        raise HTTPException(status_code=429, detail="Бештар аз ҳадди дархост; баъдтар кӯшиш кунед")
+    hits.append(now)
+    _rate_bucket[admin_id] = hits
+
+def _settings_out(db: Session, s) -> dict:
+    return {
+        "threshold": s.bonus_threshold_diram / 100.0,
+        "percent": s.bonus_percent,
+        "bonus_threshold_diram": s.bonus_threshold_diram,
+        "bonus_percent": s.bonus_percent,
+        "updated_at": s.updated_at.isoformat() if s.updated_at else None,
+        "updated_by": s.updated_by,
+    }
+
+@admin_settings_router.get("/bonus-settings")
+def admin_get_bonus_settings(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    """ADMIN ONLY (403 otherwise). GET /api/admin/bonus-settings."""
+    return _settings_out(db, get_bonus_settings(db))
+
+@admin_settings_router.put("/bonus-settings")
+def admin_put_bonus_settings(payload: BonusSettingsUpdate, request: Request, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    """ADMIN ONLY. strict model. threshold>0<=100000 sm; percent 1..100. NOT retroactive. audit."""
+    _rate_limit(admin.id)
+    if not (payload.threshold > 0 and payload.threshold <= MAX_THRESHOLD_SM):
+        raise HTTPException(status_code=422, detail="Ҳадди пурра бояд > 0 ва <= 100000 sm бошад")
+    if not (MIN_PERCENT <= payload.percent <= MAX_PERCENT):
+        raise HTTPException(status_code=422, detail="Фоиз бояд аз 1 то 100 бошад")
+    ip = request.client.host if request.client else None
+    s = update_bonus_settings(db, threshold_sm=payload.threshold, percent=payload.percent, admin_id=admin.id, ip=ip)
+    return _settings_out(db, s)

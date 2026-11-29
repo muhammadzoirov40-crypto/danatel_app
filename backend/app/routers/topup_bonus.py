@@ -40,6 +40,9 @@ def public_tiers(db: Session = Depends(get_db)):
         "enabled": bool(settings.enabled),
         "calc_mode": settings.calc_mode or "highest",
         "tiers": [svc._tier_to_dict(t) for t in tiers],
+        "quick_amounts": svc._parse_quick_amounts(
+            getattr(settings, "quick_amounts", None)
+        ),
     }
 
 
@@ -65,6 +68,26 @@ def history(
     """Таърихи бонусҳои ТАНҲО ин корбар (сahифабандӣ)."""
     items, total = svc.user_history(db, user.id, limit=limit, offset=offset)
     return {"items": items, "total": total, "limit": limit, "offset": offset}
+
+
+@router.get("/summary")
+def summary(
+    days: int | None = Query(
+        None, ge=1, le=90, description="Танҳо рӯзи ҳамоёби tracker"
+    ),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """📊 Ҷамъбад: 3-рӯзи пур кардан (Имрӯз / Дирӯз / 2 рӯз пеш).
+
+    ТОЛУ approved top-upҳо ба рӯзи Душанбе агрегат мекунанд.
+    Агар `days` дода нашавад → аз танзими админ (`summary_days`, default=3).
+    """
+    try:
+        data = svc.summary(db, user.id, days=days)
+    except TopupBonusError as exc:
+        raise _err(exc) from exc
+    return data
 
 
 # =====================================================================

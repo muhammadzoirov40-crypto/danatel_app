@@ -1,8 +1,13 @@
 import { StrictMode } from "react";
+import { clearChunkReloadFlag, registerChunkErrorHandler } from "./utils/retryImport";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import "./ios.css";
+
+registerChunkErrorHandler();
+/* vite:preloadError handled once by registerChunkErrorHandler(); no raw reload loop */
+window.addEventListener("load", clearChunkReloadFlag);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

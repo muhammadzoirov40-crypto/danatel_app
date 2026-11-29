@@ -32,7 +32,8 @@ interface Props {
   initialAmount?: number | null;
 }
 
-const PRESETS = [20, 50, 100, 200, 500, 1000];
+/** 💰 Маблағҳои зуд (chips) — ТАНҲО аз танзими админ (fallback: ин ҷо) */
+const DEFAULT_QUICK_AMOUNTS = [10, 20, 50, 100, 300, 500];
 
 /** 💳 Маҳдудияти пардохти DC City: 10 … 1000 сомонӣ (бо backend якхела —
  *  server-side дар `parse_amount` ҳамон маҳдудият аст). */
@@ -275,8 +276,8 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
   const rangeErr =
     amount > 0 && !inRange
       ? lang === "ru"
-        ? `Сумма должна быть от ${MIN_TJS} до ${MAX_TJS} сомони`
-        : `Маблағ бояд аз ${MIN_TJS} то ${MAX_TJS} сомонӣ бошад`
+        ? `Сумма должна быть от ${MIN_TJS} до ${MAX_TJS} sm`
+        : `Маблағ бояд аз ${MIN_TJS} то ${MAX_TJS} sm бошад`
       : "";
 
   /** 🎁 Сатҳҳои бонус фаъоланд? — танҳо аз сервер (на аз фронт) */
@@ -289,6 +290,20 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
   );
   const bestTier: TopupBonusTier | null =
     tierList.find((x) => Number(x.bonus_amount) === maxBonus) ?? null;
+
+  /** 💰 Маблағҳои зуд (chips) — аз танзими админ (`quick_amounts`),
+   *  агар холӣ/нодуруст бошад → пешфарзи [10, 20, 50, 100, 300, 500]. */
+  const quickAmounts: number[] = (() => {
+    const raw = bonusTiers?.quick_amounts;
+    const parsed = Array.isArray(raw)
+      ? raw
+          .map((x) => Number(x))
+          .filter((x) => Number.isFinite(x) && x > 0)
+      : [];
+    return parsed.length
+      ? Array.from(new Set(parsed)).sort((a, b) => a - b)
+      : DEFAULT_QUICK_AMOUNTS;
+  })();
 
   // 1️⃣ Омодасозии пардохт → кушодани саҳифаи pay.dc.tj
   const handlePrepare = async () => {
@@ -527,100 +542,63 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
               </div>
             )}
 
-            {/* 🎁 Сатҳҳои бонус (аз сервер) — агар бонус хомӯш бошад →
-                оддии presets нишон дода мешавад */}
-            {bonusActive ? (
-              <div className="mb-5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500 mb-2.5">
-                  {t("topupBonusTitle")}
-                </label>
-                <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-1.5">
-                  {tierList.map((tier) => {
-                    const val = Number(tier.min_amount);
-                    const active = amount === val;
-                    const isBest = !!bestTier && bestTier.id === tier.id;
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        onClick={() => handleSelect(val)}
-                        aria-pressed={active}
-                        className={`relative rounded-2xl py-3.5 px-2 text-[13px] font-extrabold
-                                    tabular-nums tracking-[0.01em] transition-all duration-150
-                                    ring-1 active:scale-[0.97]
-                                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-1
-                                    ${
-                                      active
-                                        ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white ring-emerald-400/60 shadow-[0_10px_20px_-12px_rgba(16,185,129,0.8),inset_0_1px_0_rgba(255,255,255,0.35)]"
-                                        : "bg-white text-slate-700 ring-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_6px_14px_-10px_rgba(15,23,42,0.25)] hover:ring-emerald-300 hover:text-emerald-700"
-                                    }`}
-                      >
-                        {isBest && (
-                          <span
-                            className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap
-                                        rounded-full px-2 py-0.5 text-[8px] font-black uppercase
-                                        tracking-[0.08em] shadow-sm ${
-                                          active
-                                            ? "bg-white text-emerald-700"
-                                            : "bg-amber-400 text-amber-950"
-                                        }`}
-                          >
-                            {t("topupBonusBest")}
-                          </span>
-                        )}
-                        <span className="block leading-none">{val}</span>
-                        <span
-                          className={`block mt-1 text-[9px] font-bold tabular-nums ${
-                            active ? "text-emerald-100/90" : "text-slate-400"
-                          }`}
-                        >
-                          +{Number(tier.bonus_amount)} sm
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
+            {/* 💰 Маблағҳои зуд (chips) — ТАНҲО аз танзими админ
+                (пешфарз: 10 · 20 · 50 · 100 · 300 · 500).
+                Лейбели бонус → аз сатҳҳои сервер (100→+10 … 500→+50),
+                бе бонус → танҳо рақам. Интихоб → сабз + ҳисоби фаврӣ. */}
             <div className="mb-5">
               <label className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500 mb-2.5">
-                {lang === "ru"
-                  ? "Выберите сумму (сомони):"
-                  : "Маблағро интихоб кунед (сомонӣ):"}
+                {t("topupQuickAmounts")}
               </label>
-              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-                {PRESETS.map((p) => {
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-1.5">
+                {quickAmounts.map((p) => {
                   const active = amount === p;
+                  const tier =
+                    tierList.find((x) => Number(x.min_amount) === p) ?? null;
+                  const bonus = tier ? Number(tier.bonus_amount) : 0;
+                  const isBest = bonus > 0 && maxBonus > 0 && bonus === maxBonus;
                   return (
                     <button
                       key={p}
                       type="button"
                       onClick={() => handleSelect(p)}
                       aria-pressed={active}
-                      className={`relative rounded-2xl py-3 px-2 text-[13px] font-extrabold
-                                  tabular-nums tracking-[0.01em] transition-all duration-150
+                      className={`relative rounded-2xl py-3.5 px-2 text-[13px] font-extrabold
+                                  min-h-[44px] tabular-nums tracking-[0.01em] transition-all duration-150
                                   ring-1 active:scale-[0.97]
                                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-1
                                   ${
                                     active
-                                      ? "bg-gradient-to-b from-blue-500 to-blue-600 text-white ring-blue-400/60 shadow-[0_10px_20px_-8px_rgba(37,99,235,0.7),inset_0_1px_0_rgba(255,255,255,0.35)]"
-                                      : "bg-white text-slate-700 ring-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_6px_14px_-10px_rgba(15,23,42,0.25)] hover:ring-blue-300 hover:text-blue-700 hover:shadow-[0_10px_20px_-10px_rgba(37,99,235,0.45)]"
+                                      ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white ring-emerald-400/60 shadow-[0_10px_20px_-12px_rgba(16,185,129,0.8),inset_0_1px_0_rgba(255,255,255,0.35)]"
+                                      : "bg-white text-slate-700 ring-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_6px_14px_-10px_rgba(15,23,42,0.25)] hover:ring-emerald-300 hover:text-emerald-700"
                                   }`}
                     >
+                      {isBest && (
+                        <span
+                          className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap
+                                      rounded-full px-2 py-0.5 text-[8px] font-black uppercase
+                                      tracking-[0.08em] shadow-sm ${
+                                        active
+                                          ? "bg-white text-emerald-700"
+                                          : "bg-amber-400 text-amber-950"
+                                      }`}
+                        >
+                          {t("topupBonusBest")}
+                        </span>
+                      )}
                       <span className="block leading-none">{p}</span>
                       <span
-                        className={`block mt-1 text-[9px] font-bold uppercase tracking-[0.14em] ${
-                          active ? "text-blue-100/90" : "text-slate-400"
+                        className={`block mt-1 text-[9px] font-bold tabular-nums ${
+                          active ? "text-emerald-100/90" : "text-slate-400"
                         }`}
                       >
-                        TJS
+                        {bonus > 0 ? `+${bonus} sm` : "\u00A0"}
                       </span>
                     </button>
                   );
                 })}
               </div>
             </div>
-            )}
 
             {/* Ворид кардани маблағи дилхоҳ */}
             <div className="mb-5">
@@ -666,8 +644,8 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
                 aria-live="polite"
               >
                 {lang === "ru"
-                  ? `От ${MIN_TJS} до ${MAX_TJS} сомони`
-                  : `Аз ${MIN_TJS} то ${MAX_TJS} сомонӣ`}
+                  ? `От ${MIN_TJS} до ${MAX_TJS} sm`
+                  : `Аз ${MIN_TJS} то ${MAX_TJS} sm`}
               </p>
             </div>
 
@@ -695,9 +673,14 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
                     </span>
                   </>
                 ) : (
-                  <span className="block text-[12px] font-bold text-slate-500">
-                    {t("topupBonusNoBonus")}
-                  </span>
+                  <>
+                    <span className="block text-[10px] font-black uppercase tracking-[0.1em] text-slate-400 mb-1">
+                      {t("topupBonusYouGet")}
+                    </span>
+                    <span className="block text-[12px] font-bold tabular-nums text-slate-500">
+                      {fmt(bonusPreview.amount)} sm
+                    </span>
+                  </>
                 )}
               </div>
             )}
@@ -736,7 +719,7 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
                   ? lang === "ru"
                     ? "Отправка..."
                     : "Мефиристад..."
-                  : `${t("topupPay")} — ${amount} TJS`}
+                  : `${t("topupPay")} — ${amount} sm`}
               </span>
             </button>
           </>

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import io
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -596,3 +596,234 @@ def test_rejected_topup_no_bonus(client: TestClient):
         for item in with_client["items"]
     )
     assert balance_of(client, token) == 0.0
+
+
+# =====================================================================
+# 📊 3-РӮЗИ ПУР КАРДАН (GET /api/topup-bonus/summary)
+# =====================================================================
+def _me_id(client: TestClient, token: str) -> int:
+    return int(client.get("/api/auth/me", headers=auth(token)).json()["id"])
+
+
+def _drop_summary_cache(user_id: int, *days: int) -> None:
+    """Кэши Redis/маҳаллиро барои summary пок мекунад (TTL=60s)."""
+    from app.services import topup_bonus as svc
+
+    for n in days:
+        svc._cache_drop(f"topupbonus:summary:{user_id}:{n}")
+
+
+def _set_request_time(request_id: int, when: datetime) -> None:
+    """created_at-и дархостро (naive UTC) иваз мекунад — санҷиши рӯз."""
+    from app.database import SessionLocal
+    from app.models import BalanceRequest
+
+    with SessionLocal() as db:
+        row = db.get(BalanceRequest, request_id)
+        assert row is not None, f"balance_request #{request_id} ёфт нашуд"
+        row.created_at = when
+        db.commit()
+
+
+def test_summary_requires_auth(client: TestClient):
+    assert client.get("/api/topup-bonus/summary").status_code == 401
+    assert (
+        client.get("/api/topup-bonus/summary?days=3").status_code == 401
+    )
+
+
+def test_summary_empty_three_days(client: TestClient):
+    token = register(client)
+    r = client.get("/api/topup-bonus/summary?days=3", headers=auth(token))
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["days"] == 3
+    assert data["total_amount"] == 0
+    assert data["total_bonus"] == 0
+    assert len(data["series"]) == 3
+    # Тартиб: кӯҳна → нав (2 рӯз пеш · Дирӯз · Имрӯз)
+    assert [d["label"] for d in data["series"]] == [
+        "2 рӯз пеш",
+        "Дирӯз",
+        "Имрӯз",
+    ]
+    assert all(not d["topped_up"] for d in data["series"])
+    assert all(d["amount"] == 0 for d in data["series"])
+
+
+def test_summary_days_param(client: TestClient):
+    token = register(client)
+    r1 = client.get("/api/topup-bonus/summary?days=1", headers=auth(token))
+    assert r1.status_code == 200
+    assert r1.json()["days"] == 1
+    assert len(r1.json()["series"]) == 1
+    assert r1.json()["series"][0]["label"] == "Имрӯз"
+
+    # Пешфарз = 3 (бе параметр)
+    rd = client.get("/api/topup-bonus/summary", headers=auth(token))
+    assert rd.json()["days"] == 3
+
+    # Ҳудуд: 0 ва 91 → 422 (ge=1, le=90)
+    assert (
+        client.get("/api/topup-bonus/summary?days=0", headers=auth(token)).status_code
+        == 422
+    )
+    assert (
+        client.get("/api/topup-bonus/summary?days=91", headers=auth(token)).status_code
+        == 422
+    )
+
+
+def test_summary_admin_days_setting(client: TestClient):
+    """Админ рӯзҳоро иваз мекунад → DEFAULT-и summary ҳамон мешавад."""
+    adm = admin_token(client)
+    token = register(client)
+    upd = client.patch(
+        "/api/admin/topup-bonus/settings",
+        headers=auth(adm),
+        json={"summary_days": 5},
+    )
+    assert upd.status_code == 200, upd.text
+    assert upd.json()["summary_days"] == 5
+
+    r = client.get("/api/topup-bonus/summary", headers=auth(token))
+    assert r.json()["days"] == 5
+    assert len(r.json()["series"]) == 5
+    assert r.json()["series"][-1]["label"] == "Имрӯз"
+
+    # барқарорсозӣ
+    client.patch(
+        "/api/admin/topup-bonus/settings",
+        headers=auth(adm),
+        json={"summary_days": 3},
+    )
+
+
+def test_summary_counts_only_approved(client: TestClient):
+    """Танҳо тасдиқшуда (approved): pending/rejected → 0."""
+    adm = admin_token(client)
+    token = register(client)
+
+    # 1) танҳо омодасозӣ + чек (без approve) → 0
+    prep = prepare(client, token, amount="300")
+    assert prep.status_code == 200, prep.text
+    req_pending = prep.json()["id"]
+    send_receipt(client, token, req_pending)
+
+    # 2) радшуда → 0
+    prep2 = prepare(client, token, amount="500")
+    req_rejected = prep2.json()["id"]
+    send_receipt(client, token, req_rejected)
+    client.post(
+        f"/api/admin/balance-requests/{req_rejected}/reject",
+        headers=auth(adm),
+    )
+
+    uid = _me_id(client, token)
+    _drop_summary_cache(uid, 3)
+    data = client.get(
+        "/api/topup-bonus/summary?days=3", headers=auth(token)
+    ).json()
+    assert data["total_amount"] == 0
+    assert data["total_bonus"] == 0
+    assert not any(d["topped_up"] for d in data["series"])
+
+    # 3) тасдиқшуда → ҳисоб мешавад
+    _make_paid_topup(client, token, "100")
+    _drop_summary_cache(uid, 3)
+    data = client.get(
+        "/api/topup-bonus/summary?days=3", headers=auth(token)
+    ).json()
+    assert data["total_amount"] == pytest.approx(100.0)
+    assert data["total_bonus"] == pytest.approx(10.0)
+    assert data["series"][-1]["topped_up"] is True
+
+
+def test_summary_day_boundary_dushanbe(client: TestClient):
+    """Ҳудуди рӯзи Душанбе (UTC+5): рӯз = аз 00:00 Душанбе → 23:59."""
+    from app.services.daily_bonus import get_dushanbe_day_range
+
+    token = register(client)
+    now = datetime.utcnow()
+    today_start, _today_end = get_dushanbe_day_range(now)
+
+    # A = сарвари имрӯз (Душанбе) → Имрӯз
+    id_a = _make_paid_topup(client, token, "100")
+    _set_request_time(id_a, today_start)
+
+    # B = 1 дақиқа ПЕШ аз сарвари имрӯз → Дирӯз (дохили 3 рӯз)
+    id_b = _make_paid_topup(client, token, "300")
+    _set_request_time(id_b, today_start.replace(microsecond=0) - timedelta(minutes=1))
+
+    # C = 2 рӯз + 1 дақиқа ПЕШ → аз 3 рӯз калонтар (нодида гирифта мешавад)
+    id_c = _make_paid_topup(client, token, "500")
+    _set_request_time(
+        id_c,
+        today_start.replace(microsecond=0) - timedelta(days=2, minutes=1),
+    )
+
+    uid = _me_id(client, token)
+    _drop_summary_cache(uid, 1, 3)
+
+    d3 = client.get(
+        "/api/topup-bonus/summary?days=3", headers=auth(token)
+    ).json()
+    assert d3["total_amount"] == pytest.approx(400.0)  # A+B, БЕ C
+    assert d3["series"][1]["amount"] == pytest.approx(300.0)  # Дирӯз
+    assert d3["series"][1]["topped_up"] is True
+    assert d3["series"][2]["amount"] == pytest.approx(100.0)  # Имрӯз
+    assert d3["series"][0]["amount"] == 0  # 2 рӯз пеш (C берун)
+
+    d1 = client.get(
+        "/api/topup-bonus/summary?days=1", headers=auth(token)
+    ).json()
+    assert d1["total_amount"] == pytest.approx(100.0)  # танҳо имрӯз
+
+
+# =====================================================================
+# 💰 МАБЛАҒҲОИ ЗУД (chips) + лейбели бонус
+# =====================================================================
+def test_quick_amounts_default(client: TestClient):
+    r = client.get("/api/topup-bonus/tiers")
+    assert r.status_code == 200
+    assert r.json()["quick_amounts"] == [10, 20, 50, 100, 300, 500]
+
+
+def test_quick_amounts_admin_update(client: TestClient):
+    adm = admin_token(client)
+    upd = client.patch(
+        "/api/admin/topup-bonus/settings",
+        headers=auth(adm),
+        json={"quick_amounts": [50, 100, 50, 20]},
+    )
+    assert upd.status_code == 200, upd.text
+    assert upd.json()["quick_amounts"] == [20, 50, 100]
+
+    got = client.get("/api/topup-bonus/tiers").json()["quick_amounts"]
+    assert got == [20, 50, 100]
+
+    # холӣ → пешфарз
+    client.patch(
+        "/api/admin/topup-bonus/settings",
+        headers=auth(adm),
+        json={"quick_amounts": []},
+    )
+    assert (
+        client.get("/api/topup-bonus/tiers").json()["quick_amounts"]
+        == [10, 20, 50, 100, 300, 500]
+    )
+
+
+@pytest.mark.parametrize(
+    "amount,expected_bonus",
+    [("10", 0.0), ("20", 0.0), ("50", 0.0), ("100", 10.0), ("300", 30.0), ("500", 50.0)],
+)
+def test_quick_amount_bonus_labels(client: TestClient, amount, expected_bonus):
+    """Лейбели чипҳо: 10/20/50 → БЕ бонус · 100/300/500 → +10/+30/+50."""
+    r = client.get(f"/api/topup-bonus/preview?amount={amount}")
+    assert r.status_code == 200, r.text
+    assert float(r.json()["bonus"]) == pytest.approx(expected_bonus)
+    if expected_bonus > 0:
+        assert float(r.json()["total"]) == pytest.approx(
+            float(amount) + expected_bonus
+        )

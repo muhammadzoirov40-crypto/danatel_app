@@ -207,6 +207,9 @@ export interface BonusTierInfo {
 }
 
 /** 🎁 Бонуси имрӯза: ҷамъи харид + сатҳҳо + вақти барқарорсозӣ */
+export interface BonusProgressTier { min: number; bonus: number }
+export interface BonusProgress { dayTotal?: number; day_total?: number; dayTotalDiram?: number; bonus?: number; bonusDiram?: number; threshold?: number; threshold_diram?: number; bonus_threshold_diram?: number; percent?: number; bonus_percent?: number; toppedUp: number; topped_up?: number; totalBonus?: number; total_bonus?: number; days?: number; currency?: string; tiers: BonusProgressTier[] }
+
 export interface BonusToday {
   spent_today: number;
   resets_at: string;
@@ -234,6 +237,8 @@ export interface TopupBonusTiers {
   enabled: boolean;
   calc_mode: "highest" | "exact";
   tiers: TopupBonusTier[];
+  /** 💰 Маблағҳои зуд (chips) аз танзими админ — default [10,20,50,100,300,500] */
+  quick_amounts: number[];
 }
 
 /** 🎁 Пешниҳоди бонус барои як маблағ — сервер ҳисоб мекунад */
@@ -267,7 +272,7 @@ export interface TopupBonusHistory {
   offset: number;
 }
 
-/** ⚙️ Танзимоти бонуси пур кардан (админ) */
+/** 🎁 Танзимоти бонуси пур кардан (админ) */
 export interface TopupBonusSettings {
   enabled: boolean;
   calc_mode: "highest" | "exact";
@@ -372,6 +377,11 @@ export interface PenaltyPlayResult {
   coefficient: string;
   payout: string;
   balance: number;
+  outcome?: "goal" | "saved" | "miss" | null;
+  miss_reason?: "wide" | "over" | "post" | "bar" | null;
+  ball?: { x: number; y: number } | null;
+  keeper?: { x: number; y: number } | null;
+  speed_level?: "green" | "yellow" | "red" | number | null;
 }
 
 /** ⚽ Даври таърих */

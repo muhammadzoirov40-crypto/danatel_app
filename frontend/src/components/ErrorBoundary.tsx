@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { House, RefreshCw, TriangleAlert } from "lucide-react";
 import { Ic } from "./Icons";
+import { CHUNK_RELOAD_KEY } from "../utils/retryImport";
 
 interface Props {
   children: ReactNode;
@@ -38,11 +39,11 @@ export default class ErrorBoundary extends Component<Props, State> {
               Хатогӣ рух дод
             </h2>
             <p className="text-sm text-slate-600 mb-6">
-              {this.state.error?.message || "Намуши номаълум"}
+              Боркунии саҳифа имконнапазир аст. Аз нав кушоед.
             </p>
             <div className="flex gap-3 justify-center">
               <button
-                onClick={() => window.location.reload()}
+                onClick={() => { void (async () => { try { window.sessionStorage.removeItem(CHUNK_RELOAD_KEY); window.sessionStorage.removeItem(CHUNK_RELOAD_KEY + ":ts"); if ("serviceWorker" in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); } if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } } finally { window.location.reload(); } })(); }}
                 className="btn-primary"
               >
                 <Ic icon={RefreshCw} />

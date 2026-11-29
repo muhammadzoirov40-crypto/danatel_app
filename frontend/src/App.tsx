@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { retryImport } from "./utils/retryImport";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { AppProvider } from "./context/AppContext";
@@ -18,18 +19,18 @@ import { getRouteLayout } from "./routeConfig";
 import { ToastProvider } from "./components/ui/micro";
 import LoadingScreen from "./components/LoadingScreen";
 
-const GameDetail = lazy(() => import("./pages/GameDetail"));
+const GameDetail = lazy(() => retryImport(() => import("./pages/GameDetail")));
 
-const OrderPage = lazy(() => import("./pages/OrderPage"));
+const OrderPage = lazy(() => retryImport(() => import("./pages/OrderPage")));
 
-const Admin = lazy(() => import("./pages/admin/Admin"));
+const Admin = lazy(() => retryImport(() => import("./pages/admin/Admin")));
 
-const Login = lazy(() => import("./pages/Login"));
-const MyOrders = lazy(() => import("./pages/MyOrders"));
-const Profile = lazy(() => import("./pages/Profile"));
-const Penalty = lazy(() => import("./pages/Penalty"));
-const ReviewsPage = lazy(() => import("./pages/ReviewsPage"));
-const About = lazy(() => import("./pages/About"));
+const Login = lazy(() => retryImport(() => import("./pages/Login")));
+const MyOrders = lazy(() => retryImport(() => import("./pages/MyOrders")));
+const Profile = lazy(() => retryImport(() => import("./pages/Profile")));
+const Penalty = lazy(() => retryImport(() => import("./pages/Penalty")));
+const ReviewsPage = lazy(() => retryImport(() => import("./pages/ReviewsPage")));
+const About = lazy(() => retryImport(() => import("./pages/About")));
 
 
 /**

@@ -132,7 +132,7 @@ export default function PenaltyPromo() {
   return (
     <Link
       to={to}
-      className="pen-promo group"
+      className="pen-promo group w-full h-[178px] rounded-3xl"
       aria-label={`${t("penaltyPromoTitle")} — ${t("penaltyPromoCta")}`}
     >
       <div className="pen-promo-head">

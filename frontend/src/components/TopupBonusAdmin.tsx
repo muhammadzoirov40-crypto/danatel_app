@@ -13,6 +13,7 @@ import { api } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { formatSm } from "../utils/money";
 import { useToast } from "./ui/micro";
+import BonusSettingsAdmin from "./BonusSettingsAdmin";
 import type {
   TopupBonusGrant,
   TopupBonusSettings,
@@ -35,6 +36,8 @@ const EMPTY_SETTINGS: TopupBonusSettings = {
   promo_start: null,
   promo_end: null,
   reverse_on_refund: true,
+  summary_days: 3,
+  quick_amounts: [10, 20, 50, 100, 300, 500],
 };
 
 const numOr = (v: string): number | null => {
@@ -42,6 +45,15 @@ const numOr = (v: string): number | null => {
   if (!trimmed) return null;
   const n = Number(trimmed);
   return Number.isFinite(n) ? n : null;
+};
+
+/** 💰 "10, 20, 50" → [10, 20, 50] (барои маблағҳои зуд / chips) */
+const listOr = (v: string): number[] => {
+  const parts = v
+    .split(/[\s,;]+/)
+    .map((x) => Number(x))
+    .filter((x) => Number.isFinite(x) && x > 0);
+  return Array.from(new Set(parts)).sort((a, b) => a - b);
 };
 
 const dtOr = (v: string): string | null => (v ? v : null);
@@ -61,6 +73,10 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
   const toast = useToast();
 
   const [settings, setSettings] = useState<TopupBonusSettings>(EMPTY_SETTINGS);
+  /** 💰 Матни маблағҳои зуд (chips) — "10, 20, 50, 100, 300, 500" */
+  const [quickInput, setQuickInput] = useState(
+    EMPTY_SETTINGS.quick_amounts.join(", "),
+  );
   const [tiers, setTiers] = useState<TopupBonusTier[]>([]);
   const [stats, setStats] = useState<TopupBonusStats | null>(null);
   const [grants, setGrants] = useState<TopupBonusGrant[]>([]);
@@ -85,6 +101,11 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
         api.adminTopupBonusGrants(30, 0),
       ]);
       setSettings(s);
+      setQuickInput(
+        Array.isArray(s.quick_amounts) && s.quick_amounts.length
+          ? s.quick_amounts.join(", ")
+          : [10, 20, 50, 100, 300, 500].join(", "),
+      );
       setTiers(ti);
       setStats(st);
       setGrants(gr.items);
@@ -119,8 +140,15 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
         promo_start: settings.promo_start,
         promo_end: settings.promo_end,
         reverse_on_refund: settings.reverse_on_refund,
+        summary_days: settings.summary_days,
+        quick_amounts: listOr(quickInput),
       });
       setSettings(updated);
+      setQuickInput(
+        Array.isArray(updated.quick_amounts) && updated.quick_amounts.length
+          ? updated.quick_amounts.join(", ")
+          : [10, 20, 50, 100, 300, 500].join(", "),
+      );
       toast(t("tbSaved"), "success");
     } catch (e) {
       toast(e instanceof Error ? e.message : t("error"), "error");
@@ -335,6 +363,41 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
               onChange={(e) =>
                 setSettings({ ...settings, min_wager: numOr(e.target.value) })
               }
+            />
+          </div>
+
+          <div>
+            <label className={label} htmlFor="tb-summary-days">
+              {t("tbSummaryDays")}
+            </label>
+            <input
+              id="tb-summary-days"
+              type="number"
+              min={1}
+              max={90}
+              className={field}
+              value={settings.summary_days ?? 3}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  summary_days: numOr(e.target.value) ?? 3,
+                })
+              }
+            />
+          </div>
+
+          <div>
+            <label className={label} htmlFor="tb-quick-amounts">
+              {t("tbQuickAmounts")}
+            </label>
+            <input
+              id="tb-quick-amounts"
+              type="text"
+              inputMode="text"
+              className={field}
+              value={quickInput}
+              placeholder="10, 20, 50, 100, 300, 500"
+              onChange={(e) => setQuickInput(e.target.value)}
             />
           </div>
 
@@ -627,6 +690,9 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
           </ul>
         )}
       </section>
+
+      {/* 🎁 Танзимоти бонус — app_settings bonus_threshold_diram / bonus_percent */}
+      <BonusSettingsAdmin />
     </div>
   );
 }

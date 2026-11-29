@@ -97,16 +97,16 @@ def _cache_get(key: str) -> str | None:
     return None
 
 
-def _cache_set(key: str, value: str) -> None:
+def _cache_set(key: str, value: str, ttl: int = _CACHE_TTL) -> None:
     client = _redis()
     if client is not None:
         try:
-            client.set(key, value, ex=_CACHE_TTL)  # type: ignore[attr-defined]
+            client.set(key, value, ex=ttl)  # type: ignore[attr-defined]
             return
         except Exception:  # noqa: BLE001
             logger.debug("Redis SET ноком", exc_info=True)
     with _local_lock:
-        _local_cache[key] = (time.monotonic() + _CACHE_TTL, value)
+        _local_cache[key] = (time.monotonic() + ttl, value)
 
 
 def _cache_drop(*keys: str) -> None:
@@ -181,6 +181,42 @@ def _ensure_settings_row() -> None:
         logger.warning("Сохтани сатри танзимоти бонус ноком шуд", exc_info=True)
 
 
+def _parse_quick_amounts(raw: str | None) -> list[int]:
+    """JSON-и маблағҳои зуд → рӯйхати ададҳо (бо пешфарз)."""
+    default = [10, 20, 50, 100, 300, 500]
+    if not raw:
+        return default
+    try:
+        parsed = json.loads(raw)
+        values = [
+            int(x)
+            for x in (parsed if isinstance(parsed, list) else [])
+            if isinstance(x, (int, float)) and int(x) > 0
+        ]
+        return sorted(set(values))[:12] or default
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def _dump_quick_amounts(value) -> str:
+    """Аз рӯйхат / JSON-string → JSON-string барои DB."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except Exception:  # noqa: BLE001
+            value = []
+    if not isinstance(value, list):
+        value = []
+    values = sorted(
+        {
+            int(x)
+            for x in value
+            if isinstance(x, (int, float)) and int(x) > 0
+        }
+    )[:12]
+    return json.dumps(values or [10, 20, 50, 100, 300, 500])
+
+
 def _settings_to_dict(row: TopupBonusSettings) -> dict:
     def _num(value) -> float | None:
         return float(value) if value is not None else None
@@ -195,6 +231,8 @@ def _settings_to_dict(row: TopupBonusSettings) -> dict:
         "promo_start": row.promo_start.isoformat() if row.promo_start else None,
         "promo_end": row.promo_end.isoformat() if row.promo_end else None,
         "reverse_on_refund": bool(row.reverse_on_refund),
+        "summary_days": int(getattr(row, "summary_days", None) or 3),
+        "quick_amounts": _parse_quick_amounts(getattr(row, "quick_amounts", None)),
     }
 
 
@@ -211,6 +249,8 @@ def _settings_from_dict(data: dict) -> TopupBonusSettings:
         promo_start=_opt_dt(data.get("promo_start")),
         promo_end=_opt_dt(data.get("promo_end")),
         reverse_on_refund=bool(data.get("reverse_on_refund", True)),
+        summary_days=int(data.get("summary_days") or 3),
+        quick_amounts=_dump_quick_amounts(data.get("quick_amounts")),
     )
     return row
 
@@ -269,6 +309,14 @@ def update_settings(db: Session, data: dict) -> TopupBonusSettings:
         row.promo_end = _opt_dt(data["promo_end"])
     if "reverse_on_refund" in data:
         row.reverse_on_refund = bool(data["reverse_on_refund"])
+    if "summary_days" in data:
+        try:
+            days_val = int(data["summary_days"])
+        except (TypeError, ValueError):  # noqa: BLE001
+            days_val = 3
+        row.summary_days = max(1, min(90, days_val))
+    if "quick_amounts" in data:
+        row.quick_amounts = _dump_quick_amounts(data["quick_amounts"])
     db.commit()
     db.refresh(row)
     _cache_drop(_CACHE_SETTINGS)
@@ -621,6 +669,9 @@ def credit_topup(
     db.commit()
     db.refresh(user)
 
+    # 📊 Кэши summary-и ин корбар → трекер дар саҳифа ФАВРӢ нав мешавад
+    _drop_user_summary_cache(req.user_id)
+
     if grant is not None:
         logger.info(
             "🎁 Пуркунии #%s: +%s + бонус %s → %s (user=%s)",
@@ -811,6 +862,105 @@ def admin_grants(
     return items, total
 
 
+# =====================================================================
+# 📊 3-РӮЗИ ПУР КАРДАН (UI tracker: Home BonusCard + Profile)
+# =====================================================================
+def _drop_user_summary_cache(user_id: int | None) -> None:
+    """Кэши summary-и корбарро пок мекунад → трекер ФАВРӢ нав мешавад."""
+    if user_id is None:
+        return
+    keys = [f"topupbonus:summary:{user_id}:{n}" for n in range(1, 91)]
+    client = _redis()
+    if client is not None:
+        try:
+            client.delete(*keys)  # type: ignore[attr-defined]
+            return
+        except Exception:  # noqa: BLE001
+            logger.debug("Redis DEL (summary) ноком", exc_info=True)
+    with _local_lock:
+        for key in keys:
+            _local_cache.pop(key, None)
+
+
+_SUMMARY_TTL = 10  # «чанд сония» — трекер бояд зуд нав шавад
+
+def summary(db: Session, user_id: int, *, days: int | None = None) -> dict:
+    """📊 Ҳамоёби 3-рӯзи пур кардан (Имрӯз / Дирӯз / 2 рӯз пеш).
+
+    ТАНҲО approved top-upҳо (user + status=approved) ба рӯзи Душанбе
+    (Asia/Dushanbe, UTC+5:30) агрегат мекунанд. Фронт ДАР ҶОДДА МЕҲНА
+    БА SERVER-И ХИСОБ МЕКУНАД.
+    """
+    settings = get_settings(db)
+    n = int(days if days is not None else (getattr(settings, "summary_days", None) or 3))
+    n = max(1, min(90, n))
+
+    cache_key = f"topupbonus:summary:{user_id}:{n}"
+    cached = _cache_get(cache_key)
+    if cached:
+        try:
+            return json.loads(cached)
+        except Exception:  # noqa: BLE001
+            _cache_drop(cache_key)
+
+    now = datetime.utcnow()
+    day_start = _dushanbe_day_start(now)
+    start = day_start - timedelta(days=(n - 1))
+    rows = db.scalars(
+        select(BalanceRequest)
+        .where(
+            BalanceRequest.user_id == user_id,
+            BalanceRequest.status == BalanceRequestStatus.APPROVED,
+            BalanceRequest.created_at >= start,
+        )
+        .order_by(BalanceRequest.created_at.asc())
+    ).all()
+
+    tiers = list_tiers(db, active_only=True)
+    series: list[dict] = []
+    total_amount = Decimal("0.00")
+    total_bonus = Decimal("0.00")
+    for i in range(n):
+        day_begin = start + timedelta(days=i)
+        day_end = day_begin + timedelta(days=1)
+        day_reqs = [
+            r
+            for r in rows
+            if (r.created_at or day_end) >= day_begin and (r.created_at or day_end) < day_end
+        ]
+        day_amount = Decimal("0.00")
+        day_bonus = Decimal("0.00")
+        for r in day_reqs:
+            amt = _dec(r.amount_tjs)
+            tier, bonus = compute_bonus(amt, tiers, settings.calc_mode)
+            bonus_dec = _dec(bonus) if (tier is not None and _dec(bonus) > Decimal("0.00")) else Decimal("0.00")
+            if not settings.enabled:
+                bonus_dec = Decimal("0.00")
+            day_amount += amt
+            day_bonus += bonus_dec
+        total_amount += day_amount
+        total_bonus += day_bonus
+        series.append(
+            {
+                "index": i,
+                "label": ("Имрӯз" if i == n - 1 else "Дирӯз" if i == n - 2 else f"{n - 1 - i} рӯз пеш"),
+                "amount": float(day_amount),
+                "bonus": float(day_bonus),
+                "count": len(day_reqs),
+                "topped_up": len(day_reqs) > 0,
+            }
+        )
+
+    payload = {
+        "days": n,
+        "total_amount": float(total_amount),
+        "total_bonus": float(total_bonus),
+        "series": series,
+    }
+    _cache_set(cache_key, json.dumps(payload, default=str), ttl=_SUMMARY_TTL)
+    return payload
+
+
 def stats(db: Session) -> dict:
     """Омор: умумӣ + бонусҳои рӯзона (14 рӯзи охир)."""
     total_granted = db.scalar(
@@ -918,5 +1068,6 @@ def reverse_grant_manually(
     grant.reversed_by_id = admin_id
     db.commit()
     db.refresh(grant)
+    _drop_user_summary_cache(grant.user_id)
     logger.info("🗑️ Бонуси #%s дастӣ боз гирифта шуд (админ=%s)", grant.id, admin_id)
     return grant

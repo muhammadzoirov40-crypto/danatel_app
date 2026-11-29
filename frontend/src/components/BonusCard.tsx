@@ -1,190 +1,109 @@
 import { useCallback, useEffect, useState } from "react";
-import { Gift, RefreshCw, TriangleAlert } from "lucide-react";
-import { api } from "../api/client";
-import type { TopupBonusTiers } from "../types";
+import { ArrowRight, Gift, RefreshCw, TriangleAlert } from "lucide-react";
+import { api, getToken } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { Ic } from "./Icons";
 
 /**
- * 🎁 КАРТИ БОНУСИ ПУР КАРДАНИ БАЛАНС (дар саҳифаи асосӣ + профил).
- *
- * Қоидаҳо (талаби соҳиб 27.11.2026):
- *   ✅ Сатҳҳо ТАНҲО аз backend (`GET /api/topup-bonus/tiers`) — ҲЕҘ ГОҲ
- *      дар фронт сахт навишта намешавад
- *   ✅ Ҳолатҳои алоҳида: loading (скелетон) · empty (хомӯш → хомӯш мешавад)
- *      · error (паёми дӯстона + тугмаи «Аз нав кӯшиш кардан»)
- *   ✅ Агар маълумот нодуруст ё холӣ бошад → КАРТ ПУРРАН нопадид мешавад,
- *      ҲЕҘ ГОҲ хатогӣ / саҳифаи хатогӣ намедиҳад
- *   ✅ Тугмаи «Пур кардан» модали пуркуниро бо маблағи пешакӣ мекушояд
- *      (рӯйдоди `donatshop:open-topup` → BottomNav)
+ * 🎁 Пур кун ва бонус бигир — ONE row.
+ * bonus = topUp * percent / 100 (current server settings, NOT hardcoded).
+ * Exact integer diram; client only displays API `bonus`. Card size unchanged.
  */
-interface Props {
-  /** "full" — саҳифаи асосӣ · "compact" — версияи кӯтоҳ дар профил */
-  variant?: "full" | "compact";
+interface BonusProgress {
+  dayTotal?: number; day_total?: number; toppedUp?: number; topped_up?: number; dayTotalDiram?: number;
+  bonus?: number; bonusDiram?: number; totalBonus?: number; total_bonus?: number;
+  threshold?: number; threshold_diram?: number; bonus_threshold_diram?: number;
+  percent?: number; bonus_percent?: number; [k: string]: unknown;
+}
+interface Props { variant?: "full" | "compact" }
+
+const BLOCK = "w-full h-[178px] rounded-3xl";
+const SM_PER = 100; // 1 sm = 100 diram
+
+/** integer diram from sm (no raw float display math). */
+export function toDiram(value: number | string): number {
+  const n = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * SM_PER);
+}
+
+/** integer diram -> sm string, trimmed max 2 decimals, no trailing zeros. */
+export function formatSmFromDiram(diram: number): string {
+  const d = Math.trunc(Number(diram) || 0);
+  const neg = d < 0;
+  const abs = Math.abs(d);
+  const sm = Math.floor(abs / 100);
+  const frac = abs % 100;
+  const int = sm.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u202F");
+  const frac2 = frac === 0 ? "" : (frac < 10 ? `0${frac}` : `${frac}`).replace(/0+$/, "");
+  return `${neg ? "-" : ""}${int}${frac2 ? `.${frac2}` : ""}`;
+}
+
+/** format sm via integer diram; no raw float multiplication for shown amount. */
+export function formatSm(value: number | string): string { return formatSmFromDiram(toDiram(value)); }
+
+/** exact 10%-style helper: floor(toppedUpDiram/10)=bonus for 10%; general percent. server is source of truth. */
+export function bonusDiramFromToppedUp(toppedUp: number | string, percent = 10, thresholdSm = 100): number {
+  const total = Math.max(0, toDiram(toppedUp));
+  const thresholdDiram = toDiram(thresholdSm);
+  if (total < thresholdDiram) return 0;
+  return Math.floor((total * percent) / 100); // integer diram, floor
 }
 
 export default function BonusCard({ variant = "full" }: Props) {
-  const { t } = useApp();
-  const [data, setData] = useState<TopupBonusTiers | null>(null);
+  const { t, user } = useApp();
+  const authed = !!getToken();
+  const [dayTotal, setDayTotal] = useState(0);
+  const [bonus, setBonus] = useState(0);
+  const [threshold, setThreshold] = useState(100);
+  const [percent, setPercent] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(false);
+    if (!getToken()) { setLoading(false); setError(false); setDayTotal(0); setBonus(0); return; }
+    setLoading(true); setError(false);
+    const fetchOnce = async () => { const c = new AbortController(); const timer = window.setTimeout(() => c.abort(), 10000); try { return await api.bonusProgress(c.signal); } finally { window.clearTimeout(timer); } };
     try {
-      const res = await api.topupBonusTiers();
-      // Агар маълумот нодуруст ё холӣ бошад → null (кард пинҳон мешавад)
-      setData(res && Array.isArray(res.tiers) ? res : null);
-    } catch {
-      setError(true);
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
+      let d: BonusProgress;
+      try { d = (await fetchOnce()) as unknown as BonusProgress; } catch (e) { console.error("[BonusCard] retry", e); d = (await fetchOnce()) as unknown as BonusProgress; }
+      const total = Number(d.dayTotal ?? d.day_total ?? d.toppedUp ?? d.topped_up ?? (Number(d.dayTotalDiram ?? 0) / SM_PER));
+      setDayTotal(Number.isFinite(total) ? Math.max(0, total) : 0);
+      setBonus(Number.isFinite(Number(d.bonus ?? d.totalBonus ?? d.total_bonus ?? 0)) ? Math.max(0, Number(d.bonus ?? d.totalBonus ?? d.total_bonus ?? 0)) : 0);
+      setThreshold(Number.isFinite(Number(d.threshold ?? d.threshold_diram ?? d.bonus_threshold_diram ?? 100)) ? Number(d.threshold ?? (Number(d.threshold_diram ?? d.bonus_threshold_diram ?? 10000) / SM_PER)) : 100);
+      setPercent(Number.isFinite(Number(d.percent ?? d.bonus_percent ?? 10)) ? Number(d.percent ?? d.bonus_percent ?? 10) : 10);
+    } catch (err) { console.error("[BonusCard] GET /api/bonus/progress failed", err); setError(true); } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load, user]);
 
-  // ---------- 1️⃣ СКЕЛЕТОН ----------
-  if (loading) {
-    return (
-      <div
-        aria-busy="true"
-        aria-live="polite"
-        className="mt-3 sm:mt-4 rounded-3xl border border-slate-200/80 bg-white p-4
-                   shadow-[0_1px_2px_rgba(15,23,42,0.05)] animate-pulse"
-      >
-        <div className="h-3.5 w-40 rounded-full bg-slate-200" />
-        <div className="mt-3 h-8 w-full rounded-xl bg-slate-200" />
-        <div className="mt-3 h-11 w-36 rounded-2xl bg-slate-200" />
-      </div>
-    );
-  }
+  const openTopup = () => window.dispatchEvent(new CustomEvent("donatshop:open-topup", { detail: { amount: dayTotal } }));
 
-  // ---------- 2️⃣ ХАТОГӢ (бо детали техникӣ танҳо барои админ / ?debug=1) ----------
-  if (error) {
-    const debug =
-      new URLSearchParams(window.location.search).get("debug") === "1";
-    return (
-      <div
-        role="alert"
-        className="mt-3 sm:mt-4 rounded-3xl border border-rose-200 bg-rose-50 p-4"
-      >
-        <div className="flex items-start gap-2.5">
-          <Ic
-            icon={TriangleAlert}
-            size="sm"
-            className="mt-0.5 shrink-0 text-rose-500"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-bold leading-snug text-rose-800">
-              {t("bonusLoadError")}
-            </p>
-            {debug && (
-              <p className="mt-1 break-all font-mono text-[10px] text-rose-400">
-                GET /api/topup-bonus/tiers → network/5xx
-              </p>
-            )}
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center
-                     gap-2 rounded-2xl bg-rose-600 px-4 text-sm font-extrabold
-                     text-white transition hover:bg-rose-700 active:scale-[0.98]
-                     focus-visible:outline-none focus-visible:ring-2
-                     focus-visible:ring-rose-400 focus-visible:ring-offset-2"
-        >
-          <Ic icon={RefreshCw} size="sm" />
-          {t("retry")}
-        </button>
-      </div>
-    );
-  }
+  const shell = [BLOCK, "flex min-w-0 flex-col justify-between overflow-hidden", "rounded-3xl border border-[#f3d878] p-4 pb-[14px]", "bg-[linear-gradient(160deg,#fffbef,#fff1c7)] shadow-[0_10px_24px_-12px_rgba(180,120,10,0.28)]", "dark:border-amber-400/30 dark:bg-[linear-gradient(160deg,#2a2213,#1c1810)]", variant === "compact" ? "" : ""].join(" ");
+  const caption = `Дар як рӯз аз ${formatSm(threshold)} sm: бонус ${percent}%`;
 
-  // ---------- 3️⃣ ХОЛӢ — функсия хомӯш аст ё сатҳҳо нест → КАРТ НОПАИД ----------
-  if (!data || !data.enabled || data.tiers.length === 0) return null;
+  if (!authed) return <section aria-label={t("topupBonusOffer")} className={`${shell} items-center justify-center gap-2`}><Gift className="h-6 w-6 text-amber-600" /><p className="text-[13px] font-bold text-center text-slate-700 dark:text-amber-100">{t("login")}</p><a href="/login" className="inline-flex h-[38px] w-full items-center justify-center rounded-full bg-[linear-gradient(135deg,#f59e0b,#f97316)] px-4 text-[15px] font-extrabold text-white">{t("login")}</a></section>;
 
-  const tiers = [...data.tiers].sort(
-    (a, b) => Number(a.min_amount) - Number(b.min_amount),
-  );
-  const best = tiers.reduce((acc, x) =>
-    Number(x.bonus_amount) > Number(acc.bonus_amount) ? x : acc,
-  );
+  if (loading) return <div aria-busy="true" aria-live="polite" className={`${shell} animate-pulse`}><div className="h-7 w-40 max-w-full rounded-[10px] bg-slate-200 dark:bg-slate-800" /><div className="h-[70px] rounded-2xl border border-[#f3d878]/70 bg-white/70 dark:bg-white/[0.08]" /><div className="h-[38px] rounded-full bg-slate-200 dark:bg-slate-800" /></div>;
 
-  const line = tiers
-    .map(
-      (x) =>
-        `${Number(x.min_amount)} → +${Number(x.bonus_amount)} sm`,
-    )
-    .join(" · ");
+  if (error) return <div role="alert" className={`${shell} justify-center gap-1.5`}><Ic icon={TriangleAlert} size="sm" className="text-rose-500" /><p className="text-center text-[13px] font-bold leading-snug text-rose-800 dark:text-rose-200">{t("bonusLoadError")}</p><button type="button" onClick={() => void load()} className="inline-flex h-[38px] w-full items-center justify-center gap-2 rounded-full bg-rose-600 px-4 text-[13px] font-extrabold text-white transition active:scale-[.97]"><Ic icon={RefreshCw} size="sm" />{t("retry")}</button></div>;
 
-  const openTopup = () => {
-    window.dispatchEvent(
-      new CustomEvent("donatshop:open-topup", {
-        detail: { amount: Number(best.min_amount) },
-      }),
-    );
-  };
-
-  // ---------- 4️⃣ КАРТ ----------
-  const compact = variant === "compact";
-
+  const zero = dayTotal <= 0 && bonus <= 0;
   return (
-    <div
-      className={
-        compact
-          ? "rounded-3xl border border-amber-200/70 bg-gradient-to-br from-amber-50 to-orange-50 p-3.5 dark:border-amber-400/20 dark:from-amber-500/10 dark:to-orange-500/10"
-          : "mt-3 sm:mt-4 rounded-3xl border border-amber-200/70 bg-gradient-to-br from-amber-50 via-orange-50 to-amber-100 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:border-amber-400/20 dark:from-amber-500/10 dark:via-orange-500/10 dark:to-amber-500/5"
-      }
-    >
-      <div className="flex items-start gap-3">
-        <span
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl
-                     bg-gradient-to-br from-amber-400 to-orange-500 text-white
-                     shadow-[0_8px_18px_-8px_rgba(245,158,11,0.9)]"
-        >
-          <Ic icon={Gift} size="sm" strokeWidth={2.5} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3
-            className={`font-extrabold tracking-tight text-slate-900 dark:text-white ${
-              compact ? "text-[13px]" : "text-[15px]"
-            }`}
-          >
-            {t("topupBonusOffer")}
-          </h3>
-          <p
-            className={`mt-1 font-bold tabular-nums leading-snug text-amber-700 dark:text-amber-300 ${
-              compact ? "text-[11px]" : "text-[12px] sm:text-[13px]"
-            }`}
-          >
-            {line}
-          </p>
+    <section aria-label={t("topupBonusOffer")} className={shell}>
+      <div className="flex min-w-0 items-center gap-2 h-7"><span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-[10px] text-white bg-[linear-gradient(135deg,#fbbf24,#f97316)] shadow-[0_4px_10px_-4px_rgba(249,115,22,.6)]"><Gift className="h-4 w-4" strokeWidth={2.4} /></span><h3 className="min-w-0 flex-1 whitespace-nowrap text-[16px] font-extrabold leading-none tracking-tight text-[#3a2a06] dark:text-amber-100">{t("topupBonusOffer")}</h3></div>
+
+      <div className="rounded-2xl border border-[#f3d878]/70 bg-white/70 px-3 py-2 dark:border-amber-400/30 dark:bg-white/[0.08]">
+        <div className="grid w-full min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="min-w-0 text-left"><div className="text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">Пур кардед</div><div className={`mt-0.5 whitespace-nowrap tabular-nums font-extrabold text-[clamp(20px,6.4vw,24px)] ${zero ? "text-[#5d6a8a] dark:text-slate-400" : "text-[#12204a] dark:text-white"}`}>{formatSm(dayTotal)} sm</div></div>
+          <span className="grid h-7 w-7 place-items-center rounded-full text-white bg-[linear-gradient(135deg,#fbbf24,#f97316)] shadow-[0_4px_10px_-4px_rgba(249,115,22,.6)]"><ArrowRight className="h-4 w-4" /></span>
+          <div className="min-w-0 text-right"><div className="text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">Бонус</div><div className={`mt-0.5 whitespace-nowrap tabular-nums font-extrabold text-[clamp(20px,6.4vw,24px)] ${zero ? "text-[#0f8a52]/60 dark:text-green-400/60" : "text-[#0f8a52] dark:text-green-400"}`}>+{formatSm(bonus)} sm</div></div>
         </div>
       </div>
 
-      {!compact && (
-        <button
-          type="button"
-          onClick={openTopup}
-          className="mt-3.5 inline-flex min-h-[44px] w-full items-center justify-center
-                     gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500
-                     px-4 text-sm font-extrabold text-white
-                     shadow-[0_12px_26px_-14px_rgba(245,158,11,0.95)]
-                     transition hover:from-amber-600 hover:to-orange-600
-                     active:scale-[0.98] focus-visible:outline-none
-                     focus-visible:ring-2 focus-visible:ring-amber-400
-                     focus-visible:ring-offset-2"
-        >
-          <Ic icon={Gift} size="sm" />
-          {t("topup")}
-        </button>
-      )}
-    </div>
+      <div className="text-center text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">{caption}</div>
+
+      <button type="button" onClick={openTopup} className="mt-2 inline-flex h-[38px] w-full items-center justify-center gap-2 rounded-full border-0 px-4 text-[15px] font-extrabold text-white bg-[linear-gradient(135deg,#f59e0b,#f97316)] shadow-[0_8px_18px_rgba(249,115,22,.35),inset_0_1px_0_rgba(255,255,255,.35)] transition active:scale-[.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"><Gift className="h-[18px] w-[18px] shrink-0" strokeWidth={2.4} />{t("topup")}</button>
+    </section>
   );
 }

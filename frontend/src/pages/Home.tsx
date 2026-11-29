@@ -247,7 +247,7 @@ const filtered = useMemo(() => {
     <div>
       {/* ===== 1) САРЛАВҲАИ КАБУД — бо Navbar мепайвандад ===== */}
       <section className="text-white">
-        <div className="mx-auto max-w-6xl flex flex-col gap-3 px-4 pt-2 pb-0 sm:pt-5">
+        <div className="mx-auto max-w-6xl flex flex-col gap-2 px-4 pt-1 pb-0 sm:pt-3">
           <h1 className="sr-only">{t("heroTitle")}</h1>
 
           {/* 🔍 Ҷустуҷӯ — КАЛОН, мисли persshop (аз ҳар дастгоҳ кор мекунад) */}
@@ -286,15 +286,13 @@ const filtered = useMemo(() => {
           </div>
 
           {/* ⭐️ Тикери тақризҳо — бейҷа │ НОМИ харидорони отзивдор (мисли persshop) */}
-          <TrustTicker items={tickerItems} badge={ratingBadge} />
+          <div className="mb-6"><TrustTicker items={tickerItems} badge={ratingBadge} /></div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4">
+      <div className="mx-auto max-w-6xl flex flex-col gap-6 px-4 pb-[calc(var(--bottom-nav-height,72px)+16px)]">
         {/* ⚽ Промо-баннери Пеналти → /penalty (бевуруд → /login?next=/penalty) */}
-        <div className="mt-3 sm:mt-4">
-          <PenaltyPromo />
-        </div>
+        <PenaltyPromo />
 
         {/* 🎁 Бонуси пур кардан — ҷои корти кӯҳнаи «PERS COINS».
             Агар бонус хомӯш бошад → худашро пинҳон мекунад. */}
@@ -302,9 +300,7 @@ const filtered = useMemo(() => {
 
         {/* ===== 3) 🎠 БАННЕР — дар заминаи сафед (кабуд аз боло поён рафт) ===== */}
         {!loading && !error && promo.length > 0 && (
-          <div className="mt-3 sm:mt-4">
-            <PromoCarousel games={promo} />
-          </div>
+          <PromoCarousel games={promo} />
         )}
 
         {/* ===== 4) РӮЙХАТИ БОЗИҲО ===== */}

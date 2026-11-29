@@ -680,13 +680,13 @@
     <script type="module" src="/src/main.tsx"></script>
     <script>
       /* 🚀 Splash hand-off: React аввалин render кард (boot нест) → баъди
-         ҳадди ақал 650ms ба 100% мерасад ва 300ms фейд мешавад. MAX 2.4s —
+         ҳадди ақал 650ms ба 100% мерасад ва 300ms фейд мешавад. MAX 10s —
          ҳатто офлайн/хато низ splash ҳеҷ гоҳ овезон намемонад. */
       (function () {
         var s = document.getElementById("splash");
         var root = document.getElementById("root");
         if (!s || !root) return;
-        var t0 = performance.now(), MIN = 650, MAX = 2400, done = false;
+        var t0 = performance.now(), MIN = 650, MAX = 10000, done = false;
         var obs = null, iv = null;
         function setMeta() {
           var dark = document.documentElement.classList.contains("dark");
@@ -722,7 +722,11 @@
         } catch (e) { /* кӯҳна браузер */ }
         iv = setInterval(check, 80);
         check();
-        setTimeout(finish, MAX);
+        setTimeout(finish, MAX); // 10s fail-safe style: MAX hides splash anyway
+        // 🛡️ global safety net: error + unhandledrejection hide splash (never endless loader)
+        function hideSplashFail() { try { finish(); } catch (e) {} }
+        window.addEventListener("error", hideSplashFail);
+        window.addEventListener("unhandledrejection", hideSplashFail);
       })();
     </script>
   </body>
