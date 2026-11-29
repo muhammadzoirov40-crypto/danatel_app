@@ -363,7 +363,14 @@ def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = 
     win = _roll(tier["win_prob"])
 
     if mode == "shoot":
-        speed_name = speed_level if speed_level in ("green","yellow","red") else (_ for _ in ()).throw(PenaltyError("speed_level required: green|yellow|red"))
+        if speed_level is None:
+            speed_name = None  # zone-only: speed doesn't affect outcome
+        elif speed_level in ("0", "1", "2"):
+            speed_name = {"0": "green", "1": "yellow", "2": "red"}[speed_level]
+        elif speed_level in ("green", "yellow", "red"):
+            speed_name = speed_level
+        else:
+            raise PenaltyError("speed_level required: green|yellow|red or 0/1/2")
         # Settle the shot: geometry first, then RNG, result is win_final
         win_final, shot_settled = settle_shot(
             float(x if x is not None else 0.5), float(y if y is not None else 0.5), speed_name, tier["win_prob"], _roll
