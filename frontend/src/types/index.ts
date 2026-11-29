@@ -278,6 +278,26 @@ export interface TopupBonusSettings {
   promo_start: string | null;
   promo_end: string | null;
   reverse_on_refund: boolean;
+  summary_days: number;
+  quick_amounts: number[];
+}
+
+/** 📊 3-рӯзи пур кардан (tracker): {days, total_amount, total_bonus, series} */
+export interface TopupBonusSummaryDay {
+  index: number;
+  label: string;
+  amount: number;
+  bonus: number;
+  count: number;
+  topped_up: boolean;
+}
+
+/** 📊 Ҷамъбаи 3-рӯзи пур кардан (GET /api/topup-bonus/summary?days=3) */
+export interface TopupBonusSummary {
+  days: number;
+  total_amount: number;
+  total_bonus: number;
+  series: TopupBonusSummaryDay[];
 }
 
 /** 📊 Омори бонуси пур кардан */
