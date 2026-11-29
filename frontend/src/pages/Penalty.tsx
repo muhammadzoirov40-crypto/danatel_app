@@ -18,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { api, ApiError } from "../api/client";
+import PenaltyFreeAim from "../components/PenaltyFreeAim";
 import TopUpModal from "../components/TopUpModal";
 import { useApp } from "../context/AppContext";
 import type { PenaltyConfig, PenaltyPlayResult } from "../types";
@@ -467,15 +468,24 @@ export default function PenaltyPage() {
     const keeperRect = keeper.getBoundingClientRect();
     if (!sceneRect.width || !goalRect.width) return null;
 
-    const ballZone = round.mode === "shoot" ? round.zone : round.bot_zone;
-    const keeperZone = round.mode === "shoot" ? round.bot_zone : round.zone;
-    const target = ZONE_POINTS[ballZone] ?? ZONE_POINTS[4];
-    const dive = ZONE_POINTS[keeperZone] ?? ZONE_POINTS[4];
-
-    const targetX = goalRect.left - sceneRect.left + (goalRect.width * target.x) / 100;
-    const targetY = goalRect.top - sceneRect.top + (goalRect.height * target.y) / 100;
-    const diveX = goalRect.left - sceneRect.left + (goalRect.width * dive.x) / 100;
-    const diveY = goalRect.top - sceneRect.top + (goalRect.height * dive.y) / 100;
+    let targetX: number, targetY: number, diveX: number, diveY: number;
+    if (round.mode === "shoot") {
+      // server response ball/keeper normalized 0..1 in SAME aim area as request; no clamp into goal
+      const aimRect = document.querySelector(".pen-free-aim-area")?.getBoundingClientRect() ?? sceneRect; // same aim-area element as pointer
+      targetX = aimRect.left - sceneRect.left + (round.ball?.x ?? 0.5) * aimRect.width;
+      targetY = aimRect.top - sceneRect.top + (round.ball?.y ?? 0.5) * aimRect.height;
+      diveX = aimRect.left - sceneRect.left + (round.keeper?.x ?? 0.5) * aimRect.width;
+      diveY = aimRect.top - sceneRect.top + (round.keeper?.y ?? 0.5) * aimRect.height;
+    } else {
+      const ballZone = round.bot_zone;
+      const keeperZone = round.zone;
+      const target = ZONE_POINTS[ballZone] ?? ZONE_POINTS[4];
+      const dive = ZONE_POINTS[keeperZone] ?? ZONE_POINTS[4];
+      targetX = goalRect.left - sceneRect.left + (goalRect.width * target.x) / 100;
+      targetY = goalRect.top - sceneRect.top + (goalRect.height * target.y) / 100;
+      diveX = goalRect.left - sceneRect.left + (goalRect.width * dive.x) / 100;
+      diveY = goalRect.top - sceneRect.top + (goalRect.height * dive.y) / 100;
+    }
 
     const ballCenterX = ballRect.left - sceneRect.left + ballRect.width / 2;
     const ballCenterY = ballRect.top - sceneRect.top + ballRect.height / 2;
@@ -546,7 +556,7 @@ export default function PenaltyPage() {
       setResult(round);
       setFlight(buildFlight(round));
       setAttempts((n) => n + 1);
-      if (round.result === "win") setWins((n) => n + 1);
+      if ((round.result ?? "") === "win") setWins((n) => n + 1);
       setPhase("flight");
 
       const kickCtx = ensureAudio();
@@ -562,7 +572,7 @@ export default function PenaltyPage() {
           else playSave(resultCtx);
         }
         vibrate(round.result === "win" ? [40, 40, 80] : 90);
-      }, 620);
+      }, mode === "shoot" ? ((round.speed_level === "green" ? 950 : round.speed_level === "red" ? 380 : 620) as number) : 620);
 
       pushTimer(() => {
         if (!aliveRef.current) return;
@@ -707,7 +717,18 @@ export default function PenaltyPage() {
             <div className="pen-net" />
             <div className="pen-frame" />
 
-            <div className={`pen-zones ${isBusy ? "is-busy" : ""}`}>
+            {/* ⚽ FreeAim + PowerMeter VISUAL; server outcome independent; purely cosmetic */}
+            <PenaltyFreeAim
+              busy={isBusy}
+              onShoot={async (shot: { x: number; y: number; speed_level: "green" | "yellow" | "red"; idempotency_key: string }) => {
+                if (isBusy) return {};
+                try {
+                  const round = await api.playPenalty({ mode, bet: betNum, zone, x: shot.x, y: shot.y, speed_level: shot.speed_level, idempotency_key: shot.idempotency_key });
+                  return (round ?? {}) as unknown as Record<string, unknown>;
+                } catch (e) { console.error(e); throw e; }
+              }}
+            />
+<div className={`pen-zones ${isBusy ? "is-busy" : ""}`}>
               {ZONE_LABELS.map((label, index) => (
                 <button
                   key={label}
