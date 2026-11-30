@@ -407,6 +407,52 @@ def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = 
 # =====================================================================
 # ▶ ЯК ДАВР — ДАР ЯК TRANSACTION
 # =====================================================================
+_SPEED_LEVEL_INT = {"green": 0, "yellow": 1, "red": 2}
+
+
+def _round_response(rnd: PenaltyRound) -> dict:
+    """Ҷавоби як давр — ТАНҲО аз сатри `penalty_rounds` барқарор мешавад.
+
+    Ҳам барои даври НАВ ва ҳам барои такрории ИДЕМПОТЕНТ (марҳилаи D)
+    истифода мешавад → ҷавоби такрорӣ бо аввалӣ БАРОБАР мебарояд.
+    Ҳеҷ рақами пешфарз барои x/y/speed_level истифода намешавад.
+    """
+    mode = rnd.mode
+    result = rnd.result
+    ball = (
+        {"x": rnd.ball_x, "y": rnd.ball_y}
+        if rnd.ball_x is not None and rnd.ball_y is not None
+        else None
+    )
+    keeper = (
+        {"x": rnd.keeper_x, "y": rnd.keeper_y}
+        if rnd.keeper_x is not None and rnd.keeper_y is not None
+        else None
+    )
+    return {
+        "round_id": rnd.id,
+        "mode": mode,
+        "result": result,
+        "goal": (result == "win") if mode == "shoot" else (result != "win"),
+        "zone": rnd.zone,
+        "bot_zone": rnd.bot_zone,
+        # shoot: keeper_zone == zone == bot_zone; defend: keeper_zone == bot_zone
+        "keeper_zone": rnd.bot_zone,
+        "x": rnd.aim_x if rnd.aim_x is not None else 0.5,
+        "y": rnd.aim_y if rnd.aim_y is not None else 0.5,
+        "speed_level": _SPEED_LEVEL_INT.get(rnd.speed_level, 0),
+        "outcome": rnd.outcome,
+        "miss_reason": rnd.miss_reason,
+        "ball": ball,
+        "keeper": keeper,
+        "speed": rnd.speed_level if rnd.speed_level is not None else 0.0,
+        "bet": wallet._to_decimal(rnd.bet),
+        "coefficient": wallet._to_decimal(rnd.coefficient),
+        "payout": wallet._to_decimal(rnd.payout),
+        "balance": wallet._to_decimal(rnd.balance_after),
+    }
+
+
 def play(
     db: Session,
     *,
@@ -418,6 +464,7 @@ def play(
     y: float | None = None,
     speed: float | None = None,
     speed_level: str | None = None,
+    idempotency_key: str | None = None,
 ) -> dict:
     """
     Як даври пурра: санҷиш → тасодуф → бурии шарт → пардохт → сабт.
@@ -478,6 +525,29 @@ def play(
         if user is None:
             raise wallet.UserNotFound("Корбар ёфт нашуд")
 
+        # 🔁 Идемпотентсия (марҳилаи D) — ДАР ҲАМОН транзаксия,
+        #    пас аз қулфи сатри корбар ва ПЕШ АЗ ҳар гуна санҷиши баланс,
+        #    resolve(), user.balance ё INSERT.
+        #    NULL = дархости кӯҳна → ҳеҷ ҷустуҷӯ карда намешавад.
+        if idempotency_key is not None:
+            dup = db.execute(
+                select(PenaltyRound).where(
+                    PenaltyRound.user_id == user_id,
+                    PenaltyRound.idempotency_key == idempotency_key,
+                )
+            ).scalar_one_or_none()
+            if dup is not None:
+                # Ҳамон калид, вале шарт/режим/зонаи дигар → хатогӣ, на натиҷаи кӯҳна
+                if (
+                    dup.mode != mode
+                    or wallet._to_decimal(dup.bet) != value
+                    or dup.zone != zone_i
+                ):
+                    raise PenaltyError(
+                        "Идемпотентси якхела бо дархости дигар истифода шудааст"
+                    )
+                return _round_response(dup)
+
         current = wallet._to_decimal(user.balance or 0)
         if current < value:
             raise wallet.InsufficientBalance(
@@ -533,6 +603,7 @@ def play(
             keeper_y=(outcome.get("keeper") or {}).get("y") if mode == "shoot" else None,
             save_prob=outcome.get("save_prob") if mode == "shoot" else None,
             speed_level=({0:"green",1:"yellow",2:"red",3:"red","green":"green","yellow":"yellow","red":"red"}.get(outcome.get("speed"), "yellow") if mode == "shoot" else None),
+            idempotency_key=idempotency_key,
         )
         db.add(rnd)
         db.commit()
@@ -544,24 +615,7 @@ def play(
             user_id, mode, value, zone_i, outcome["bot_zone"],
             rnd.result, outcome["coefficient"], payout, user.balance,
         )
-        return {
-            "round_id": rnd.id,
-            "mode": mode,
-            "result": rnd.result,
-            "goal": (outcome["win"] if mode == "shoot" else (not outcome["win"])),
-            "zone": zone_i,
-            "bot_zone": outcome["bot_zone"],
-            "keeper_zone": outcome.get("keeper_zone", outcome["bot_zone"]),
-            "outcome": outcome.get("outcome"),
-            "miss_reason": outcome.get("miss_reason"),
-            "ball": outcome.get("ball"),
-            "keeper": outcome.get("keeper"),
-            "speed": outcome.get("speed") or 0.0,
-            "bet": value,
-            "coefficient": outcome["coefficient"],
-            "payout": payout,
-            "balance": wallet._to_decimal(user.balance),
-        }
+        return _round_response(rnd)
 
     except wallet.WalletError:
         db.rollback()

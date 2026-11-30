@@ -674,7 +674,9 @@ class PenaltyRound(Base):
     keeper_y: Mapped[float | None] = mapped_column(Float)
     save_prob: Mapped[float | None] = mapped_column(Float)
     speed_level: Mapped[str | None] = mapped_column(String(8))
-
+    # 🔁 Идемпотентсия (марҳилаи D): як калид = як давр барои ЯК корбар.
+    #    NULL = дархости кӯҳна (бе калид) → ҳеҷ ҷустуҷӯ карда намешавад.
+    idempotency_key: Mapped[str | None] = mapped_column(String(64), index=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), index=True
