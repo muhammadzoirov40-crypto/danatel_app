@@ -212,7 +212,7 @@ def _run_alter(table: str, col: str, ddl: str) -> None:
             conn.execute(text(ddl))
         logger.info("🔄 Миграция: илова шуд %s.%s", table, col)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("⚠️ Миграция ноком %s.%s: %s", table, col, exc.__class__.__name__)
+        logger.error("❌ Миграция ноком %s.%s: %s", table, col, exc.__class__.__name__)
 
 
 def _auto_column_ddl(table_name: str, col) -> str | None:  # noqa: ANN001
@@ -244,6 +244,7 @@ def _column_ddl(table: str, col: str) -> str | None:
         # 🎮 Бозии интихобшудаи корбар (саҳифаи Чарх)
         ("users", "favorite_game"): "ALTER TABLE users ADD COLUMN favorite_game VARCHAR(64)",
         # 📧 Email — сабаби 500 дар /api/auth/me (26.10.2026)
+    ("penalty_rounds", "idempotency_key"): "ALTER TABLE penalty_rounds ADD COLUMN idempotency_key VARCHAR(64)",
         ("users", "email"): "ALTER TABLE users ADD COLUMN email VARCHAR(255)",
         ("orders", "client_token"): "ALTER TABLE orders ADD COLUMN client_token VARCHAR(64)",
         ("orders", "payment_method"): "ALTER TABLE orders ADD COLUMN payment_method VARCHAR(32) DEFAULT 'dc_wallet'",
