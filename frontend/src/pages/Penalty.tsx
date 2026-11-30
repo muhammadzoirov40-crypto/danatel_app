@@ -330,6 +330,8 @@ export default function PenaltyPage() {
   const [shootDock, setShootDock] = useState<HTMLDivElement | null>(null);
   const [bet, setBet] = useState<string>("");
   const [phase, setPhase] = useState<Phase>("idle");
+  /** Play mode: the pitch is expanded and the settings block is collapsed. */
+  const [playMode, setPlayMode] = useState(false);
   const [result, setResult] = useState<PenaltyPlayResult | null>(null);
   const [showBanner, setShowBanner] = useState(false);
   const [attempts, setAttempts] = useState(0);
@@ -547,6 +549,15 @@ export default function PenaltyPage() {
       const kickCtx = ensureAudio();
       if (kickCtx) playKick(kickCtx);
 
+      const flightMs =
+        mode === "shoot"
+          ? round.speed_level === "green"
+            ? 950
+            : round.speed_level === "red"
+              ? 380
+              : 620
+          : 620;
+
       pushTimer(
         () => {
           if (!aliveRef.current) return;
@@ -559,21 +570,20 @@ export default function PenaltyPage() {
           }
           vibrate(round.result === "win" ? [40, 40, 80] : 90);
         },
-        mode === "shoot"
-          ? round.speed_level === "green"
-            ? 950
-            : round.speed_level === "red"
-              ? 380
-              : 620
-          : 620,
+        flightMs,
       );
 
+      // ⏳ Натиҷа ~1.7 s мемонад → саҳна ба андозаи оддӣ бармегардад,
+      //    блоки танзимот барқарор мешавад ва ҳолати давр (loss-и боқимонда) пок мешавад.
       pushTimer(() => {
         if (!aliveRef.current) return;
         setShowBanner(false);
         setPhase("idle");
         busyRef.current = false;
-      }, 3000);
+        setFlight(null);
+        setResult(null);
+        setPlayMode(false);
+      }, flightMs + 1700);
 
       // 💰 Фавран баланси навро аз ҷавоби сервер нишон медорем
       syncBalance(round.balance);
@@ -670,6 +680,24 @@ export default function PenaltyPage() {
     [betNum, ensureAudio, mode, runRound, t, zone],
   );
 
+  /**
+   * 🟩 "Бозӣ кардан": the round plays INSIDE this same screen.
+   * Opens the big play-mode scene (the settings block collapses) — the actual
+   * API call happens when the user presses Shoot in the dock below the pitch.
+   */
+  const enterPlayMode = useCallback(() => {
+    if (!canPlay) return;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    setErr(null);
+    setResult(null);
+    setShowBanner(false);
+    setFlight(null);
+    setPhase("idle");
+    busyRef.current = false;
+    setPlayMode(true);
+  }, [canPlay]);
+
   const retryConfig = () => {
     setLoading(true);
     void loadConfig().finally(() => setLoading(false));
@@ -713,7 +741,7 @@ export default function PenaltyPage() {
 
   return (
     <div className="pen-page pen-page-full mx-auto w-full max-w-3xl">
-      <section className="pen-card">
+      <section className={`pen-card ${playMode ? "is-play" : ""}`}>
         {/* 🔝 Сарлавҳаи дохилии бозӣ: бозгашт + баланс/тангаҳо + садо */}
         <header className="pen-topbar">
           <button
@@ -906,7 +934,13 @@ export default function PenaltyPage() {
               aria-live="polite"
             >
               <small>{t("penaltyCoefHint")} ×{result.coefficient}</small>
-              <strong>{result.goal ? t("penaltyGoal") : t("penaltySave")}</strong>
+              <strong>
+                {result.result === "win"
+                  ? result.goal
+                    ? t("penaltyGoal")
+                    : t("penaltySave")
+                  : t("penaltyLosses")}
+              </strong>
               <span>
                 {result.result === "win"
                   ? `+${formatMoney(result.payout)} ${t("somoni")}`
@@ -924,16 +958,32 @@ export default function PenaltyPage() {
         </div>
 
         {/* ⚽ Shoot dock — portaled target for PenaltyFreeAim (meter + Shoot button).
-            Lives BELOW the pitch so the ball / spot / pitch lines can never cover it. */}
-        <div className="pen-shoot-dock" ref={setShootDock} />
-
-        <div className="pen-controls">
-          {err && config?.enabled && (
-            <div className="pen-alert" role="alert">
-              {err}
-            </div>
+            Lives BELOW the pitch so the ball / spot / pitch lines can never cover it.
+            Only visible in play mode (see .pen-shoot-dock CSS). */}
+        <div className="pen-shoot-dock" ref={setShootDock}>
+          {mode === "defend" && (
+            <button
+              type="button"
+              className="pen-dock-shoot"
+              onClick={() => void handlePlay()}
+              disabled={!canPlay}
+            >
+              {isBusy ? <Loader2 className="animate-spin" size={18} /> : <Shield size={18} />}
+              {isBusy ? t("playing") : t("penaltyPlay")}
+            </button>
           )}
+        </div>
 
+        {/* ⚠️ API error lives OUTSIDE the collapsing block → visible in play mode too. */}
+        {err && config?.enabled && (
+          <div className="pen-alert pen-alert-float" role="alert">
+            {err}
+          </div>
+        )}
+
+        {/* Settings collapse (grid 1fr → 0fr) while the pitch expands. */}
+        <div className="pen-controls-wrap">
+          <div className="pen-controls">
           {!loading && !config && (
             <div className="pen-alert" role="alert">
               <span>{err ?? t("errNetwork")}</span>
@@ -1001,7 +1051,7 @@ export default function PenaltyPage() {
                     value={bet}
                     onChange={(e) => setBet(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") void handlePlay();
+                      if (e.key === "Enter") enterPlayMode();
                     }}
                     placeholder={t("penaltyBetPlaceholder")}
                     disabled={isBusy}
@@ -1039,7 +1089,12 @@ export default function PenaltyPage() {
                 )}
               </div>
 
-              <button type="button" className="pen-play" onClick={handlePlay} disabled={!canPlay}>
+              <button
+                type="button"
+                className="pen-play"
+                onClick={enterPlayMode}
+                disabled={!canPlay || playMode}
+              >
                 {isBusy ? <Loader2 className="animate-spin" size={19} /> : <Goal size={19} />}
                 {isBusy ? t("playing") : t("penaltyPlay")}
               </button>
@@ -1073,6 +1128,7 @@ export default function PenaltyPage() {
               )}
             </>
           )}
+          </div>
         </div>
       </section>
 

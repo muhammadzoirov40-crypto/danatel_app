@@ -1735,12 +1735,19 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   margin: 0 8px;
   overflow: hidden;
   border-radius: 20px;
+  /* 🎬 Play mode: the pitch grows smoothly (~300ms) into the big scene. */
+  transition: height 0.3s ease, margin 0.3s ease;
   background:
     radial-gradient(95% 70% at 50% 0%, rgba(255, 255, 255, 0.22), transparent 62%),
     repeating-linear-gradient(90deg, #2f9e44 0 10%, #36a94b 10% 20%);
   box-shadow:
     inset 0 0 64px rgba(4, 36, 16, 0.34),
     inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+/* ⚽ Play mode — the scene takes most of the viewport (relative units only). */
+.pen-card.is-play .pen-scene {
+  height: clamp(260px, 64dvh, 560px);
+  margin: 0 4px;
 }
 .pen-scene::before {
   content: "";
@@ -1888,8 +1895,12 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   line-height: 0;
   transform: translateX(-50%);
   transform-origin: 50% 88%;
+  transition: width 0.3s ease;
   will-change: transform;
   pointer-events: none;
+}
+.pen-card.is-play .pen-keeper {
+  width: clamp(86px, 26vw, 152px);
 }
 .pen-keeper-char {
   display: block;
@@ -1919,9 +1930,13 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   aspect-ratio: 1;
   transform: translateX(-50%);
   transform-origin: 50% 50%;
+  transition: width 0.3s ease;
   filter: drop-shadow(0 12px 10px rgba(3, 32, 14, 0.45));
   will-change: transform;
   pointer-events: none;
+}
+.pen-card.is-play .pen-ball {
+  width: clamp(76px, 22vw, 118px);
 }
 .pen-ball svg {
   display: block;
@@ -2021,6 +2036,8 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   left: 50%;
   top: 44%;
   z-index: 8;
+  /* Never blocks taps — it sits inside the pitch, the Shoot button is below. */
+  pointer-events: none;
   display: flex;
   min-width: 168px;
   flex-direction: column;
@@ -2091,6 +2108,28 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   flex-direction: column;
   gap: 10px;
   padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+}
+/* 🎬 Settings block collapses smoothly while the pitch expands (play mode).
+   grid-template-rows 1fr → 0fr animates to zero height without magic max-heights. */
+.pen-controls-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.3s ease, opacity 0.3s ease;
+}
+.pen-card.is-play .pen-controls-wrap {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+.pen-controls-wrap > .pen-controls {
+  min-height: 0;
+  overflow: hidden;
+  transition: padding 0.3s ease;
+}
+.pen-card.is-play .pen-controls-wrap > .pen-controls {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 .pen-mode {
   display: grid;
@@ -2448,6 +2487,10 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
+}
+/* Alert shown outside the settings block (play mode) — needs its own spacing. */
+.pen-alert-float {
+  margin: 10px 8px 0;
 }
 .dark .pen-alert {
   border-color: rgba(198, 40, 69, 0.42);
@@ -3381,10 +3424,15 @@ html[data-anim="off"] .admin-accordion-inner {
 .pen-shoot-dock {
   position: relative;
   z-index: 5; /* own stacking layer — nothing from the pitch reaches it */
-  display: flex;
+  /* Hidden in the normal screen; the green "Бозӣ кардан" button lives in the
+     settings block there. Appears only in play mode, right under the pitch. */
+  display: none;
   flex-direction: column;
   gap: 10px;
   margin: 10px 8px 0;
+}
+.pen-card.is-play .pen-shoot-dock {
+  display: flex;
 }
 
 .pen-dock-meter {
