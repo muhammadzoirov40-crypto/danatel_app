@@ -40,7 +40,12 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.games.penalty_logic import resolve_shot as free_aim_resolve_shot
+from app.games.penalty_logic import (
+    classify_frame,
+    normalize_speed,
+    resolve_shot as free_aim_resolve_shot,
+    settle_shot,
+)
 from app.models import BalanceTransaction, PenaltyRound, User
 from app.services import wallet
 
@@ -360,26 +365,44 @@ def resolve(cfg: dict, *, mode: str, bet: Decimal, zone: int, x: float | None = 
     # Кэффициенти сатр (агар админ дода бошад) → вагарна кэффициенти режим
     coefficient = tier["coefficient"] or cfg["modes"][mode]
     # x,y,speed validated; result remains server-side. Keep win_prob UNCHANGED to preserve RTP exactly.
-    win = _roll(tier["win_prob"])
 
     if mode == "shoot":
         speed_name = normalize_speed(speed_level)
+        aim_x = float(x if x is not None else 0.5)
+        aim_y = float(y if y is not None else 0.5)
         # Settle the shot: geometry first, then RNG, result is win_final
-        win_final, shot_settled = settle_shot(
-            float(x if x is not None else 0.5), float(y if y is not None else 0.5), speed_name, tier["win_prob"], _roll
-        )
+        win_final, shot = settle_shot(aim_x, aim_y, speed_name, tier["win_prob"], _roll)
+        # Independent geometry check (does not trust settle_shot)
+        if win_final and classify_frame(aim_x, aim_y) is not None:
+            raise RuntimeError("geometric miss cannot win")
         # Fail-closed guard: win_final must agree with the shot result
-        if win_final != shot_settled['win']:
+        if win_final != (shot.outcome == "goal"):
             raise RuntimeError(
-                f"Shot result disagreement: win_final={win_final}, shot.win={shot_settled['win']}"
+                f"Shot result disagreement: win_final={win_final}, outcome={shot.outcome}"
             )
         # Additional guard: miss_reason should not be set when win_final is True
-        if shot_settled['miss_reason'] is not None and win_final:
+        if shot.miss_reason is not None and win_final:
             raise RuntimeError(
-                f"Miss reason present but win_final=True: {shot_settled['miss_reason']}"
+                f"Miss reason present but win_final=True: {shot.miss_reason}"
             )
         payout = (bet * coefficient).quantize(Decimal("0.01")) if win_final else Decimal("0.00")
-        return {"win": win_final, "bot_zone": shot_settled['keeper_zone'], "keeper_zone": shot_settled['keeper_zone'], "coefficient": coefficient, "payout": payout, "tier": tier, "outcome": shot_settled['result'], "miss_reason": shot_settled['miss_reason'], "ball": shot_settled['ball'], "keeper": shot_settled['keeper'], "speed": speed_name, "save_prob": shot_settled['save_prob'], "x": shot_settled['x'], "y": shot_settled['y']}
+        return {
+            "win": win_final,
+            "bot_zone": zone,
+            "keeper_zone": zone,
+            "coefficient": coefficient,
+            "payout": payout,
+            "tier": tier,
+            "outcome": shot.outcome,
+            "miss_reason": shot.miss_reason,
+            "ball": {"x": shot.ball_x, "y": shot.ball_y},
+            "keeper": {"x": shot.keeper_x, "y": shot.keeper_y},
+            "speed": speed_name,
+            "save_prob": shot.save_prob,
+            "x": shot.ball_x,
+            "y": shot.ball_y,
+        }
+    win = _roll(tier["win_prob"])
     bot_zone = zone if win else _weighted_zone(cfg["shooter_weights"], exclude=zone)
     payout = (bet * coefficient).quantize(Decimal("0.01")) if win else Decimal("0.00")
     return {"win": win, "bot_zone": int(bot_zone), "keeper_zone": int(bot_zone), "coefficient": coefficient, "payout": payout, "tier": tier}
