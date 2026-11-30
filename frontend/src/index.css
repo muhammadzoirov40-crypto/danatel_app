@@ -1849,11 +1849,17 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
 
 /* ── Crosshair ── */
 .pen-target {
+  --zsize: clamp(38px, 10vw, 54px);
+  --zhalf: calc(var(--zsize) / 2);
   position: absolute;
-  left: var(--zx, 50%);
-  top: var(--zy, 50%);
+  /* 🎯 Тамоми хамчвор ДАРОХОНАТ мемонад: марказаш танҳо аз нима-андоза то
+     (100% − нима-андоза) ҳаракат мекунад, пас лабҳояш ҳеҷ гоҳ рӯи майдон
+     намебаромаданд. Муҷи (0..1) барои сервер ҳанӯз пурра аст — танҳо
+     расмкашӣ clamp мешавад. */
+  left: max(var(--zhalf), min(calc(100% - var(--zhalf)), var(--zx, 50%)));
+  top: max(var(--zhalf), min(calc(100% - var(--zhalf)), var(--zy, 50%)));
   z-index: 4;
-  width: clamp(38px, 10vw, 54px);
+  width: var(--zsize);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
