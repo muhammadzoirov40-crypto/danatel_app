@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import PowerMeter from "./PowerMeter";
 
 /**
@@ -6,11 +7,27 @@ import PowerMeter from "./PowerMeter";
  * power meter green->yellow->red->yellow->green, sends ONLY {x,y,speed_level}+idempotency.
  * Server computes keeper/speed/save/goal/miss/payout. Client animates returned result.
  * isBusy disables Shoot; inline error + Retry; null-safe ??; size stable.
+ *
+ * Small-screen layout fix:
+ *  - the pad is `absolute inset-0` so it exactly fills `.pen-goal` → pad coords are the
+ *    goal coords (crosshair lines up) and nothing can sit on top of it to eat taps;
+ *  - PowerMeter + Shoot are portaled into `dock` (below `.pen-scene`) so the ball,
+ *    the penalty spot and the pitch lines can never paint over the button;
+ *  - `setPointerCapture` keeps drag-aiming alive when the finger leaves the pad.
  */
 export type SpeedLevel = "green" | "yellow" | "red"; // green slow, yellow medium, red fast
 export interface ShotResult { result?: string; goal?: boolean; saved?: boolean; miss?: boolean; keeper?: { x: number; y: number } | null; payout?: number | string | null; balance?: number | string | null; [k: string]: unknown }
 
-export default function PenaltyFreeAim({ onShoot, busy = false }: { onShoot: (shot: { x: number; y: number; speed_level: SpeedLevel; idempotency_key: string }) => Promise<ShotResult>; busy?: boolean }) {
+interface Props {
+  onShoot: (shot: { x: number; y: number; speed_level: SpeedLevel; idempotency_key: string }) => Promise<ShotResult>;
+  busy?: boolean;
+  /** Node below the pitch; when given, meter+Shoot are portaled into it. */
+  dock?: HTMLElement | null;
+  /** Normalised aim (0..1 of the goal) so the parent can move crosshair + aim arrow. */
+  onAimChange?: (aim: { x: number; y: number }) => void;
+}
+
+export default function PenaltyFreeAim({ onShoot, busy = false, dock, onAimChange }: Props) {
   const areaRef = useRef<HTMLDivElement>(null);
   const [aim, setAim] = useState({ x: 0.5, y: 0.5 });
   const [meter, setMeter] = useState(0);
@@ -24,12 +41,25 @@ export default function PenaltyFreeAim({ onShoot, busy = false }: { onShoot: (sh
   // continuous green->yellow->red->yellow->green
   const color = meter < 0.5 ? "green" : meter < 0.75 ? "yellow" : meter < 0.95 ? "red" : "yellow";
   const speedLevel: SpeedLevel = levelRef.current; // not source; PowerMeter writes levelRef every frame
+  void color; void speedLevel; void level; void setMeter; void setLevel; // kept for parity with the meter
+
+  const applyAim = useCallback((x: number, y: number) => {
+    const next = { x, y };
+    setAim(next);
+    onAimChange?.(next);
+  }, [onAimChange]);
 
   const onMove = useCallback((e: React.PointerEvent) => {
     const r = areaRef.current?.getBoundingClientRect(); if (!r) return;
     const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height; // allow outside 0..1 = MISS
-    setAim({ x, y });
-  }, []);
+    applyAim(x, y);
+  }, [applyAim]);
+
+  const onDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    // Keep the drag alive after the pointer leaves the pad (touch + mouse).
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+    onMove(e);
+  }, [onMove]);
 
   const shoot = useCallback(async () => {
     if (isBusy || busy) return;
@@ -41,23 +71,36 @@ export default function PenaltyFreeAim({ onShoot, busy = false }: { onShoot: (sh
       setResult(r ?? {}); setLevel(shot.speed_level);
     } catch (err) { console.error("[PenaltyFreeAim]", err); setError("Хатои API"); }
     finally { setIsBusy(false); }
-  }, [aim, speedLevel, onShoot, isBusy, busy]);
+  }, [aim, onShoot, isBusy, busy]);
 
   const retry = useCallback(async () => { if (lastShot.current) { /* retry same shot/idempotency */ try { setIsBusy(true); setError(null); const r = await onShoot(lastShot.current); setResult(r ?? {}); } catch (e) { console.error(e); setError("Хатои API"); } finally { setIsBusy(false); } } }, [onShoot]);
 
   const busyNow = isBusy || busy;
+
+  const docked = (
+    <>
+      <div className="pen-dock-meter"><PowerMeter levelRef={levelRef} running={!busyNow} /></div>
+      <button type="button" onClick={() => void shoot()} disabled={busyNow} className="pen-dock-shoot">Shoot</button>
+      {error && <p className="pen-dock-error">{error} <button type="button" onClick={() => void retry()} className="underline">Retry</button></p>}
+      {result && <p className="pen-dock-result">{result?.result ?? result?.goal ?? ""}{result?.miss ? " MISS" : ""}</p>}
+    </>
+  );
+
   return (
-    <section className="w-full max-w-[420px] mx-auto min-w-0">
-      <div ref={areaRef} onPointerMove={onMove} onPointerDown={onMove} className="pen-free-aim-area relative aspect-[16/9] w-full rounded-2xl border border-slate-200 bg-emerald-500/10 touch-none overflow-hidden" role="application" aria-label="Гол">
-        <div className="pen-frame pen-free-aim-frame" style={{left:"15%",top:"22%",width:"70%",height:"58%"}} />
-        <div className="absolute left-1/2 top-1/2 h-2 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
-        <div className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400" style={{ left: `${Math.max(-20, Math.min(120, aim.x * 100))}%`, top: `${Math.max(-20, Math.min(120, aim.y * 100))}%` }} />
-        {/* one keeper visual handled by parent animation; no duplicate keeper */}
+    <section className="pen-free-aim-root">
+      <div
+        ref={areaRef}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        className="pen-free-aim-area"
+        role="application"
+        aria-label="Гол"
+      >
+        {/* server goal bounds: GOAL_X0/Y0=0.15/0.22 → 0.85/0.80 of this pad */}
+        <div className="pen-free-aim-frame" />
+        <div className="pen-aim-dot" style={{ left: `${Math.max(-20, Math.min(120, aim.x * 100))}%`, top: `${Math.max(-20, Math.min(120, aim.y * 100))}%` }} />
       </div>
-      <div className="mt-3"><PowerMeter levelRef={levelRef} running={!busyNow} /></div>
-      <button type="button" onClick={() => void shoot()} disabled={busyNow} className="mt-3 inline-flex h-[46px] w-full items-center justify-center rounded-full bg-[linear-gradient(135deg,#f59e0b,#f97316)] text-[16px] font-extrabold text-white disabled:opacity-50 active:scale-[.97]">Shoot</button>
-      {error && <p className="mt-2 text-center text-[13px] font-bold text-rose-600">{error} <button type="button" onClick={() => void retry()} className="underline">Retry</button></p>}
-      <p className="mt-2 text-center text-[12px] font-bold">{result?.result ?? result?.goal ?? ""}{result?.miss ? " MISS" : ""}</p>
+      {dock ? createPortal(docked, dock) : dock === undefined ? docked : null}
     </section>
   );
 }

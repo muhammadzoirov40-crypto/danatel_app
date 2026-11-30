@@ -324,6 +324,10 @@ export default function PenaltyPage() {
   const [err, setErr] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("shoot");
   const [zone, setZone] = useState<number>(1);
+  /** Free-aim (0..1 of the goal) shared with the crosshair + aim arrow. */
+  const [freeAim, setFreeAim] = useState({ x: 0.5, y: 0.5 });
+  /** Mount point BELOW the pitch where the Shoot button is portaled. */
+  const [shootDock, setShootDock] = useState<HTMLDivElement | null>(null);
   const [bet, setBet] = useState<string>("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [result, setResult] = useState<PenaltyPlayResult | null>(null);
@@ -443,13 +447,20 @@ export default function PenaltyPage() {
     betNum <= maxBet &&
     betNum <= balance;
 
+  // shoot → free aim (the pad fills the goal, so pad coords == goal coords);
+  // defend → the 6 legacy zones.
+  const aimPct =
+    mode === "shoot"
+      ? freeAim
+      : { x: ZONE_POINTS[zone].x / 100, y: ZONE_POINTS[zone].y / 100 };
+
   const targetVars: CssVars = {
-    "--zx": `${ZONE_POINTS[zone].x}%`,
-    "--zy": `${ZONE_POINTS[zone].y}%`,
+    "--zx": `${aimPct.x * 100}%`,
+    "--zy": `${aimPct.y * 100}%`,
   };
 
-  const aimTargetX = 7 + (86 * ZONE_POINTS[zone].x) / 100;
-  const aimTargetY = 11 + (45 * ZONE_POINTS[zone].y) / 100;
+  const aimTargetX = 7 + 86 * aimPct.x;
+  const aimTargetY = 11 + 45 * aimPct.y;
   const aimDx = aimTargetX - 50;
   const aimControlX = 50 + aimDx * 0.55 + (aimDx >= 0 ? 10 : -10);
   const aimControlY = 84 + (aimTargetY - 84) * 0.35;
@@ -717,30 +728,39 @@ export default function PenaltyPage() {
             <div className="pen-net" />
             <div className="pen-frame" />
 
-            {/* ⚽ FreeAim + PowerMeter VISUAL; server outcome independent; purely cosmetic */}
-            <PenaltyFreeAim
-              busy={isBusy}
-              onShoot={async (shot: { x: number; y: number; speed_level: "green" | "yellow" | "red"; idempotency_key: string }) => {
-                if (isBusy) return {};
-                try {
-                  const round = await api.playPenalty({ mode, bet: betNum, zone, x: shot.x, y: shot.y, speed_level: shot.speed_level, idempotency_key: shot.idempotency_key });
-                  return (round ?? {}) as unknown as Record<string, unknown>;
-                } catch (e) { console.error(e); throw e; }
-              }}
-            />
-<div className={`pen-zones ${isBusy ? "is-busy" : ""}`}>
-              {ZONE_LABELS.map((label, index) => (
-                <button
-                  key={label}
-                  type="button"
-                  className="pen-zone"
-                  aria-label={`${t("penaltyZoneLabel")} ${index + 1}`}
-                  aria-pressed={zone === index}
-                  onClick={() => setZone(index)}
-                  disabled={isBusy}
-                />
-              ))}
-            </div>
+            {/* ⚽ FreeAim + PowerMeter VISUAL; server outcome independent; purely cosmetic
+                Only in shoot mode — otherwise the pad would sit on top of the zone buttons. */}
+            {mode === "shoot" && (
+              <PenaltyFreeAim
+                busy={isBusy}
+                dock={shootDock}
+                onAimChange={setFreeAim}
+                onShoot={async (shot: { x: number; y: number; speed_level: "green" | "yellow" | "red"; idempotency_key: string }) => {
+                  if (isBusy) return {};
+                  try {
+                    const round = await api.playPenalty({ mode, bet: betNum, zone, x: shot.x, y: shot.y, speed_level: shot.speed_level, idempotency_key: shot.idempotency_key });
+                    return (round ?? {}) as unknown as Record<string, unknown>;
+                  } catch (e) { console.error(e); throw e; }
+                }}
+              />
+            )}
+
+            {/* 6 invisible zones — defend mode only (shoot aims freely with the pad). */}
+            {mode === "defend" && (
+              <div className={`pen-zones ${isBusy ? "is-busy" : ""}`}>
+                {ZONE_LABELS.map((label, index) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="pen-zone"
+                    aria-label={`${t("penaltyZoneLabel")} ${index + 1}`}
+                    aria-pressed={zone === index}
+                    onClick={() => setZone(index)}
+                    disabled={isBusy}
+                  />
+                ))}
+              </div>
+            )}
 
             <div
               className={`pen-keeper ${phase === "flight" || phase === "result" ? "is-diving" : ""}`}
@@ -842,6 +862,10 @@ export default function PenaltyPage() {
             </div>
           )}
         </div>
+
+        {/* ⚽ Shoot dock — portaled target for PenaltyFreeAim (meter + Shoot button).
+            Lives BELOW the pitch so the ball / spot / pitch lines can never cover it. */}
+        <div className="pen-shoot-dock" ref={setShootDock} />
 
         <div className="pen-controls">
           {err && config?.enabled && (

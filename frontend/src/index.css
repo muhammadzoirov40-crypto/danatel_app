@@ -3339,3 +3339,131 @@ html[data-anim="off"] .admin-accordion-inner {
 }
 
 .pen-free-aim-frame { position: absolute; inset: auto; left: 15%; top: 22%; width: 70%; height: 58%; border: 4px solid #f8fafc; border-bottom: 0; border-left: 4px solid #f8fafc; border-right: 4px solid #f8fafc; border-top: 4px solid #f8fafc; pointer-events: none; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   ⚽ Free-aim — small-screen fixes
+   1) the pad fills .pen-goal → pad coords == goal coords, and nothing
+      (.pen-zones) can sit above it and swallow the taps;
+   2) PowerMeter + Shoot are portaled into .pen-shoot-dock, which lives
+      BELOW .pen-scene → ball / spot / pitch lines can never cover it.
+   ═══════════════════════════════════════════════════════════════════ */
+
+.pen-free-aim-root {
+  position: absolute;
+  inset: 0;
+  z-index: 30; /* above .pen-zones (2) and .pen-target (4) */
+}
+
+.pen-free-aim-area {
+  position: absolute;
+  inset: 0;
+  /* transparent → net, keeper, crosshair and frame stay visible underneath */
+  touch-action: none; /* stop the page scrolling while dragging the aim */
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: contain;
+}
+
+.pen-aim-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: #fbbf24;
+  box-shadow:
+    0 0 0 3px rgba(251, 191, 36, 0.28),
+    0 0 14px rgba(251, 191, 36, 0.75);
+  pointer-events: none;
+}
+
+/* ── Shoot dock (below the pitch) ── */
+.pen-shoot-dock {
+  position: relative;
+  z-index: 5; /* own stacking layer — nothing from the pitch reaches it */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 8px 0;
+}
+
+.pen-dock-meter {
+  width: 100%;
+}
+
+.pen-dock-shoot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(249, 115, 22, 0.32);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.pen-dock-shoot:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pen-dock-shoot:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.pen-dock-error {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e11d48;
+}
+
+.pen-dock-result {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── 320×700 / 360×640 / 390×844 — keep everything on one screen, no overlap ── */
+@media (max-width: 639px) {
+  .pen-shoot-dock {
+    gap: 8px;
+    margin: 8px 8px 0;
+  }
+  .pen-dock-shoot {
+    height: 44px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 359px) {
+  .pen-shoot-dock {
+    gap: 7px;
+    margin: 7px 7px 0;
+  }
+  .pen-dock-shoot {
+    height: 42px;
+    font-size: 14px;
+  }
+}
+
+/* Short phones (e.g. 320×700, 360×640): give the dock its room back by
+   trimming the pitch a little — the pitch had slack, the button does not. */
+@media (max-width: 639px) and (max-height: 760px) {
+  .pen-scene {
+    height: clamp(214px, 34dvh, 320px);
+  }
+  .pen-shoot-dock {
+    margin-top: 7px;
+  }
+}
