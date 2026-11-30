@@ -3,10 +3,10 @@ from __future__ import annotations
 import random
 from app.games.penalty_logic import resolve_shot, GOAL_X0,GOAL_X1,GOAL_Y0,GOAL_Y1
 
-def sim(label, xy, speed, n=100000):
+def sim(label, xy, speed, n=100000, win_prob=0.45):
     wins=saved=miss=0
     for _ in range(n):
-        x,y=xy(); r=resolve_shot(x,y,speed)
+        x,y=xy(); r=resolve_shot(x,y,speed,random.random() < win_prob)
         if r.outcome=="goal": wins+=1
         elif r.outcome=="saved": saved+=1
         else: miss+=1

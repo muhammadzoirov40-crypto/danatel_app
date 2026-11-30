@@ -98,6 +98,33 @@ def resolve_shot(aim_x: float, aim_y: float, speed: str, win: bool) -> ShotResul
         ball_y = aim_y
         return ShotResult("miss", miss_reason, ball_x, ball_y, keeper_x, keeper_y, 0.0, speed)
 
+    # Step 3: Aim inside goal — the outcome is the pre-determined `win` (no RNG here).
+    cfg = _speed(speed)
+    ball_x = _clamp(aim_x + _rng.gauss(0.0, cfg.aim_noise), GOAL_X0 + POST_W, GOAL_X1 - POST_W)
+    ball_y = _clamp(aim_y + _rng.gauss(0.0, cfg.aim_noise), GOAL_Y0 + POST_W, GOAL_Y1 - POST_W)
+
+    if win:
+        # Goal: keeper farther than the reach from the ball
+        dx = 0.5 - aim_x
+        dy = 0.5 - aim_y
+        dist = math.hypot(dx, dy)
+        if dist > 0:
+            keeper_x = aim_x + dx * 1.5 * KEEPER_REACH / dist
+            keeper_y = aim_y + dy * 1.5 * KEEPER_REACH / dist
+        else:
+            keeper_x = 0.5
+            keeper_y = 0.5
+        keeper_x = _clamp(keeper_x, GOAL_X0, GOAL_X1)
+        keeper_y = _clamp(keeper_y, GOAL_Y0, GOAL_Y1)
+        return ShotResult("goal", None, ball_x, ball_y, keeper_x, keeper_y, 0.0, speed)
+
+    # Saved: keeper within reach of the ball (keeper exactly on the ball)
+    keeper_x = ball_x
+    keeper_y = ball_y
+    dist = math.hypot(keeper_x - ball_x, keeper_y - ball_y)
+    save_prob = math.exp(-((dist / (KEEPER_REACH * cfg.reach_mul)) ** 2)) if dist > 0 else 1.0
+    return ShotResult("saved", None, ball_x, ball_y, keeper_x, keeper_y, save_prob, speed)
+
 def settle_shot(aim_x: float, aim_y: float, speed: str, win_prob: float, roll) -> tuple[bool, ShotResult]:
     """Settle a shot round: geometry first, then RNG.
 

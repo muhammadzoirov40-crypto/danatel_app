@@ -41,6 +41,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.games.penalty_logic import (
+    PenaltyError,
     classify_frame,
     normalize_speed,
     resolve_shot as free_aim_resolve_shot,
@@ -79,12 +80,7 @@ DEFAULT_CONFIG: dict = {
 # =====================================================================
 # ❌ Хатогиҳои махсус
 # =====================================================================
-class PenaltyError(Exception):
-    """Пайдовии умумии бозӣ."""
-
-    code = "penalty_error"
-    status = 400
-
+# PenaltyError ягона аст ва аз app.games.penalty_logic import мешавад.
 
 class GameDisabled(PenaltyError):
     """Бозӣ аз ҷониби админ хомӯш карда шудааст."""
