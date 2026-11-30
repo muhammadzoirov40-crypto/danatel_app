@@ -527,6 +527,62 @@ export default function PenaltyPage() {
     };
   }, []);
 
+  /**
+   * Round pipeline AFTER the API answered — shared by BOTH play paths.
+   *
+   * ROOT CAUSE (Bug 2): the free-aim Shoot used to call api.playPenalty but return the
+   * round only to PenaltyFreeAim, so none of this ran → no flight, no banner, no
+   * balance/stat update (the button "did nothing"), while the page `result` from an
+   * earlier round was never cleared → a stale loss stayed on screen.
+   */
+  const runRound = useCallback(
+    (round: PenaltyPlayResult) => {
+      if (!aliveRef.current) return;
+      setResult(round);
+      setFlight(buildFlight(round));
+      setAttempts((n) => n + 1);
+      if ((round.result ?? "") === "win") setWins((n) => n + 1);
+      setPhase("flight");
+
+      const kickCtx = ensureAudio();
+      if (kickCtx) playKick(kickCtx);
+
+      pushTimer(
+        () => {
+          if (!aliveRef.current) return;
+          setPhase("result");
+          setShowBanner(true);
+          const resultCtx = ensureAudio();
+          if (resultCtx) {
+            if (round.goal) playGoal(resultCtx);
+            else playSave(resultCtx);
+          }
+          vibrate(round.result === "win" ? [40, 40, 80] : 90);
+        },
+        mode === "shoot"
+          ? round.speed_level === "green"
+            ? 950
+            : round.speed_level === "red"
+              ? 380
+              : 620
+          : 620,
+      );
+
+      pushTimer(() => {
+        if (!aliveRef.current) return;
+        setShowBanner(false);
+        setPhase("idle");
+        busyRef.current = false;
+      }, 3000);
+
+      // 💰 Фавран баланси навро аз ҷавоби сервер нишон медорем
+      syncBalance(round.balance);
+      // 🔄 Ҳамзамон аз backend-и оммавӣ навсозӣ мекунем (тангаҳо, корбар)
+      void refreshUser();
+    },
+    [buildFlight, ensureAudio, mode, pushTimer, refreshUser, syncBalance],
+  );
+
   const toggleMute = () => {
     const next = !muted;
     setMuted(next);
@@ -562,40 +618,7 @@ export default function PenaltyPage() {
 
     try {
       const round = await api.playPenalty({ mode, bet: betNum, zone });
-      if (!aliveRef.current) return;
-
-      setResult(round);
-      setFlight(buildFlight(round));
-      setAttempts((n) => n + 1);
-      if ((round.result ?? "") === "win") setWins((n) => n + 1);
-      setPhase("flight");
-
-      const kickCtx = ensureAudio();
-      if (kickCtx) playKick(kickCtx);
-
-      pushTimer(() => {
-        if (!aliveRef.current) return;
-        setPhase("result");
-        setShowBanner(true);
-        const resultCtx = ensureAudio();
-        if (resultCtx) {
-          if (round.goal) playGoal(resultCtx);
-          else playSave(resultCtx);
-        }
-        vibrate(round.result === "win" ? [40, 40, 80] : 90);
-      }, mode === "shoot" ? ((round.speed_level === "green" ? 950 : round.speed_level === "red" ? 380 : 620) as number) : 620);
-
-      pushTimer(() => {
-        if (!aliveRef.current) return;
-        setShowBanner(false);
-        setPhase("idle");
-        busyRef.current = false;
-      }, 3000);
-
-      // 💰 Фавран баланси навро аз ҷавоби сервер нишон медорем
-      syncBalance(round.balance);
-      // 🔄 Ҳамзамон аз backend-и оммавӣ навсозӣ мекунем (тангаҳо, корбар)
-      void refreshUser();
+      runRound(round);
     } catch (e) {
       if (!aliveRef.current) return;
       setErr(e instanceof ApiError ? e.message : t("errNetwork"));
@@ -604,6 +627,48 @@ export default function PenaltyPage() {
       busyRef.current = false;
     }
   };
+
+  /**
+   * Free-aim shot — the orange Shoot button.
+   * Clears any stale round FIRST (a previous loss used to stay stuck on screen), then
+   * runs the SAME pipeline as handlePlay so the round really animates and settles.
+   */
+  const handleFreeAimShoot = useCallback(
+    async (shot: { x: number; y: number; speed_level: "green" | "yellow" | "red"; idempotency_key: string }) => {
+      // ⚠ reset the previous round BEFORE starting a new one
+      setErr(null);
+      setResult(null);
+      setShowBanner(false);
+      setFlight(null);
+      setPhase("loading");
+      busyRef.current = true;
+      ensureAudio();
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+
+      try {
+        const round = await api.playPenalty({
+          mode,
+          bet: betNum,
+          zone,
+          x: shot.x,
+          y: shot.y,
+          speed_level: shot.speed_level,
+          idempotency_key: shot.idempotency_key,
+        });
+        runRound(round);
+        return (round ?? {}) as unknown as Record<string, unknown>;
+      } catch (e) {
+        if (aliveRef.current) {
+          setErr(e instanceof ApiError ? e.message : t("errNetwork"));
+          setPhase("idle");
+          busyRef.current = false;
+        }
+        throw e;
+      }
+    },
+    [betNum, ensureAudio, mode, runRound, t, zone],
+  );
 
   const retryConfig = () => {
     setLoading(true);
@@ -728,20 +793,15 @@ export default function PenaltyPage() {
             <div className="pen-net" />
             <div className="pen-frame" />
 
-            {/* ⚽ FreeAim + PowerMeter VISUAL; server outcome independent; purely cosmetic
-                Only in shoot mode — otherwise the pad would sit on top of the zone buttons. */}
+            {/* ⚽ Free-aim (shoot mode only — in defend mode the pad would cover the zone
+                buttons). Sends {x,y,speed_level} to the API and runs the full round
+                pipeline through handleFreeAimShoot. */}
             {mode === "shoot" && (
               <PenaltyFreeAim
                 busy={isBusy}
                 dock={shootDock}
                 onAimChange={setFreeAim}
-                onShoot={async (shot: { x: number; y: number; speed_level: "green" | "yellow" | "red"; idempotency_key: string }) => {
-                  if (isBusy) return {};
-                  try {
-                    const round = await api.playPenalty({ mode, bet: betNum, zone, x: shot.x, y: shot.y, speed_level: shot.speed_level, idempotency_key: shot.idempotency_key });
-                    return (round ?? {}) as unknown as Record<string, unknown>;
-                  } catch (e) { console.error(e); throw e; }
-                }}
+                onShoot={handleFreeAimShoot}
               />
             )}
 

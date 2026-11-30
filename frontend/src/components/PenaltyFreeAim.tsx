@@ -35,7 +35,6 @@ export default function PenaltyFreeAim({ onShoot, busy = false, dock, onAimChang
   const [level, setLevel] = useState<SpeedLevel>("green");
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ShotResult | null>(null);
   const lastShot = useRef<{ x: number; y: number; speed_level: SpeedLevel; idempotency_key: string } | null>(null);
 
   // continuous green->yellow->red->yellow->green
@@ -49,9 +48,18 @@ export default function PenaltyFreeAim({ onShoot, busy = false, dock, onAimChang
     onAimChange?.(next);
   }, [onAimChange]);
 
+  /**
+   * Aim inside the GOAL BOX only.
+   * The pad is `absolute inset:0` inside `.pen-goal`, so the pad rect IS the goal rect →
+   * 0..1 here == 0..100% of the goal. Pointer events cover BOTH touch and mouse.
+   * Positions outside the goal are IGNORED (the target can never leave the frame).
+   */
   const onMove = useCallback((e: React.PointerEvent) => {
-    const r = areaRef.current?.getBoundingClientRect(); if (!r) return;
-    const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height; // allow outside 0..1 = MISS
+    const r = areaRef.current?.getBoundingClientRect();
+    if (!r || !r.width || !r.height) return;
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return; // outside the goal → ignore
     applyAim(x, y);
   }, [applyAim]);
 
@@ -67,13 +75,13 @@ export default function PenaltyFreeAim({ onShoot, busy = false, dock, onAimChang
     const shot = { x: aim.x, y: aim.y, speed_level: levelRef.current, idempotency_key: `penalty-${Date.now()}-${Math.random().toString(36).slice(2)}` };
     lastShot.current = shot;
     try {
-      const r = await onShoot(shot);
-      setResult(r ?? {}); setLevel(shot.speed_level);
+      await onShoot(shot); // the page runs the full round (animation + banner + balance)
+      setLevel(shot.speed_level);
     } catch (err) { console.error("[PenaltyFreeAim]", err); setError("Хатои API"); }
     finally { setIsBusy(false); }
   }, [aim, onShoot, isBusy, busy]);
 
-  const retry = useCallback(async () => { if (lastShot.current) { /* retry same shot/idempotency */ try { setIsBusy(true); setError(null); const r = await onShoot(lastShot.current); setResult(r ?? {}); } catch (e) { console.error(e); setError("Хатои API"); } finally { setIsBusy(false); } } }, [onShoot]);
+  const retry = useCallback(async () => { if (lastShot.current) { /* retry same shot/idempotency */ try { setIsBusy(true); setError(null); await onShoot(lastShot.current); } catch (e) { console.error(e); setError("Хатои API"); } finally { setIsBusy(false); } } }, [onShoot]);
 
   const busyNow = isBusy || busy;
 
@@ -82,7 +90,7 @@ export default function PenaltyFreeAim({ onShoot, busy = false, dock, onAimChang
       <div className="pen-dock-meter"><PowerMeter levelRef={levelRef} running={!busyNow} /></div>
       <button type="button" onClick={() => void shoot()} disabled={busyNow} className="pen-dock-shoot">Shoot</button>
       {error && <p className="pen-dock-error">{error} <button type="button" onClick={() => void retry()} className="underline">Retry</button></p>}
-      {result && <p className="pen-dock-result">{result?.result ?? result?.goal ?? ""}{result?.miss ? " MISS" : ""}</p>}
+      {/* No raw API enum here — the page shows the localized win/loss banner. */}
     </>
   );
 
@@ -98,7 +106,8 @@ export default function PenaltyFreeAim({ onShoot, busy = false, dock, onAimChang
       >
         {/* server goal bounds: GOAL_X0/Y0=0.15/0.22 → 0.85/0.80 of this pad */}
         <div className="pen-free-aim-frame" />
-        <div className="pen-aim-dot" style={{ left: `${Math.max(-20, Math.min(120, aim.x * 100))}%`, top: `${Math.max(-20, Math.min(120, aim.y * 100))}%` }} />
+        {/* clamped 0..100% → the glowing circle always stays inside the goal frame */}
+        <div className="pen-aim-dot" style={{ left: `${Math.max(0, Math.min(100, aim.x * 100))}%`, top: `${Math.max(0, Math.min(100, aim.y * 100))}%` }} />
       </div>
       {dock ? createPortal(docked, dock) : dock === undefined ? docked : null}
     </section>
