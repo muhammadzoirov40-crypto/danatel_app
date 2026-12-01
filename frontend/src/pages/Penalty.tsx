@@ -596,7 +596,7 @@ export default function PenaltyPage() {
 
   // 🤺 Дуэл 1v1 — экрани алоҳида (header/баланс/садои худи Пеналти)
   if (view === "duel") {
-    return <PenaltyDuel onExit={() => setView("solo")} />;
+    return <PenaltyDuel onExit={() => setView("solo")} muted={muted} />;
   }
 
   return (

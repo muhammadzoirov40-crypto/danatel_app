@@ -43,7 +43,61 @@ const POWER_BY_SPEED: Record<"green" | "yellow" | "red", number> = {
 };
 const MAX_KICKS = 10;
 const CHOICE_SEC = 15;
-const ANIM_MS = 2300;
+// ⚽ Воқеаи лагг: паридан (~0.55 с) + МУҚИМ мондан (~1 с); баннер алоҳида ~1.5 с
+const ANIM_MS = 2500;
+const BANNER_MS = 1500;
+
+// ── Ҷавоби ҳар лагад: гол / сэйв / мимо (аз `result`, бе тахмин) ──
+type KickKind = "goal" | "saved" | "miss";
+
+function kickKind(k: DuelKick): KickKind {
+  if (k.result === "goal") return "goal";
+  if (k.result === "saved") return "saved";
+  return "miss"; // wide | over | post | bar
+}
+
+function kickIcon(k: DuelKick): string {
+  const kind = kickKind(k);
+  return kind === "goal" ? "⚽" : kind === "saved" ? "🧤" : "❌";
+}
+
+/** Баннери асосӣ (req: Tajik, contrast, icon). */
+function kickHeadline(kind: KickKind): string {
+  if (kind === "goal") return "ГОЛ! ⚽";
+  if (kind === "saved") return "СЭЙВ! 🧤";
+  return "БОЛО АЗ ДАРВОЗА / МИМО ❌";
+}
+
+/** Паёми ШАХСӢ (req3): тирифтари / дарвозабон + ранги манфаъ ё зарар. */
+function kickMessage(k: DuelKick, myId: number): { text: string; good: boolean } {
+  const kind = kickKind(k);
+  if (k.shooter_id === myId) {
+    if (kind === "goal") return { text: "Шумо гол задед!", good: true };
+    if (kind === "saved") return { text: "Дарвозабон гирифт", good: false };
+    return { text: "Мимо задед", good: false };
+  }
+  // дарвозабон (myId === k.defender_id)
+  if (kind === "saved") return { text: "Шумо гирифтед!", good: true };
+  if (kind === "goal") return { text: "Гол хӯрдед", good: false };
+  return { text: "Рақиб мимо зад", good: true };
+}
+
+/** Титр ба шахси корбар + ранги манфаъ. */
+function kickTone(k: DuelKick, myId: number): "good" | "bad" {
+  return kickMessage(k, myId).good ? "good" : "bad";
+}
+
+/** 📳 + sound-toggle: тиришиш танҳо ГОЛ/СЭЙВ ва танҳо ҳангоми !muted. */
+function vibrateOnKick(k: DuelKick, muted: boolean): void {
+  if (muted) return;
+  const kind = kickKind(k);
+  if (kind !== "goal" && kind !== "saved") return;
+  try {
+    navigator.vibrate?.(kind === "goal" ? [18, 26, 18] : 32);
+  } catch {
+    /* vibration дастрас нест */
+  }
+}
 
 function formatMoney(value: number | string): string {
   const num = typeof value === "number" ? value : Number(value);
@@ -71,9 +125,11 @@ type LeaveMode = "exit" | "menu" | "forfeit";
 
 interface Props {
   onExit: () => void;
+  /** 🔇 Сари ҳуқуқи solo penalty (localStorage danatel_penalty_muted) — барои sound/vibration */
+  muted?: boolean;
 }
 
-export default function PenaltyDuel({ onExit }: Props) {
+export default function PenaltyDuel({ onExit, muted = false }: Props) {
   const { t, user, balance, refreshUser } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -87,10 +143,13 @@ export default function PenaltyDuel({ onExit }: Props) {
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const [pendingDive, setPendingDive] = useState<{ x: number; y: number } | null>(null);
   const [kickAnim, setKickAnim] = useState<DuelKick | null>(null);
+  const [banner, setBanner] = useState<DuelKick | null>(null);
+  const [kicks, setKicks] = useState<DuelKick[]>([]); // таърихи фаврӣ (локал, бе API-нав)
   const [topUp, setTopUp] = useState(false);
 
   const seenKickRef = useRef(0);
   const animTimerRef = useRef<number | null>(null);
+  const bannerTimerRef = useRef<number | null>(null);
 
   // 🔗 /penalty?duel=CODE → кодро пур мекунад (барои қабул аз линк)
   useEffect(() => {
@@ -141,21 +200,33 @@ export default function PenaltyDuel({ onExit }: Props) {
     };
   }, [duelId, duelStatus]);
 
-  // ⚽ аниматсияи лагги ҳалшуда (2.3 с) — танҳо ҳангоми афзоиши раунд
+  // ⚽ Воқеаи лагги ҳалшуда — танҳо ҳангоми афзоиши раунд (req1+req2+req5+req6)
   const lastKickRound = duel?.last_kick?.round_num ?? 0;
   useEffect(() => {
     const k = duel?.last_kick;
     if (!k || k.round_num <= seenKickRef.current) return;
     seenKickRef.current = k.round_num;
+
+    // Сцена (паридан + муқим) ~2.5 с; баннер алоҳида ~1.5 с
     setKickAnim(k);
+    setBanner(k);
+    // Таърихи фаврӣ (req5): танҳо чизҳое, ки сервер ФИРИСТОД — бе тахмин
+    setKicks((prev) => [...prev.filter((x) => x.round_num !== k.round_num), k].slice(-24));
+
+    // 📳 + sound-toggle
+    vibrateOnKick(k, muted);
+
     if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
     animTimerRef.current = window.setTimeout(() => setKickAnim(null), ANIM_MS);
+    if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
+    bannerTimerRef.current = window.setTimeout(() => setBanner(null), BANNER_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastKickRound]);
+  }, [lastKickRound, muted]);
 
   useEffect(
     () => () => {
       if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+      if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
     },
     [],
   );
@@ -183,7 +254,11 @@ export default function PenaltyDuel({ onExit }: Props) {
   /** Дуэли нав/қабул → сифати раундҳои кӯҳна пок мешавад. */
   const beginDuel = useCallback((st: DuelState) => {
     seenKickRef.current = 0;
+    if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
     setKickAnim(null);
+    setBanner(null);
+    setKicks([]);
     setPendingDive(null);
     setErr(null);
     setDuel(st);
@@ -336,15 +411,7 @@ export default function PenaltyDuel({ onExit }: Props) {
     setSearchParams({}, { replace: true });
   }, [setSearchParams]);
 
-  // ── Натиҷаи лагг барои баннер ──
-  const kickBanner = kickAnim
-    ? kickAnim.result === "goal"
-      ? t("penaltyGoal")
-      : kickAnim.result === "saved"
-        ? t("penaltySave")
-        : t("duelMiss")
-    : null;
-
+  // ── Пайвасти тир/див + ахирин 5 лагад ──
   const ballStyle = kickAnim
     ? {
         left: `${7 + kickAnim.aim_x * 86}%`,
@@ -360,25 +427,11 @@ export default function PenaltyDuel({ onExit }: Props) {
       }
     : undefined;
 
-  const totalDots = Math.max(
-    MAX_KICKS,
-    (duel?.kicks_taken ?? 0) + (duel?.status === "active" ? 1 : 0),
-  );
-  const dots = duel
-    ? Array.from({ length: totalDots }, (_, i) => {
-        const shooterA = i % 2 === 0;
-        const shooterId = shooterA ? duel.player_a_id : duel.player_b_id ?? 0;
-        const taken = i < duel.kicks_taken;
-        const cls = !taken
-          ? i === duel.kicks_taken
-            ? "is-next"
-            : ""
-          : shooterId === myId
-            ? "is-mine"
-            : "is-opp";
-        return <span key={i} className={`duel-dot ${cls}`} aria-hidden="true" />;
-      })
-    : null;
+  // req4: нуқтаи ҳадаф + нуқтаи див дар тӯр + хати танҳо (dashed trail)
+  const sceneTarget = kickAnim ? { x: 7 + kickAnim.aim_x * 86, y: 11 + kickAnim.aim_y * 45 } : null;
+
+  // req5: ахирин 5 лагад (аз last_kick-ҳои ФАВРИИ сервер, ҷамъшуда локал)
+  const last5 = kicks.slice(-5);
 
   const iWon = !!duel && duel.winner_id === myId && myId !== 0;
   const stakeN = duel ? Number(duel.stake_tjs) || 0 : 0;
@@ -561,25 +614,32 @@ export default function PenaltyDuel({ onExit }: Props) {
         {/* ════════════ БОЗИ: лагг ════════════ */}
         {screen === "game" && duel && (
           <>
-            <div className="duel-hud">
-              <div className="duel-hud-side">
-                <b>{myGoals}</b>
-                <span>{t("duelYou")}</span>
-              </div>
-              <div className="duel-hud-mid">
-                <span className="duel-round">
-                  {duel.sudden_death
-                    ? t("duelSuddenDeath")
-                    : `${t("duelRound")} ${Math.min(duel.round_num, MAX_KICKS)}/${MAX_KICKS}`}
-                </span>
-                <div className="duel-dots" aria-hidden="true">
-                  {dots}
-                </div>
-              </div>
-              <div className="duel-hud-side">
-                <b>{oppGoals}</b>
-                <span>{t("duelOpponent")}</span>
-              </div>
+            {/* req5: score strip — «Шумо N : M Рақиб» + «Лагад N/10»/«Сударбозӣ» + ахирин 5 (⚽/🧤/❌) */}
+            <div className="duel-score-strip" aria-live="polite" aria-atomic="true">
+              <span className="duel-score-main">
+                <span className="duel-score-label">Шумо</span>
+                <b className="duel-score-num">{myGoals}</b>
+                <i className="duel-score-sep">:</i>
+                <b className="duel-score-num">{oppGoals}</b>
+                <span className="duel-score-label">Рақиб</span>
+              </span>
+              <span className="duel-score-progress">
+                {duel.sudden_death ? "Сударбозӣ" : `Лагад ${duel.kicks_taken}/${MAX_KICKS}`}
+              </span>
+              <span className="duel-last5" aria-label="аксари охирин 5 лагад">
+                {last5.length === 0 && (
+                  <span className="duel-lastkick is-empty" aria-hidden="true">·</span>
+                )}
+                {last5.map((k) => (
+                  <span
+                    key={k.round_num}
+                    className={`duel-lastkick is-${kickKind(k)}`}
+                    title={`#${k.round_num}`}
+                  >
+                    {kickIcon(k)}
+                  </span>
+                ))}
+              </span>
             </div>
 
             <div className="duel-timer" role="timer" aria-label={t("duelTimeLeft")}>
@@ -604,8 +664,23 @@ export default function PenaltyDuel({ onExit }: Props) {
                   : t("duelWaitOpponent")}
             </p>
 
-            <div className="pen-scene duel-scene">
-              <svg
+            <div className="duel-scene-wrap">
+              {/* req2: баннери баланди зидди; НЕ дарвоза/тугмаро мепӯшад; ~1.5 с */}
+              {banner && (
+                <div
+                  className={`duel-kick-banner duel-banner-${kickKind(banner)}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className="duel-banner-head">{kickHeadline(kickKind(banner))}</span>
+                  <span className={`duel-banner-personal is-${kickTone(banner, myId)}`}>
+                    {kickMessage(banner, myId).text}
+                  </span>
+                </div>
+              )}
+
+              <div className="pen-scene duel-scene">
+                <svg
                 className="pen-pitch"
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
@@ -661,6 +736,7 @@ export default function PenaltyDuel({ onExit }: Props) {
                     <KeeperArt />
                   </div>
                 </div>
+
               </div>
 
               <div className="pen-spot" aria-hidden="true" />
@@ -672,15 +748,34 @@ export default function PenaltyDuel({ onExit }: Props) {
                 <BallArt />
               </div>
 
-              {kickBanner && (
-                <div
-                  className={`duel-kick-banner ${kickAnim?.goal ? "is-goal" : ""}`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  <strong>{kickBanner}</strong>
-                </div>
+              {/* req4: нуқтаи ҳадаф + нуқтаи див (scene-level, болои trail) */}
+              {kickAnim && sceneTarget && (
+                <>
+                  <span
+                    className="duel-target-marker"
+                    style={{ left: `${sceneTarget.x}%`, top: `${sceneTarget.y}%` }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="duel-dive-marker"
+                    style={{ left: `${7 + kickAnim.dive_x * 86}%`, top: `${11 + kickAnim.dive_y * 45}%` }}
+                    aria-hidden="true"
+                  />
+                </>
               )}
+
+              {/* req4: xati dashed ball→target (танҳо дар лагад) */}
+              {kickAnim && sceneTarget && (
+                <svg
+                  className="duel-trail"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <line x1={50} y1={92} x2={sceneTarget.x} y2={sceneTarget.y} />
+                </svg>
+              )}
+            </div>
             </div>
 
             {/* Дock: барои тирифтари майдони PowerMeter+Shoot аз PenaltyFreeAim
