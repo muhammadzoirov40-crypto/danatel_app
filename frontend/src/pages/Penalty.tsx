@@ -819,7 +819,6 @@ export default function PenaltyPage() {
 
           <div className={`pen-goal ${showBanner && result?.goal ? "is-shaking" : ""}`} ref={goalRef}>
             <div className="pen-net" />
-            <div className="pen-frame" />
 
             {/* ⚽ Free-aim (shoot mode only — in defend mode the pad would cover the zone
                 buttons). Sends {x,y,speed_level} to the API and runs the full round

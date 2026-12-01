@@ -105,7 +105,6 @@ export default function PenaltyFreeAim({ onShoot, busy = false, dock, onAimChang
         aria-label="Гол"
       >
         {/* server goal bounds: GOAL_X0/Y0=0.15/0.22 → 0.85/0.80 of this pad */}
-        <div className="pen-free-aim-frame" />
         {/* clamped 0..100% → the glowing circle always stays inside the goal frame */}
         <div className="pen-aim-dot" style={{ left: `${Math.max(0, Math.min(100, aim.x * 100))}%`, top: `${Math.max(0, Math.min(100, aim.y * 100))}%` }} />
       </div>
