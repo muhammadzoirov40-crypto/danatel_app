@@ -46,6 +46,14 @@ const CHOICE_SEC = 15;
 // ⚽ Воқеаи лагг: паридан (~0.55 с) + МУҚИМ мондан (~1 с); баннер алоҳида ~1.5 с
 const ANIM_MS = 2500;
 const BANNER_MS = 1500;
+// ⏳ мӯҳлати инвайт = INVITE_TTL_MIN (backend) = 10 дақиқа → 10:00 … 0:00
+const INVITE_TTL_MS = 10 * 60 * 1000;
+
+/** Формати шумораи зинда: 10:00 → 9:59 → … → 0:00 */
+function fmtInviteLeft(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
 
 // ── Ҷавоби ҳар лагад: гол / сэйв / мимо (аз `result`, бе тахмин) ──
 type KickKind = "goal" | "saved" | "miss";
@@ -150,6 +158,9 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
   const seenKickRef = useRef(0);
   const animTimerRef = useRef<number | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
+  // ⏳ зиндаи инвайт: anchor = лаҳзаи воридшавӣ ба экрани интизор
+  const [inviteDeadline, setInviteDeadline] = useState<number | null>(null);
+  const [inviteLeft, setInviteLeft] = useState(INVITE_TTL_MS);
 
   // 🔗 /penalty?duel=CODE → кодро пур мекунад (барои қабул аз линк)
   useEffect(() => {
@@ -166,6 +177,23 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
         : duel.status === "finished"
           ? "result"
           : "menu"; // expired (ғайричашмдошт) → меню
+
+  // ⏳ мӯҳлати инвайт 10:00 → 0:00 (танҳо ҳангоми `created`)
+  useEffect(() => {
+    if (screen === "waiting") {
+      setInviteDeadline((prev) => prev ?? Date.now() + INVITE_TTL_MS);
+    } else {
+      setInviteDeadline(null);
+    }
+  }, [screen]);
+
+  useEffect(() => {
+    if (inviteDeadline == null) return;
+    const update = () => setInviteLeft(Math.max(0, inviteDeadline - Date.now()));
+    update();
+    const id = window.setInterval(update, 500);
+    return () => window.clearInterval(id);
+  }, [inviteDeadline]);
 
   // ⏱️ тики соат барои шумораи 15 сония
   useEffect(() => {
@@ -333,6 +361,14 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
     },
     [busy, duel, msg, onExit, refreshUser, setSearchParams, t],
   );
+
+  // ⏳ 0:00 → «мӯҳлат гузашт» (1.5 с) → бекоркунӣ (пули банд нашудааст) → меню
+  useEffect(() => {
+    if (screen !== "waiting" || inviteLeft > 0) return;
+    const id = window.setTimeout(() => void doLeave("menu"), 1500);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, inviteLeft]);
 
   const copyLink = useCallback(async () => {
     if (!duel?.invite_code) return;
@@ -577,6 +613,18 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
           <div className="duel-waiting">
             <Loader2 className="animate-spin duel-wait-spin" size={28} />
             <h2 className="duel-wait-title">{t("duelWaiting")}</h2>
+
+            {/* ⏳ шумораи зинда: 10:00 → 0:00 */}
+            <div
+              className={`duel-invite-timer${inviteLeft <= 0 ? " is-expired" : ""}`}
+              role="timer"
+            >
+              <Timer size={14} aria-hidden="true" />
+              <b>{fmtInviteLeft(inviteLeft)}</b>
+            </div>
+            {inviteLeft <= 0 && (
+              <p className="duel-invite-expired">{t("duelInviteExpired")}</p>
+            )}
 
             <button
               type="button"

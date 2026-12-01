@@ -3622,6 +3622,35 @@ html[data-anim="off"] .admin-accordion-inner {
   font-size: 17px;
   font-weight: 900;
 }
+/* ⏳ шумораи зиндаи инвайт 10:00 → 0:00 */
+.duel-invite-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border: 1.5px solid var(--pen-line);
+  border-radius: 999px;
+  background: var(--pen-soft);
+  color: var(--pen-green-dark);
+}
+.duel-invite-timer b {
+  font-size: 20px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.duel-invite-timer.is-expired {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #dc2626;
+}
+.duel-invite-expired {
+  margin: 0;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 800;
+}
 .duel-code-box {
   display: flex;
   flex-direction: column;
