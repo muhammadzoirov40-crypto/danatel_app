@@ -988,3 +988,13 @@ class BonusSettingsAudit(Base):
     new_threshold_diram: Mapped[int] = mapped_column(Integer)
     new_percent: Mapped[int] = mapped_column(Integer)
     ip: Mapped[str | None] = mapped_column(String(64))
+
+
+# =====================================================================
+# DUEL 1v1 (last import: duel_models needs User from this module)
+# =====================================================================
+from app.models import duel_models as _duel_models  # noqa: E402,F401
+
+Duel = _duel_models.Duel
+DuelKick = _duel_models.DuelKick
+DuelStateSnapshot = _duel_models.DuelStateSnapshot
