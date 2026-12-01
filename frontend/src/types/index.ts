@@ -397,6 +397,72 @@ export interface PenaltyRoundRow {
   created_at: string;
 }
 
+/** 🤺 Лагги ҳалшудаи дуэл (пас аз интихоби ҳарду) */
+export interface DuelKick {
+  round_num: number;
+  shooter_id: number;
+  defender_id: number;
+  aim_x: number;
+  aim_y: number;
+  power: number;
+  dive_x: number;
+  dive_y: number;
+  result: "goal" | "saved" | "wide" | "over" | "post" | "bar";
+  goal: boolean;
+  decided_at: string | null;
+}
+
+/** 🤺 Ҳолати дуэл барои як бозигар (polling 1 с) */
+export interface DuelState {
+  duel_id: number;
+  status: "created" | "active" | "finished" | "expired";
+  invite_code: string | null;
+  stake_tjs: string;
+  player_a_id: number;
+  player_b_id: number | null;
+  kicks_taken: number;
+  round_num: number;
+  sudden_death: boolean;
+  score: { a: number; b: number };
+  shooter_id: number | null;
+  defender_id: number | null;
+  my_role: "shooter" | "defender" | null;
+  my_choice_submitted: boolean;
+  opponent_choice_submitted: boolean;
+  my_choice: {
+    aim_x?: number;
+    aim_y?: number;
+    power?: number;
+    dive_x?: number;
+    dive_y?: number;
+  } | null;
+  deadline: string | null;
+  last_kick: DuelKick | null;
+  winner_id: number | null;
+  finished: boolean;
+  payout_paid: boolean;
+  forfeit?: {
+    forfeit: boolean;
+    loser_id: number;
+    winner_id: number;
+    pot: string;
+    commission: string;
+    payout: string;
+  } | null;
+}
+
+/** 🤺 Ҷавоби тарк кардан / бекоркунӣ / пардохт */
+export interface DuelResult {
+  cancelled: boolean;
+  forfeit: boolean;
+  loser_id: number | null;
+  already_paid: boolean;
+  winner_id: number | null;
+  pot: string;
+  commission: string;
+  payout: string;
+}
+
 export interface AdminUser {
   id: number;
   phone?: string | null;

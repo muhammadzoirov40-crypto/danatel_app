@@ -21,6 +21,7 @@ from app.routers import (
     auth,
     bonus,
     coins,
+    duel,
     errors,
     game_ids,
     games,
@@ -114,6 +115,7 @@ app.include_router(bonus.admin_settings_router)
 app.include_router(coins.router)
 app.include_router(penalty.router)
 app.include_router(penalty.admin_router)
+app.include_router(duel.router)
 app.include_router(topups.router)
 app.include_router(topup_bonus.router)
 app.include_router(topup_bonus.admin_router)

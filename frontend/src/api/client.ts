@@ -43,6 +43,8 @@ import type {
   PenaltyConfig,
   PenaltyPlayResult,
   PenaltyRoundRow,
+  DuelState,
+  DuelResult,
   LoginBlock,
   ProductBuyers,
   UserDetails,
@@ -450,6 +452,31 @@ export const api = {
     request<PenaltyPlayResult>("/penalty/play", { method: "POST", body: JSON.stringify(data) }),
   /** Охирин даврҳои ман */
   penaltyHistory: () => request<PenaltyRoundRow[]>("/penalty/history"),
+
+  // ========================== 🤺 ДУЭЛ 1v1 ==========================
+  /** Эълони дуэл (стейк) → инвайт-код + ҳолат */
+  duelCreate: (stake: number) =>
+    request<DuelState>("/duel/create", { method: "POST", body: JSON.stringify({ stake_tjs: stake }) }),
+  /** Қабул бо инвайт-код (эскроу дар ЯК транзаксия) */
+  duelAccept: (code: string) =>
+    request<DuelState>(`/duel/${encodeURIComponent(code)}/accept`, { method: "POST" }),
+  /** Ҳолат барои polling (1 с) — интихоби қаблан воридшуда ҲЕҶ ГОҲ намерасад */
+  duelState: (duelId: number) => request<DuelState>(`/duel/${duelId}/state`),
+  /** Интихоби пинҳони раунд (idempotency_key такрорӣ = бе тағйир) */
+  duelChoose: (
+    duelId: number,
+    data: {
+      aim_x?: number;
+      aim_y?: number;
+      power?: number;
+      dive_x?: number;
+      dive_y?: number;
+      idempotency_key?: string;
+    },
+  ) => request<DuelState>(`/duel/${duelId}/choose`, { method: "POST", body: JSON.stringify(data) }),
+  /** Тарк кардан (forfeit) ё бекор кардани эълони беқабул */
+  duelLeave: (duelId: number) =>
+    request<DuelResult>(`/duel/${duelId}/leave`, { method: "POST" }),
 
   // ========================== АДМИН ==========================
   stats: () => request<AdminStats>("/admin/stats"),

@@ -335,6 +335,16 @@ def create_duel(db: Session, *, player_a_id: int, stake_tjs: Any,
         )
         .limit(1)
     ).scalar_one_or_none()
+    # Эълони кӯҳнаи қабулнамуда (мӯҳлат гузашт) → expired → ҷои дуэли нав мешавад
+    if (
+        existing is not None
+        and existing.status == STATUS_CREATED
+        and existing.expires_at is not None
+        and existing.expires_at <= now
+    ):
+        existing.status = STATUS_EXPIRED
+        db.commit()
+        existing = None
     if existing is not None:
         raise DuelError("Шумо аллакай дар як дуэли фаъол ҳастед")
 
@@ -598,12 +608,32 @@ def _forfeit_locked(db: Session, duel: Duel, loser_id: int, now: datetime) -> di
 
 def leave_duel(db: Session, *, duel_id: int, user_id: int,
                now: datetime | None = None) -> dict:
-    """Баромадан аз дуэль = қатъи бозӣ → тағйирёфта мебарад."""
+    """Баромадан аз дуэль = қатъи бозӣ → тағйирёфта мебарад.
+
+    Агар дуэл ҲАНУР дар ҳолати `created` бошад (ҳанӯр қабул нашуда →
+    ҳеҷ пул банд нашудааст) → эълонкунанда метавонад БЕКОР кунад:
+    бе тағйирёфта, бе пардохт, фавран ҷои дуэли нав кушода мешавад.
+    """
     now = now or datetime.utcnow()
     try:
         duel = _locked_duel(db, duel_id)
         if duel is None:
             raise DuelError("Дуэль ёфт нашуд")
+        if duel.status == STATUS_CREATED:
+            if duel.player_a_id != user_id:
+                raise DuelError("Дуэль фаъол нест")
+            duel.status = STATUS_EXPIRED
+            db.commit()
+            return {
+                "cancelled": True,
+                "forfeit": False,
+                "loser_id": None,
+                "already_paid": False,
+                "winner_id": None,
+                "pot": Decimal("0.00"),
+                "commission": Decimal("0.00"),
+                "payout": Decimal("0.00"),
+            }
         result = _forfeit_locked(db, duel, user_id, now)
         db.commit()
         return result

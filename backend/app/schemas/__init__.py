@@ -383,6 +383,83 @@ class PenaltyRoundOut(BaseModel):
 
 
 # =====================================================================
+# 🤺 ДУЭЛ 1v1 (Фаза 2 — API)
+# =====================================================================
+
+
+class DuelCreateIn(BaseModel):
+    """Сохтани дуэл — танҳо стейк (5/10/50/100/500 сомонӣ)."""
+
+    stake_tjs: Decimal = Field(gt=0, allow_inf_nan=False)
+
+
+class DuelChooseIn(BaseModel):
+    """Интихоби пинҳони раунд: тирифтари aim+power, дарвозабон dive.
+
+    Фронт метавонад ҳамаи майдонҳоро фиристад — сервис танҳо майдонҳои
+    НАВБАТИ ХУДРО мегирад (раунд навбатан аст). Санҷиши ҳудуд дар ҷои худ.
+    """
+
+    aim_x: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
+    aim_y: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
+    power: int | None = Field(default=None, ge=1, le=5)
+    dive_x: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
+    dive_y: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
+    idempotency_key: str | None = Field(default=None, max_length=64)
+
+
+class DuelScoreOut(BaseModel):
+    """Ҳисоби голҳо: A = эълонкунанда, B = қабулкунанда."""
+
+    a: int = 0
+    b: int = 0
+
+
+class DuelStateOut(BaseModel):
+    """Ҳолати дуэль барои ЯК бозигар (polling 1 с).
+
+    ⛔ Интихоби пинҳони қаблан воридшуда ҲЕҶ ГОҲ дар ин ҷо намеравад —
+    танҳо `my_choice` (хоиши худ) ва `last_kick` (лагги қаблан ҳалшуда).
+    """
+
+    duel_id: int
+    status: str
+    invite_code: str | None = None
+    stake_tjs: Decimal
+    player_a_id: int
+    player_b_id: int | None = None
+    kicks_taken: int = 0
+    round_num: int = 0
+    sudden_death: bool = False
+    score: DuelScoreOut = DuelScoreOut()
+    shooter_id: int | None = None
+    defender_id: int | None = None
+    my_role: str | None = None  # shooter | defender | None
+    my_choice_submitted: bool = False
+    opponent_choice_submitted: bool = False
+    my_choice: dict | None = None
+    deadline: str | None = None  # ISO-вакти охири интихоб (15 с)
+    last_kick: dict | None = None
+    winner_id: int | None = None
+    finished: bool = False
+    payout_paid: bool = False
+    forfeit: dict | None = None  # танҳо ҳангоми тағйирёфта
+
+
+class DuelResultOut(BaseModel):
+    """Натиҷаи пардохт/тағйирёфта (барои экранаи натиҷа)."""
+
+    cancelled: bool = False  # эълони беқабул бекор шуд (пули банд нашудааст)
+    forfeit: bool = False
+    loser_id: int | None = None
+    already_paid: bool = False
+    winner_id: int | None = None
+    pot: Decimal = Decimal("0")
+    commission: Decimal = Decimal("0")
+    payout: Decimal = Decimal("0")
+
+
+# =====================================================================
 # 🛠️ АДМИН — ТАНГА
 # =====================================================================
 

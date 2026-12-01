@@ -3512,3 +3512,488 @@ html[data-anim="off"] .admin-accordion-inner {
     margin-top: 7px;
   }
 }
+
+/* ═════════════════════════════════════════════════════════════════
+   🤺 ДУЭЛ 1v1 — экран дар саҳифаи Пеналти (mobile-first 320→390)
+   ═════════════════════════════════════════════════════════════════ */
+
+/* Тугмаи «Дуэл 1v1» дар controls-и solo */
+.pen-duel-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  border: 1.5px dashed var(--pen-green);
+  border-radius: 16px;
+  background: rgba(16, 165, 107, 0.07);
+  color: var(--pen-green-dark);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.18s ease, transform 0.12s ease;
+}
+.pen-duel-entry:hover:not(:disabled) {
+  background: rgba(16, 165, 107, 0.13);
+}
+.pen-duel-entry:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.pen-duel-entry:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── Сарлавҳа: нишони Дуэл ── */
+.duel-topbar-title {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: rgba(16, 165, 107, 0.12);
+  color: var(--pen-green-dark);
+}
+
+/* ── МЕНЮ: эълон / қабул ── */
+.duel-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 14px 18px;
+}
+.duel-menu-head {
+  text-align: center;
+}
+.duel-menu-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #16a34a, #0a8f5c);
+  color: #fff;
+  box-shadow: 0 12px 26px -14px rgba(16, 165, 107, 0.85);
+}
+.duel-sub {
+  margin: 6px 0 0;
+  color: var(--pen-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.duel-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.duel-or {
+  height: 0;
+  margin: 2px 8px;
+  border-top: 1.5px dashed var(--pen-line);
+}
+.duel-join-btn {
+  border: 1.5px solid var(--pen-green);
+  background: transparent;
+  color: var(--pen-green-dark);
+}
+.duel-join-btn:hover:not(:disabled) {
+  background: rgba(16, 165, 107, 0.08);
+}
+
+/* ── ИНТИЗОРИ ҚАБУЛ ── */
+.duel-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 20px;
+  text-align: center;
+}
+.duel-wait-spin {
+  color: var(--pen-green);
+}
+.duel-wait-title {
+  margin: 0;
+  color: var(--pen-ink);
+  font-size: 17px;
+  font-weight: 900;
+}
+.duel-code-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 12px;
+  border: 1.5px dashed var(--pen-green);
+  border-radius: 16px;
+  background: rgba(16, 165, 107, 0.06);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.18s ease;
+}
+.duel-code-box:hover {
+  background: rgba(16, 165, 107, 0.12);
+}
+.duel-code {
+  color: var(--pen-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(24px, 8vw, 30px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  user-select: all;
+}
+.duel-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pen-green-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+.duel-stake-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--pen-soft);
+  color: var(--pen-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.duel-stake-row b {
+  color: var(--pen-ink);
+  font-variant-numeric: tabular-nums;
+}
+.duel-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 44px;
+  border: 1.5px solid var(--pen-line);
+  border-radius: 14px;
+  background: var(--pen-soft);
+  color: var(--pen-muted);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.duel-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.duel-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── HUD: ҳисоб + раунд + нуқтаҳо ── */
+.duel-hud {
+  display: grid;
+  grid-template-columns: 58px 1fr 58px;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px 0;
+}
+.duel-hud-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.duel-hud-side b {
+  color: var(--pen-ink);
+  font-size: 24px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.duel-hud-side span {
+  color: var(--pen-muted);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.duel-hud-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.duel-round {
+  color: var(--pen-green-dark);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.duel-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.duel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pen-line);
+}
+.duel-dot.is-mine {
+  background: var(--pen-green);
+}
+.duel-dot.is-opp {
+  background: #f59e0b;
+}
+.duel-dot.is-next {
+  border: 1.5px solid var(--pen-green);
+  background: transparent;
+  animation: duel-pulse 1.1s ease-in-out infinite;
+}
+@keyframes duel-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+html[data-anim="off"] .duel-dot.is-next {
+  animation: none;
+}
+
+/* ── Соати 15 с ── */
+.duel-timer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px 0;
+  color: var(--pen-muted);
+}
+.duel-timer b {
+  min-width: 18px;
+  color: var(--pen-ink);
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.duel-timer-bar {
+  position: relative;
+  flex: 1;
+  max-width: 190px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--pen-soft);
+  overflow: hidden;
+}
+.duel-timer-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #16a34a, #84cc16);
+  transition: width 0.3s linear;
+}
+.duel-turn {
+  min-height: 16px;
+  margin: 5px 0 6px;
+  color: var(--pen-green-dark);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ── Сцена: див-пад + аниматсияи лагг ── */
+.duel-dive-pad {
+  z-index: 30;
+  cursor: crosshair;
+}
+.duel-keeper {
+  transition: left 0.5s ease-out, bottom 0.5s ease-out;
+}
+.duel-ball {
+  transition: left 0.5s ease-out, top 0.5s ease-out;
+}
+.duel-kick-banner {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 40;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: clamp(22px, 7vw, 28px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: duel-pop 0.35s ease both;
+}
+.duel-kick-banner.is-goal {
+  background: linear-gradient(180deg, #16a34a, #0a8f5c);
+  box-shadow: 0 14px 34px -16px rgba(16, 165, 107, 0.9);
+}
+@keyframes duel-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+html[data-anim="off"] .duel-kick-banner {
+  animation: none;
+}
+
+/* ── Dock (PowerMeter+Shoot portal / тугмаи див / интизор) ── */
+.duel-dock {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px 0;
+}
+.duel-wait-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--pen-muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+.duel-leave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: calc(100% - 24px);
+  height: 42px;
+  margin: 10px 12px 6px;
+  border: 1.5px solid var(--pen-line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--pen-muted);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.duel-leave:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.duel-leave:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── НАТИҶА ── */
+.duel-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 22px;
+  text-align: center;
+}
+.duel-result-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+  background: var(--pen-soft);
+  color: var(--pen-muted);
+}
+.duel-result-icon.is-win {
+  background: linear-gradient(180deg, #16a34a, #0a8f5c);
+  color: #fff;
+  box-shadow: 0 14px 30px -16px rgba(16, 165, 107, 0.9);
+}
+.duel-result-title {
+  margin: 0;
+  color: var(--pen-ink);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.duel-result-score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--pen-ink);
+  font-size: 40px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.duel-result-score i {
+  color: var(--pen-muted);
+  font-style: normal;
+  font-size: 26px;
+}
+.duel-payout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: rgba(16, 165, 107, 0.1);
+  color: var(--pen-muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+.duel-payout b {
+  color: var(--pen-green-dark);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.duel-result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* ── Экрани хурд (320×700 / 360×640): фишурда, то ҳама якҷо шавад ── */
+@media (max-width: 359px) {
+  .duel-menu,
+  .duel-waiting,
+  .duel-result {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .duel-hud {
+    grid-template-columns: 48px 1fr 48px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .duel-hud-side b {
+    font-size: 21px;
+  }
+  .duel-code {
+    font-size: 22px;
+    letter-spacing: 0.1em;
+  }
+}

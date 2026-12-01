@@ -1,0 +1,794 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Loader2,
+  LogOut,
+  Shield,
+  Swords,
+  Target,
+  Timer,
+  Trophy,
+  Wallet,
+} from "lucide-react";
+import { api, ApiError } from "../api/client";
+import PenaltyFreeAim, { type ShotResult } from "./PenaltyFreeAim";
+import { BallArt, KeeperArt } from "./PenaltyArt";
+import TopUpModal from "./TopUpModal";
+import { useApp } from "../context/AppContext";
+import type { DuelKick, DuelState } from "../types";
+
+/**
+ * 🤺 Экрани «Дуэл 1v1» дар дохили саҳифаи Пеналти.
+ *
+ * Қоидаҳои UI:
+ *   menu     → эълон (стейк 5/10/50/100/500) Ё қабул бо код/линк
+ *   waiting  → инвайт-код + нусхабардории линк + интизор (polling 1 с)
+ *   game     → 10 лагг: тирифтари = ҳамон aim-pad + PowerMeter + Shoot
+ *              (PenaltyFreeAim), дарвозабон = интихоби нуқтаи див;
+ *              15 с соат; ҳисоб; баъди ҳал → ГОЛ/МИМО/СЭЙВ (2.3 с)
+ *   result   → ғолиб + пардохт (пот − 10% комиссия) / тағйирёфта
+ *
+ * Ҳифзи интихоб: state ҲЕҶ ГОҲ интихоби қаблан воридшудаи рақибро
+ * намерасонад — танҳо `my_choice` (хоиши худ) + `last_kick` (ҳалшуда).
+ * Соати сервер UTC-и бе timezone → барои 15 с ҳамчун UTC хонда мешавад.
+ */
+const STAKES = [5, 10, 50, 100, 500] as const;
+const POWER_BY_SPEED: Record<"green" | "yellow" | "red", number> = {
+  green: 1,
+  yellow: 3,
+  red: 5,
+};
+const MAX_KICKS = 10;
+const CHOICE_SEC = 15;
+const ANIM_MS = 2300;
+
+function formatMoney(value: number | string): string {
+  const num = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(num)) return "0";
+  return num.toLocaleString("tj-TJ", { maximumFractionDigits: 2 });
+}
+
+/** Сервер: `datetime.utcnow().isoformat()` → "2026-12-01T12:00:00" (бе Z). */
+function parseServerUtc(iso: string): number {
+  const hasZone = /Z$|[+-]\d{2}:\d{2}$/.test(iso);
+  return Date.parse(hasZone ? iso : `${iso}Z`);
+}
+
+function inviteLink(code: string): string {
+  const path = `/penalty?duel=${encodeURIComponent(code)}`;
+  try {
+    return `${window.location.origin}${path}`;
+  } catch {
+    return path;
+  }
+}
+
+type Screen = "menu" | "waiting" | "game" | "result";
+type LeaveMode = "exit" | "menu" | "forfeit";
+
+interface Props {
+  onExit: () => void;
+}
+
+export default function PenaltyDuel({ onExit }: Props) {
+  const { t, user, balance, refreshUser } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [duel, setDuel] = useState<DuelState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [stake, setStake] = useState<number>(5);
+  const [code, setCode] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [, setTick] = useState(0);
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const [pendingDive, setPendingDive] = useState<{ x: number; y: number } | null>(null);
+  const [kickAnim, setKickAnim] = useState<DuelKick | null>(null);
+  const [topUp, setTopUp] = useState(false);
+
+  const seenKickRef = useRef(0);
+  const animTimerRef = useRef<number | null>(null);
+
+  // 🔗 /penalty?duel=CODE → кодро пур мекунад (барои қабул аз линк)
+  useEffect(() => {
+    const c = searchParams.get("duel");
+    if (c) setCode(c.trim().toUpperCase());
+  }, [searchParams]);
+
+  const screen: Screen = !duel
+    ? "menu"
+    : duel.status === "created"
+      ? "waiting"
+      : duel.status === "active"
+        ? "game"
+        : duel.status === "finished"
+          ? "result"
+          : "menu"; // expired (ғайричашмдошт) → меню
+
+  // ⏱️ тики соат барои шумораи 15 сония
+  useEffect(() => {
+    if (screen !== "game") return;
+    const id = window.setInterval(() => setTick((n) => n + 1), 300);
+    return () => window.clearInterval(id);
+  }, [screen]);
+
+  // 📡 polling 1 с: created = интизори қабул, active = бозӣ
+  const duelId = duel?.duel_id ?? null;
+  const duelStatus = duel?.status ?? null;
+  useEffect(() => {
+    if (duelId == null) return;
+    if (duelStatus !== "created" && duelStatus !== "active") return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const next = await api.duelState(duelId);
+        if (alive) setDuel(next);
+      } catch (e) {
+        // 401/404 → ҷудо шудан; шабакаи муваққатӣ → дар такрори навбатӣ
+        if (alive && e instanceof ApiError && (e.status === 401 || e.status === 404)) {
+          setErr(e.message);
+          setDuel(null);
+        }
+      }
+    };
+    const id = window.setInterval(() => void poll(), 1000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [duelId, duelStatus]);
+
+  // ⚽ аниматсияи лагги ҳалшуда (2.3 с) — танҳо ҳангоми афзоиши раунд
+  const lastKickRound = duel?.last_kick?.round_num ?? 0;
+  useEffect(() => {
+    const k = duel?.last_kick;
+    if (!k || k.round_num <= seenKickRef.current) return;
+    seenKickRef.current = k.round_num;
+    setKickAnim(k);
+    if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    animTimerRef.current = window.setTimeout(() => setKickAnim(null), ANIM_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastKickRound]);
+
+  useEffect(
+    () => () => {
+      if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
+    },
+    [],
+  );
+
+  // 💰 натиҷаи охир → баланс/корбар нав
+  useEffect(() => {
+    if (screen === "result") void refreshUser();
+  }, [screen, refreshUser]);
+
+  const myId = user?.id ?? 0;
+  const isMine = duel ? myId === duel.player_a_id : false;
+  const myGoals = duel ? (isMine ? duel.score.a : duel.score.b) : 0;
+  const oppGoals = duel ? (isMine ? duel.score.b : duel.score.a) : 0;
+  const myChoice = duel?.my_choice_submitted ?? false;
+  const oppChoice = duel?.opponent_choice_submitted ?? false;
+  const role = duel?.my_role ?? null;
+
+  const secondsLeft = duel?.deadline
+    ? Math.max(0, Math.ceil((parseServerUtc(duel.deadline) - Date.now()) / 1000))
+    : CHOICE_SEC;
+
+  const showShooterPad =
+    screen === "game" && role === "shooter" && !myChoice && !kickAnim;
+
+  /** Дуэли нав/қабул → сифати раундҳои кӯҳна пок мешавад. */
+  const beginDuel = useCallback((st: DuelState) => {
+    seenKickRef.current = 0;
+    setKickAnim(null);
+    setPendingDive(null);
+    setErr(null);
+    setDuel(st);
+  }, []);
+
+  const msg = useCallback(
+    (e: unknown) => (e instanceof ApiError ? e.message : t("errNetwork")),
+    [t],
+  );
+
+  const doCreate = useCallback(async () => {
+    if (busy || !user) return;
+    if (balance < stake) {
+      setErr(t("insufficientBalance"));
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    try {
+      beginDuel(await api.duelCreate(stake));
+    } catch (e) {
+      setErr(msg(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [balance, beginDuel, busy, msg, stake, t, user]);
+
+  const doJoin = useCallback(async () => {
+    if (busy) return;
+    const c = code.trim().toUpperCase();
+    if (c.length < 4) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      beginDuel(await api.duelAccept(c));
+      setSearchParams({}, { replace: true });
+    } catch (e) {
+      setErr(msg(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [beginDuel, busy, code, msg, setSearchParams]);
+
+  /**
+   * Хуруҷ: waiting → бекоркунӣ (пули банд нашудааст, бе forfeit);
+   * game → forfeit бо тасдиқ; race (рақиб ҳамин лаҳза қабул кард) →
+   * сервер фаъолан forfeit мекунад → экранаи натиҷа нишон дода мешавад.
+   */
+  const doLeave = useCallback(
+    async (mode: LeaveMode) => {
+      if (busy || !duel) return;
+      if (mode === "forfeit" && !window.confirm(t("duelLeaveConfirm"))) return;
+      setBusy(true);
+      setErr(null);
+      try {
+        const res = await api.duelLeave(duel.duel_id);
+        if (res.cancelled) {
+          setDuel(null);
+          setKickAnim(null);
+          setSearchParams({}, { replace: true });
+          if (mode === "exit") onExit();
+          return;
+        }
+        const st = await api.duelState(duel.duel_id);
+        setDuel(st);
+        void refreshUser();
+      } catch (e) {
+        setErr(msg(e));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, duel, msg, onExit, refreshUser, setSearchParams, t],
+  );
+
+  const copyLink = useCallback(async () => {
+    if (!duel?.invite_code) return;
+    const link = inviteLink(duel.invite_code);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      /* clipboard дастрас нест (http/iframe) — линк дар title мемонад */
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  }, [duel?.invite_code]);
+
+  /** Тирифтари: aim + power (az PowerMeter) → як интихоби пинҳон. */
+  const handleShot = useCallback(
+    async (shot: {
+      x: number;
+      y: number;
+      speed_level: "green" | "yellow" | "red";
+      idempotency_key: string;
+    }): Promise<ShotResult> => {
+      if (!duel) return {};
+      setBusy(true);
+      try {
+        const next = await api.duelChoose(duel.duel_id, {
+          aim_x: shot.x,
+          aim_y: shot.y,
+          power: POWER_BY_SPEED[shot.speed_level],
+          idempotency_key: shot.idempotency_key,
+        });
+        setDuel(next);
+        setErr(null);
+      } catch (e) {
+        setErr(msg(e));
+      } finally {
+        setBusy(false);
+      }
+      return {};
+    },
+    [duel, msg],
+  );
+
+  const pickDive = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    setPendingDive({ x, y });
+  }, []);
+
+  const submitDive = useCallback(async () => {
+    if (!duel || !pendingDive || busy) return;
+    setBusy(true);
+    try {
+      const next = await api.duelChoose(duel.duel_id, {
+        dive_x: Math.round(pendingDive.x * 1000) / 1000,
+        dive_y: Math.round(pendingDive.y * 1000) / 1000,
+        idempotency_key: `duel-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      });
+      setDuel(next);
+      setPendingDive(null);
+      setErr(null);
+    } catch (e) {
+      setErr(msg(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, duel, msg, pendingDive]);
+
+  const resetToMenu = useCallback(() => {
+    setDuel(null);
+    setKickAnim(null);
+    setPendingDive(null);
+    setErr(null);
+    setSearchParams({}, { replace: true });
+  }, [setSearchParams]);
+
+  // ── Натиҷаи лагг барои баннер ──
+  const kickBanner = kickAnim
+    ? kickAnim.result === "goal"
+      ? t("penaltyGoal")
+      : kickAnim.result === "saved"
+        ? t("penaltySave")
+        : t("duelMiss")
+    : null;
+
+  const ballStyle = kickAnim
+    ? {
+        left: `${7 + kickAnim.aim_x * 86}%`,
+        top: `${11 + kickAnim.aim_y * 45}%`,
+        bottom: "auto",
+      }
+    : undefined;
+
+  const keeperStyle = kickAnim
+    ? {
+        left: `${kickAnim.dive_x * 100}%`,
+        bottom: `${(1 - kickAnim.dive_y) * 100}%`,
+      }
+    : undefined;
+
+  const totalDots = Math.max(
+    MAX_KICKS,
+    (duel?.kicks_taken ?? 0) + (duel?.status === "active" ? 1 : 0),
+  );
+  const dots = duel
+    ? Array.from({ length: totalDots }, (_, i) => {
+        const shooterA = i % 2 === 0;
+        const shooterId = shooterA ? duel.player_a_id : duel.player_b_id ?? 0;
+        const taken = i < duel.kicks_taken;
+        const cls = !taken
+          ? i === duel.kicks_taken
+            ? "is-next"
+            : ""
+          : shooterId === myId
+            ? "is-mine"
+            : "is-opp";
+        return <span key={i} className={`duel-dot ${cls}`} aria-hidden="true" />;
+      })
+    : null;
+
+  const iWon = !!duel && duel.winner_id === myId && myId !== 0;
+  const stakeN = duel ? Number(duel.stake_tjs) || 0 : 0;
+  const payoutN = duel?.forfeit
+    ? Number(duel.forfeit.payout) || 0
+    : iWon
+      ? stakeN * 2 * 0.9
+      : 0;
+  const iLeft = !!duel?.forfeit && duel.forfeit.loser_id === myId;
+
+  return (
+    <div className="pen-page pen-page-full mx-auto w-full max-w-3xl px-4 py-4">
+      <section className="pen-card duel-card">
+        {/* 🔝 Сарлавҳа */}
+        <header className="pen-topbar">
+          <button
+            type="button"
+            className="pen-icon-btn pen-topbar-btn"
+            aria-label={t("back")}
+            title={t("back")}
+            onClick={() => {
+              if (screen === "waiting") void doLeave("exit");
+              else if (screen === "menu") onExit();
+              else if (screen === "result") onExit();
+              // game → танҳо бо тугмаи «Тарк кардан» (бохт)
+            }}
+          >
+            <ArrowLeft size={18} />
+          </button>
+
+          <div className="pen-topbar-chips" aria-live="polite">
+            <span
+              className="pen-money-chip"
+              title={`${t("balance")}: ${formatMoney(balance)} ${t("somoni")}`}
+            >
+              <Wallet size={13} aria-hidden="true" />
+              <b>{formatMoney(balance)}</b>
+              <span className="pen-money-unit">{t("somoni")}</span>
+            </span>
+          </div>
+
+          <span className="duel-topbar-title" aria-hidden="true">
+            <Swords size={16} />
+          </span>
+        </header>
+
+        {/* ════════════ МЕНЮ: эълон / қабул ════════════ */}
+        {screen === "menu" && (
+          <div className="duel-menu">
+            <div className="duel-menu-head">
+              <div className="duel-menu-icon" aria-hidden="true">
+                <Swords size={26} />
+              </div>
+              <h1 className="pen-title">{t("duelTitle")}</h1>
+              <p className="duel-sub">{t("duelSubtitle")}</p>
+            </div>
+
+            <div className="duel-block">
+              <span className="pen-field-label">{t("duelStake")}</span>
+              <div className="pen-chips" role="group" aria-label={t("duelStake")}>
+                {STAKES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="pen-chip"
+                    aria-pressed={stake === s}
+                    onClick={() => setStake(s)}
+                    disabled={busy}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+              {balance < stake && (
+                <div className="pen-bet-hint">
+                  <span>{t("insufficientBalance")}</span>
+                  <button
+                    type="button"
+                    className="pen-topup-link"
+                    onClick={() => setTopUp(true)}
+                  >
+                    <Wallet size={12} />
+                    {t("topup")}
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                className="pen-play"
+                onClick={() => void doCreate()}
+                disabled={busy || balance < stake}
+              >
+                {busy ? (
+                  <Loader2 className="animate-spin" size={19} />
+                ) : (
+                  <Swords size={19} />
+                )}
+                {t("duelCreate")}
+              </button>
+            </div>
+
+            <div className="duel-or" aria-hidden="true" />
+
+            <div className="duel-block">
+              <label className="pen-field-label" htmlFor="duel-code">
+                {t("duelCodeLabel")}
+              </label>
+              <div className="pen-input-wrap mt-1">
+                <input
+                  id="duel-code"
+                  className="pen-input"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder={t("duelCodePlaceholder")}
+                  maxLength={8}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={busy}
+                />
+              </div>
+              <button
+                type="button"
+                className="pen-play duel-join-btn"
+                onClick={() => void doJoin()}
+                disabled={busy || code.trim().length < 4}
+              >
+                {busy ? (
+                  <Loader2 className="animate-spin" size={19} />
+                ) : (
+                  <Target size={19} />
+                )}
+                {t("duelJoin")}
+              </button>
+            </div>
+
+            <p className="pen-info">{t("duelRules")}</p>
+          </div>
+        )}
+
+        {/* ════════════ ИНТИЗОРИ ҚАБУЛ ════════════ */}
+        {screen === "waiting" && duel && (
+          <div className="duel-waiting">
+            <Loader2 className="animate-spin duel-wait-spin" size={28} />
+            <h2 className="duel-wait-title">{t("duelWaiting")}</h2>
+
+            <button
+              type="button"
+              className="duel-code-box"
+              onClick={() => void copyLink()}
+              title={inviteLink(duel.invite_code ?? "")}
+            >
+              <code className="duel-code">{duel.invite_code}</code>
+              <span className="duel-copy">
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? t("duelCopied") : t("duelCopyLink")}
+              </span>
+            </button>
+
+            <p className="duel-sub">{t("duelWaitingHint")}</p>
+            <div className="duel-stake-row">
+              <span>{t("duelStake")}</span>
+              <b>
+                {formatMoney(duel.stake_tjs)} {t("somoni")}
+              </b>
+            </div>
+
+            <button
+              type="button"
+              className="duel-secondary"
+              onClick={() => void doLeave("menu")}
+              disabled={busy}
+            >
+              <LogOut size={15} />
+              {t("duelCancelInvite")}
+            </button>
+          </div>
+        )}
+
+        {/* ════════════ БОЗИ: лагг ════════════ */}
+        {screen === "game" && duel && (
+          <>
+            <div className="duel-hud">
+              <div className="duel-hud-side">
+                <b>{myGoals}</b>
+                <span>{t("duelYou")}</span>
+              </div>
+              <div className="duel-hud-mid">
+                <span className="duel-round">
+                  {duel.sudden_death
+                    ? t("duelSuddenDeath")
+                    : `${t("duelRound")} ${Math.min(duel.round_num, MAX_KICKS)}/${MAX_KICKS}`}
+                </span>
+                <div className="duel-dots" aria-hidden="true">
+                  {dots}
+                </div>
+              </div>
+              <div className="duel-hud-side">
+                <b>{oppGoals}</b>
+                <span>{t("duelOpponent")}</span>
+              </div>
+            </div>
+
+            <div className="duel-timer" role="timer" aria-label={t("duelTimeLeft")}>
+              <Timer size={14} aria-hidden="true" />
+              <b>{secondsLeft}</b>
+              <span className="duel-timer-bar">
+                <i
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (secondsLeft / CHOICE_SEC) * 100))}%`,
+                  }}
+                />
+              </span>
+            </div>
+
+            <p className="duel-turn" aria-live="polite">
+              {!myChoice
+                ? role === "shooter"
+                  ? t("duelTurnShoot")
+                  : t("duelTurnDive")
+                : oppChoice
+                  ? t("duelLocked")
+                  : t("duelWaitOpponent")}
+            </p>
+
+            <div className="pen-scene duel-scene">
+              <svg
+                className="pen-pitch"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <g
+                  fill="none"
+                  stroke="rgba(255,255,255,.62)"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
+                >
+                  <path d="M0 56H100" />
+                  <path d="M8 100 12 56H88L92 100" />
+                  <path d="M32 100 34 56H66L68 100" />
+                  <path d="M36.5 56Q50 66 63.5 56" />
+                </g>
+                <ellipse cx="50" cy="84" rx="1.1" ry="0.7" fill="rgba(255,255,255,.85)" />
+              </svg>
+
+              <div className="pen-goal">
+                <div className="pen-net" />
+
+                {showShooterPad && (
+                  <PenaltyFreeAim busy={busy} dock={dock} onShoot={handleShot} />
+                )}
+
+                {screen === "game" && role === "defender" && !myChoice && !kickAnim && (
+                  <div
+                    className="pen-free-aim-area duel-dive-pad"
+                    onPointerDown={pickDive}
+                    onPointerMove={pickDive}
+                    role="application"
+                    aria-label={t("duelDiveHint")}
+                  >
+                    {pendingDive && (
+                      <div
+                        className="pen-aim-dot"
+                        style={{
+                          left: `${pendingDive.x * 100}%`,
+                          top: `${pendingDive.y * 100}%`,
+                          zIndex: 6,
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+
+                <div
+                  className={`pen-keeper duel-keeper ${kickAnim ? "is-kicking" : ""}`}
+                  style={keeperStyle}
+                >
+                  <div className="pen-keeper-char">
+                    <KeeperArt />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pen-spot" aria-hidden="true" />
+
+              <div
+                className={`pen-ball duel-ball ${kickAnim ? "is-kicking" : ""}`}
+                style={ballStyle}
+              >
+                <BallArt />
+              </div>
+
+              {kickBanner && (
+                <div
+                  className={`duel-kick-banner ${kickAnim?.goal ? "is-goal" : ""}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <strong>{kickBanner}</strong>
+                </div>
+              )}
+            </div>
+
+            {/* Дock: барои тирифтари майдони PowerMeter+Shoot аз PenaltyFreeAim
+                portal мешавад; барои дарвозабон/интизор — мундариҷаи худамон.
+                Ҳамеша МУБАҲОРИС (якҷо portal + JSX намешавад). */}
+            <div className="duel-dock" ref={setDock}>
+              {!showShooterPad && (
+                <>
+                  {screen === "game" &&
+                    role === "defender" &&
+                    !myChoice &&
+                    !kickAnim && (
+                      <button
+                        type="button"
+                        className="pen-dock-shoot"
+                        onClick={() => void submitDive()}
+                        disabled={!pendingDive || busy}
+                      >
+                        {busy ? (
+                          <Loader2 className="animate-spin" size={18} />
+                        ) : (
+                          <Shield size={18} />
+                        )}
+                        {t("duelDive")}
+                      </button>
+                    )}
+                  {myChoice && (
+                    <p className="duel-wait-line" aria-live="polite">
+                      <Loader2 className="animate-spin" size={14} />
+                      {oppChoice ? t("duelLocked") : t("duelWaitOpponent")}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="duel-leave"
+              onClick={() => void doLeave("forfeit")}
+              disabled={busy}
+            >
+              <LogOut size={15} />
+              {t("duelLeave")}
+            </button>
+          </>
+        )}
+
+        {/* ════════════ НАТИҶА ════════════ */}
+        {screen === "result" && duel && (
+          <div className="duel-result">
+            <div
+              className={`duel-result-icon ${iWon ? "is-win" : ""}`}
+              aria-hidden="true"
+            >
+              {iWon ? <Trophy size={30} /> : <Shield size={30} />}
+            </div>
+            <h2 className="duel-result-title">
+              {iWon ? t("duelWinScreen") : t("duelLoseScreen")}
+            </h2>
+
+            <div className="duel-result-score" aria-label={t("duelYou")}>
+              <span>{myGoals}</span>
+              <i>:</i>
+              <span>{oppGoals}</span>
+            </div>
+
+            {duel.forfeit && (
+              <p className="duel-sub">
+                {iLeft ? t("duelForfeitLeave") : t("duelForfeitOpponent")}
+              </p>
+            )}
+
+            {iWon && (
+              <div className="duel-payout">
+                <span>{t("duelPayout")}</span>
+                <b>
+                  +{formatMoney(payoutN)} {t("somoni")}
+                </b>
+              </div>
+            )}
+
+            <div className="duel-result-actions">
+              <button
+                type="button"
+                className="pen-play"
+                onClick={resetToMenu}
+                disabled={busy}
+              >
+                <Swords size={18} />
+                {t("duelNewDuel")}
+              </button>
+              <button type="button" className="duel-secondary" onClick={onExit}>
+                <ArrowLeft size={15} />
+                {t("back")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {err && (
+          <div className="pen-alert pen-alert-float" role="alert">
+            {err}
+          </div>
+        )}
+      </section>
+
+      <TopUpModal open={topUp} onClose={() => setTopUp(false)} />
+    </div>
+  );
+}
