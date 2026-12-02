@@ -386,18 +386,40 @@ def change_password(
 # =====================================================================
 # 👤 МАЪЛУМОТИ КОРБАР
 # =====================================================================
-@router.get("/me", response_model=UserOut)
+@router.get("/me", response_model=UserOut, summary="👤 Маълумоти корбар / Current user")
 def me(user: User = Depends(get_current_user)):
-    """👤 Маълумоти корбар аз ҷумла БАЛАНСИ ҶОРИИ Ӯ."""
+    """👤 Маълумоти корбар аз ҷумла БАЛАНСИ ҶОРИИ Ӯ.
+
+    **EN:** Current user profile including the live balance.
+    """
     return user
 
 
-@router.get("/me/balance", response_model=BalanceOut)
+@router.get(
+    "/me/balance",
+    response_model=BalanceOut,
+    summary="💰 Баланси ҷорӣ / Current balance",
+    responses={
+        200: {
+            "description": "Баланси ҷорӣ бо сомонӣ / Current balance in TJS",
+            "content": {
+                "application/json": {
+                    "example": {"user_id": 1, "balance": "1000.00"}
+                }
+            },
+        }
+    },
+)
 def my_balance(user: User = Depends(get_current_user)):
     """
     💰 Баланси ҷорӣ бо сомонӣ.
 
     Танҳо аз backend гирифта мешавад — фронт ҳеҷ гоҳ маблағро
-    тағйир дода наметавонад.
+    тағйир дода наметавонад. Ҳамаи хароҷоти бозӣ (шарт, стейк,
+    эскроу) дар ҳамон сатр бо қулф ҳисоб мешаванд.
+
+    **EN:** Current balance in TJS. Always read from the backend —
+    the client can never change the amount. Every game debit (bet,
+    stake, escrow) updates this same row under a row lock.
     """
     return BalanceOut(user_id=user.id, balance=user.balance or Decimal("0.00"))
