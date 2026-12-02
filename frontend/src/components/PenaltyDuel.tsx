@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -41,6 +41,12 @@ const POWER_BY_SPEED: Record<"green" | "yellow" | "red", number> = {
   yellow: 3,
   red: 5,
 };
+type CssVars = CSSProperties & Record<`--${string}`, string>;
+interface KickFx {
+  ball: CssVars;
+  keeper: CssVars;
+}
+
 const MAX_KICKS = 10;
 const CHOICE_SEC = 15;
 // ⚽ Воқеаи лагг: паридан (~0.55 с) + МУҚИМ мондан (~1 с); баннер алоҳида ~1.5 с
@@ -158,6 +164,11 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
   const seenKickRef = useRef(0);
   const animTimerRef = useRef<number | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
+  // ⚽ ҳисоби парвози лагад (transform-only, монанди Пеналти)
+  const [kickFx, setKickFx] = useState<KickFx | null>(null);
+  const duelGoalRef = useRef<HTMLDivElement>(null);
+  const duelBallRef = useRef<HTMLDivElement>(null);
+  const duelKeeperRef = useRef<HTMLDivElement>(null);
   // ⏳ зиндаи инвайт: anchor = лаҳзаи воридшавӣ ба экрани интизор
   const [inviteDeadline, setInviteDeadline] = useState<number | null>(null);
   const [inviteLeft, setInviteLeft] = useState(INVITE_TTL_MS);
@@ -228,6 +239,56 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
     };
   }, [duelId, duelStatus]);
 
+  /**
+   * ⚽ Ҳисоби парвози лагад — АМОНИ аниматсияи Пеналти (penBallFly/penKeeperDive):
+   * тӯб аз нуқтаи оғоз ба нуқтаи ҳадаф (aim), дарвозабон ба нуқтаи див — бо
+   * `transform` (без top/left → 60 fps). Муддат = power 1..5 → Суст/Миёна/Тез
+   * (800/700/600 мс — монанди шкалаи Пеналти).
+   */
+  const buildKickFx = useCallback((k: DuelKick): KickFx | null => {
+    const goal = duelGoalRef.current;
+    const ball = duelBallRef.current;
+    const keeper = duelKeeperRef.current;
+    if (!goal || !ball || !keeper) return null;
+    const goalRect = goal.getBoundingClientRect();
+    const ballRect = ball.getBoundingClientRect();
+    const keeperRect = keeper.getBoundingClientRect();
+    if (!goalRect.width || !ballRect.width || !keeperRect.width) return null;
+
+    // Хадаф/див дар координатаҳои viewport → dx/dy (бевобаста аз сохтори DOM)
+    const targetX = goalRect.left + k.aim_x * goalRect.width;
+    const targetY = goalRect.top + k.aim_y * goalRect.height;
+    const diveX = goalRect.left + k.dive_x * goalRect.width;
+    const diveY = goalRect.top + k.dive_y * goalRect.height;
+
+    const dx = Math.round(targetX - (ballRect.left + ballRect.width / 2));
+    const dy = Math.round(targetY - (ballRect.top + ballRect.height / 2));
+    const kdx = Math.round(diveX - (keeperRect.left + keeperRect.width / 2));
+    const kdy = Math.round(diveY - (keeperRect.top + keeperRect.height / 2));
+    const rotation = Math.abs(kdx) < 6 ? 0 : kdx > 0 ? 58 : -58;
+    // power 1..5 → Суст/Миёна/Тез: 800/700/600 мс
+    const fdur = `${k.power <= 2 ? 800 : k.power <= 4 ? 700 : 600}ms`;
+
+    return {
+      ball: {
+        "--btx": `${dx}px`,
+        "--bty": `${dy}px`,
+        "--btx2": `${Math.round(dx * 0.52)}px`,
+        "--bty2": `${Math.round(dy * 0.44 - 26)}px`,
+        "--fdur": fdur,
+      },
+      keeper: {
+        "--kdx": `${kdx}px`,
+        "--kdy": `${kdy}px`,
+        "--kdx2": `${Math.round(kdx * 0.55)}px`,
+        "--kdy2": `${Math.round(kdy * 0.45 - 16)}px`,
+        "--krot": `${rotation}deg`,
+        "--krot2": `${Math.round(rotation * 0.55)}deg`,
+        "--fdur": fdur,
+      },
+    };
+  }, []);
+
   // ⚽ Воқеаи лагги ҳалшуда — танҳо ҳангоми афзоиши раунд (req1+req2+req5+req6)
   const lastKickRound = duel?.last_kick?.round_num ?? 0;
   useEffect(() => {
@@ -236,6 +297,7 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
     seenKickRef.current = k.round_num;
 
     // Сцена (паридан + муқим) ~2.5 с; баннер алоҳида ~1.5 с
+    setKickFx(buildKickFx(k)); // ҳисоби парвоз ПЕШ АЗ аниматсия (тӯб ҳанӯз дар ҷои оддӣ)
     setKickAnim(k);
     setBanner(k);
     // Таърихи фаврӣ (req5): танҳо чизҳое, ки сервер ФИРИСТОД — бе тахмин
@@ -245,7 +307,10 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
     vibrateOnKick(k, muted);
 
     if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
-    animTimerRef.current = window.setTimeout(() => setKickAnim(null), ANIM_MS);
+    animTimerRef.current = window.setTimeout(() => {
+      setKickAnim(null);
+      setKickFx(null);
+    }, ANIM_MS);
     if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
     bannerTimerRef.current = window.setTimeout(() => setBanner(null), BANNER_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -285,6 +350,7 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
     if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
     if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
     setKickAnim(null);
+    setKickFx(null);
     setBanner(null);
     setKicks([]);
     setPendingDive(null);
@@ -346,6 +412,7 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
         if (res.cancelled) {
           setDuel(null);
           setKickAnim(null);
+          setKickFx(null);
           setSearchParams({}, { replace: true });
           if (mode === "exit") onExit();
           return;
@@ -442,27 +509,13 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
   const resetToMenu = useCallback(() => {
     setDuel(null);
     setKickAnim(null);
+    setKickFx(null);
     setPendingDive(null);
     setErr(null);
     setSearchParams({}, { replace: true });
   }, [setSearchParams]);
 
   // ── Пайвасти тир/див + ахирин 5 лагад ──
-  const ballStyle = kickAnim
-    ? {
-        left: `${7 + kickAnim.aim_x * 86}%`,
-        top: `${11 + kickAnim.aim_y * 45}%`,
-        bottom: "auto",
-      }
-    : undefined;
-
-  const keeperStyle = kickAnim
-    ? {
-        left: `${kickAnim.dive_x * 100}%`,
-        bottom: `${(1 - kickAnim.dive_y) * 100}%`,
-      }
-    : undefined;
-
   // req4: нуқтаи ҳадаф + нуқтаи див дар тӯр + хати танҳо (dashed trail)
   const sceneTarget = kickAnim ? { x: 7 + kickAnim.aim_x * 86, y: 11 + kickAnim.aim_y * 45 } : null;
 
@@ -712,6 +765,20 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
                   : t("duelWaitOpponent")}
             </p>
 
+            {/* Индикатори кӯтоҳи нақш ПЕШ АЗ лагад: кӣ зананда, кӣ Ҳифзкунанда */}
+            {duel.shooter_id != null && duel.defender_id != null && (
+              <div className="duel-roles" aria-live="polite">
+                <span className={`duel-role ${duel.shooter_id === myId ? "is-me" : ""}`}>
+                  {t("duelRoleShooter")}:{" "}
+                  {duel.shooter_id === myId ? t("duelYou") : t("duelOpponent")}
+                </span>
+                <span className={`duel-role ${duel.defender_id === myId ? "is-me" : ""}`}>
+                  {t("duelRoleKeeper")}:{" "}
+                  {duel.defender_id === myId ? t("duelYou") : t("duelOpponent")}
+                </span>
+              </div>
+            )}
+
             <div className="duel-scene-wrap">
               {/* req2: баннери баланди зидди; НЕ дарвоза/тугмаро мепӯшад; ~1.5 с */}
               {banner && (
@@ -748,7 +815,7 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
                 <ellipse cx="50" cy="84" rx="1.1" ry="0.7" fill="rgba(255,255,255,.85)" />
               </svg>
 
-              <div className="pen-goal">
+              <div className="pen-goal" ref={duelGoalRef}>
                 <div className="pen-net" />
 
                 {showShooterPad && (
@@ -777,8 +844,9 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
                 )}
 
                 <div
-                  className={`pen-keeper duel-keeper ${kickAnim ? "is-kicking" : ""}`}
-                  style={keeperStyle}
+                  className={`pen-keeper duel-keeper ${kickAnim ? "is-diving" : ""}`}
+                  ref={duelKeeperRef}
+                  style={kickFx?.keeper}
                 >
                   <div className="pen-keeper-char">
                     <KeeperArt />
@@ -790,8 +858,9 @@ export default function PenaltyDuel({ onExit, muted = false }: Props) {
               <div className="pen-spot" aria-hidden="true" />
 
               <div
-                className={`pen-ball duel-ball ${kickAnim ? "is-kicking" : ""}`}
-                style={ballStyle}
+                className={`pen-ball duel-ball ${kickAnim ? "is-flying" : ""}`}
+                ref={duelBallRef}
+                style={kickFx?.ball}
               >
                 <BallArt />
               </div>

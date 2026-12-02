@@ -1893,7 +1893,7 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   line-height: 0;
   transform: translateX(-50%);
   transform-origin: 50% 88%;
-  transition: width 0.3s ease;
+  transition: width 0.3s ease, transform 0.45s ease;
   will-change: transform;
   pointer-events: none;
 }
@@ -1907,7 +1907,7 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   animation: penKeeperIdle 2.8s ease-in-out infinite;
 }
 .pen-keeper.is-diving {
-  animation: penKeeperDive 0.62s cubic-bezier(0.22, 0.75, 0.3, 1) both;
+  animation: penKeeperDive var(--fdur, 0.7s) cubic-bezier(0.22, 0.75, 0.3, 1) both;
 }
 .pen-keeper.is-diving .pen-keeper-char {
   animation: none;
@@ -1928,7 +1928,7 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   aspect-ratio: 1;
   transform: translateX(-50%);
   transform-origin: 50% 50%;
-  transition: width 0.3s ease;
+  transition: width 0.3s ease, transform 0.45s ease;
   filter: drop-shadow(0 12px 10px rgba(3, 32, 14, 0.45));
   will-change: transform;
   pointer-events: none;
@@ -1942,7 +1942,7 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   height: 100%;
 }
 .pen-ball.is-flying {
-  animation: penBallFly 0.62s cubic-bezier(0.25, 0.7, 0.35, 1) both;
+  animation: penBallFly var(--fdur, 0.7s) cubic-bezier(0.25, 0.7, 0.35, 1) both;
 }
 .pen-spot {
   position: absolute;
@@ -2032,17 +2032,18 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
 .pen-result {
   position: absolute;
   left: 50%;
-  top: 44%;
+  bottom: 8px;
+  top: auto;
   z-index: 8;
-  /* Never blocks taps — it sits inside the pitch, the Shoot button is below. */
+  /* Never blocks taps — compact card at the BOTTOM of the pitch, never over the goal. */
   pointer-events: none;
   display: flex;
-  min-width: 168px;
+  min-width: 150px;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 13px 22px 12px;
-  transform: translate(-50%, -50%);
+  gap: 1px;
+  padding: 8px 16px 7px;
+  transform: translateX(-50%);
   border: 1px solid rgba(255, 255, 255, 0.42);
   border-radius: 20px;
   color: #fff;
@@ -2059,7 +2060,7 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   opacity: 0.82;
 }
 .pen-result strong {
-  font-size: clamp(26px, 8vw, 38px);
+  font-size: clamp(18px, 5.5vw, 26px);
   font-weight: 900;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -2083,21 +2084,55 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
     0 0 40px rgba(251, 113, 133, 0.45);
 }
 
+/* Спиннер танҳо ҷавоби дертар аз аниматсия: БЕ blur, саҳна пурра намешавад */
 .pen-busy {
   position: absolute;
   inset: 0;
   z-index: 9;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  background: transparent;
+  pointer-events: none;
+}
+.pen-busy-pill {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-  background: rgba(4, 26, 13, 0.3);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(3, 25, 13, 0.78);
   color: #fff;
   font-size: 12px;
   font-weight: 800;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+}
+
+/* fade-out-и кортаи натиҷа (пеш аз баргаштан ба формаи ставка) */
+.pen-result.is-out {
+  animation: penResultOut 0.35s ease forwards;
+}
+@keyframes penResultOut {
+  to {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.92);
+  }
+}
+/* Рақами ҳаракаткунанда: даврҳо/бурдҳо/баланс ҳангоми тағйир мепарранд */
+.pen-num {
+  display: inline-block;
+  animation: penNumBump 0.45s ease;
+}
+@keyframes penNumBump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* ── Идоракунӣ ── */
@@ -2817,11 +2852,11 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
 @keyframes penResultPop {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.72);
+    transform: translateX(-50%) scale(0.8);
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateX(-50%) scale(1);
   }
 }
 @keyframes penLastIn {
@@ -2994,6 +3029,18 @@ html[data-anim="off"] .lk-card[aria-pressed="true"] {
   }
 }
 
+/* Ҳаракати кам: баргардани тӯб/дарвозабон ҳам без ҳамворкунӣ */
+html[data-anim="off"] .pen-ball,
+html[data-anim="off"] .pen-keeper {
+  transition: width 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-anim]) .pen-ball,
+  html:not([data-anim]) .pen-keeper {
+    transition: width 0.3s ease;
+  }
+}
+
 /* ── Ҳаракати кам ── */
 /* «Кам»: ҳалқаҳои беоҳира (дарвозабон, ҳадаф, нўхта) қатъ, аммо
    ҳаракати асосии бозӣ (тӯб, партофт, ҷамъшавии тӯб) МЕМОНАД, то
@@ -3006,7 +3053,7 @@ html[data-anim="off"] .pen-keeper-char,
 html[data-anim="off"] .pen-target::before,
 html[data-anim="off"] .pen-aim-line,
 html[data-anim="off"] .pen-goal.is-shaking .pen-net,
-html[data-anim="off"] .pen-goal.is-shaking 
+html[data-anim="off"] .pen-goal.is-shaking,
 html[data-anim="off"] .pen-ball.is-flying,
 html[data-anim="off"] .pen-keeper.is-diving,
 html[data-anim="off"] .pen-target {
@@ -3024,8 +3071,6 @@ html[data-anim="off"] .pen-confetti {
   html:not([data-anim]) .pen-aim-line,
   html:not([data-anim]) .pen-goal.is-shaking .pen-net,
   html:not([data-anim]) .pen-goal.is-shaking ,
-  html:not([data-anim]) .pen-ball.is-flying,
-  html:not([data-anim]) .pen-keeper.is-diving,
   html:not([data-anim]) .pen-target {
     animation: none;
   }
@@ -3035,7 +3080,8 @@ html[data-anim="off"] .pen-confetti {
     animation-duration: 0.2s;
   }
   html:not([data-anim]) .pen-result,
-  html:not([data-anim]) .pen-last {
+  html:not([data-anim]) .pen-last,
+  html:not([data-anim]) .pen-num {
     animation: none;
   }
   html:not([data-anim]) .pen-zone,
@@ -3054,6 +3100,7 @@ html[data-anim="reduced"] .pen-promo-ball {
 }
 html[data-anim="off"] .pen-result,
 html[data-anim="off"] .pen-last,
+html[data-anim="off"] .pen-num,
 html[data-anim="off"] .pen-promo-cta,
 html[data-anim="off"] .pen-promo-ball {
   animation: none;
@@ -3790,6 +3837,32 @@ html[data-anim="off"] .admin-accordion-inner {
 .duel-lastkick.is-miss { background: rgba(249, 115, 22, 0.18); }
 .duel-lastkick.is-empty { color: var(--pen-muted); background: transparent; }
 
+/* Индикатори кӯтоҳи нақш ПЕШ АЗ лагад: кӣ зананда, кӣ Ҳифзкунанда */
+.duel-roles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 12px 0;
+}
+.duel-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px solid var(--pen-line);
+  border-radius: 999px;
+  background: var(--pen-soft);
+  color: var(--pen-muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+.duel-role.is-me {
+  border-color: rgba(16, 165, 107, 0.45);
+  background: rgba(16, 165, 107, 0.14);
+  color: var(--pen-green-dark);
+}
+
 /* ── Соати 15 с ── */
 .duel-timer {
   display: flex;
@@ -3837,12 +3910,9 @@ html[data-anim="off"] .admin-accordion-inner {
   z-index: 30;
   cursor: crosshair;
 }
-.duel-keeper {
-  transition: left 0.5s ease-out, bottom 0.5s ease-out;
-}
-.duel-ball {
-  transition: left 0.5s ease-out, top 0.5s ease-out;
-}
+/* Дуэл ҳам аниматсияи Пеналтиро истифода мебарад (transform-only, 60 fps):
+   тӯб/дарвозабон бо penBallFly/penKeeperDive + --fdur парвоз мекунанд;
+   баргардани ҷои худ аз рӯи transition-и transform (.pen-ball/.pen-keeper) аст. */
 /* ── Баннери лагад (req2): зидди + тип + шахсӣ; НЕ дарвоза/тугмаро мепӯшад; ~1.5 с ── */
 .duel-scene-wrap {
   position: relative;

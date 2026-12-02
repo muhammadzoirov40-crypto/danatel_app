@@ -27,7 +27,7 @@ import { useApp } from "../context/AppContext";
 import type { PenaltyConfig, PenaltyPlayResult } from "../types";
 
 type Mode = "shoot" | "defend";
-type Phase = "idle" | "loading" | "flight" | "result";
+type Phase = "idle" | "loading" | "flight" | "hold" | "result";
 type CssVars = CSSProperties & Record<`--${string}`, string>;
 
 interface FlightStyle {
@@ -68,6 +68,24 @@ function formatMoney(value: number | string): string {
   if (!Number.isFinite(num)) return "0";
   return num.toLocaleString("tj-TJ", { maximumFractionDigits: 2 });
 }
+
+/** Муддати парвози тӯб: Суст=800мс, Миёна=700мс, Тез=600мс (дар доираи 0.6–0.8 с). */
+const FLIGHT_MS: Record<"green" | "yellow" | "red", number> = {
+  green: 800,
+  yellow: 700,
+  red: 600,
+};
+
+function flightMsOf(round: PenaltyPlayResult): number {
+  const s = round.speed_level;
+  return s === "green" || s === "yellow" || s === "red" ? FLIGHT_MS[s] : 700;
+}
+
+/** Завҷомаи давр: парвоз → нигоҳдорӣ (куҷо рафт) → корта → fade-out. */
+const HOLD_MS = 700; // ~0.7 с ҳолати ниҳоӣ нигоҳ дошта мешавад
+const CARD_MS = 1600; // кортаи натиҷа
+const OUT_MS = 350; // fade-out-и корта
+const SLOW_MS = 750; // спиннер танҳо агар ҷавоб аз аниматсия дертар шавад
 
 function readMuted(): boolean {
   try {
@@ -190,6 +208,8 @@ export default function PenaltyPage() {
   const [attempts, setAttempts] = useState(0);
   const [wins, setWins] = useState(0);
   const [flight, setFlight] = useState<FlightStyle | null>(null);
+  const [slowReq, setSlowReq] = useState(false); // ҷавоб дертар аз аниматсия?
+  const [cardOut, setCardOut] = useState(false); // fade-out-и кортаи натиҷа
   const [muted, setMuted] = useState(readMuted);
   const [topUpOpen, setTopUpOpen] = useState(false);
   /** 🤺 «Дуэл 1v1» дар ҳамон саҳифа: solo ⇄ duel (ҳамон header/баланс). */
@@ -282,6 +302,8 @@ export default function PenaltyPage() {
   const maxBet = config ? Number(config.max_bet) : 500;
   const coef = config?.mode_coefficients?.[mode] ?? "2.00";
   const isBusy = phase !== "idle";
+  /** Тӯб дар ҷои ниҳоӣ аст (гол/сэйв/штанга) — фазаи нигоҳдорӣ ё корта. */
+  const landed = phase === "hold" || phase === "result";
   const losses = Math.max(0, attempts - wins);
 
   const betNum = useMemo(() => {
@@ -372,6 +394,7 @@ export default function PenaltyPage() {
         "--bty": `${dy}px`,
         "--btx2": `${Math.round(dx * 0.52)}px`,
         "--bty2": `${Math.round(dy * 0.44 - 26)}px`,
+        "--fdur": `${flightMsOf(round)}ms`,
       },
       keeper: {
         "--kdx": `${kdx}px`,
@@ -380,6 +403,7 @@ export default function PenaltyPage() {
         "--kdy2": `${Math.round(kdy * 0.45 - 16)}px`,
         "--krot": `${rotation}deg`,
         "--krot2": `${Math.round(rotation * 0.55)}deg`,
+        "--fdur": `${flightMsOf(round)}ms`,
       },
     };
   }, []);
@@ -397,6 +421,8 @@ export default function PenaltyPage() {
       if (!aliveRef.current) return;
       setResult(round);
       setFlight(buildFlight(round));
+      setSlowReq(false);
+      setCardOut(false);
       setAttempts((n) => n + 1);
       if ((round.result ?? "") === "win") setWins((n) => n + 1);
       setPhase("flight");
@@ -404,20 +430,14 @@ export default function PenaltyPage() {
       const kickCtx = ensureAudio();
       if (kickCtx) playKick(kickCtx);
 
-      const flightMs =
-        mode === "shoot"
-          ? round.speed_level === "green"
-            ? 950
-            : round.speed_level === "red"
-              ? 380
-              : 620
-          : 620;
+      const flightMs = flightMsOf(round);
 
+      // 1) Тӯб ба нуқтаи ниҳоӣ расид → фазаи "hold": ~0.7 с ҳолати
+      //    ниҳоӣ (куҷо рафт: гол/сэйв/штанга) нигоҳ дошта мешавад.
       pushTimer(
         () => {
           if (!aliveRef.current) return;
-          setPhase("result");
-          setShowBanner(true);
+          setPhase("hold");
           const resultCtx = ensureAudio();
           if (resultCtx) {
             if (round.goal) playGoal(resultCtx);
@@ -428,24 +448,45 @@ export default function PenaltyPage() {
         flightMs,
       );
 
-      // ⏳ Натиҷа ~1.7 s мемонад → саҳна ба андозаи оддӣ бармегардад,
-      //    блоки танзимот барқарор мешавад ва ҳолати давр (loss-и боқимонда) пок мешавад.
+      // 2) Сипас кортаи натиҷа (fade + scale) дар ПОЁНИ саҳна пайдо мешавад —
+      //    ворота ва тӯб пинҳон намешаванд.
+      pushTimer(
+        () => {
+          if (!aliveRef.current) return;
+          setPhase("result");
+          setShowBanner(true);
+        },
+        flightMs + HOLD_MS,
+      );
+
+      // 3) Корта fade-out мешавад…
+      pushTimer(
+        () => {
+          if (!aliveRef.current) return;
+          setCardOut(true);
+        },
+        flightMs + HOLD_MS + CARD_MS,
+      );
+
+      // 4) … ва саҳна бе ҷаҳиш ба андозаи оддӣ бармегардад (форма бо grid-анимация),
+      //    ҳолати давр пок мешавад.
       pushTimer(() => {
         if (!aliveRef.current) return;
         setShowBanner(false);
+        setCardOut(false);
         setPhase("idle");
         busyRef.current = false;
         setFlight(null);
         setResult(null);
         setPlayMode(false);
-      }, flightMs + 1700);
+      }, flightMs + HOLD_MS + CARD_MS + OUT_MS);
 
       // 💰 Фавран баланси навро аз ҷавоби сервер нишон медорем
       syncBalance(round.balance);
       // 🔄 Ҳамзамон аз backend-и оммавӣ навсозӣ мекунем (тангаҳо, корбар)
       void refreshUser();
     },
-    [buildFlight, ensureAudio, mode, pushTimer, refreshUser, syncBalance],
+    [buildFlight, ensureAudio, pushTimer, refreshUser, syncBalance],
   );
 
   const toggleMute = () => {
@@ -480,6 +521,11 @@ export default function PenaltyPage() {
     setShowBanner(false);
     setFlight(null);
     setPhase("loading");
+    setSlowReq(false);
+    setCardOut(false);
+    pushTimer(() => {
+      if (aliveRef.current) setSlowReq(true);
+    }, SLOW_MS);
 
     try {
       const round = await api.playPenalty({ mode, bet: betNum, zone });
@@ -489,6 +535,7 @@ export default function PenaltyPage() {
       setErr(e instanceof ApiError ? e.message : t("errNetwork"));
       setFlight(null);
       setPhase("idle");
+      setSlowReq(false);
       busyRef.current = false;
     }
   };
@@ -510,6 +557,11 @@ export default function PenaltyPage() {
       ensureAudio();
       timersRef.current.forEach((id) => window.clearTimeout(id));
       timersRef.current = [];
+      setSlowReq(false);
+      setCardOut(false);
+      pushTimer(() => {
+        if (aliveRef.current) setSlowReq(true);
+      }, SLOW_MS);
 
       try {
         const round = await api.playPenalty({
@@ -527,6 +579,7 @@ export default function PenaltyPage() {
         if (aliveRef.current) {
           setErr(e instanceof ApiError ? e.message : t("errNetwork"));
           setPhase("idle");
+          setSlowReq(false);
           busyRef.current = false;
         }
         throw e;
@@ -548,6 +601,8 @@ export default function PenaltyPage() {
     setResult(null);
     setShowBanner(false);
     setFlight(null);
+    setSlowReq(false);
+    setCardOut(false);
     setPhase("idle");
     busyRef.current = false;
     setPlayMode(true);
@@ -620,7 +675,7 @@ export default function PenaltyPage() {
               title={`${t("balance")}: ${formatMoney(balance)} ${t("somoni")}`}
             >
               <Wallet size={13} aria-hidden="true" />
-              <b>{formatMoney(balance)}</b>
+              <b className="pen-num" key={String(balance)}>{formatMoney(balance)}</b>
               <span className="pen-money-unit">{t("somoni")}</span>
             </span>
 
@@ -642,15 +697,15 @@ export default function PenaltyPage() {
           <h1 className="pen-title">{t("penaltyTitle")}</h1>
           <div className="pen-hud pen-hud-stats">
             <div className="pen-hud-cell pen-hud-stat">
-              <b>{attempts}</b>
+              <b className="pen-num" key={attempts}>{attempts}</b>
               <span>{t("penaltyAttempts")}</span>
             </div>
             <div className="pen-hud-cell pen-hud-stat">
-              <b>{wins}</b>
+              <b className="pen-num" key={wins}>{wins}</b>
               <span>{t("penaltyWins")}</span>
             </div>
             <div className="pen-hud-cell pen-hud-stat">
-              <b>{losses}</b>
+              <b className="pen-num" key={losses}>{losses}</b>
               <span>{t("penaltyLosses")}</span>
             </div>
           </div>
@@ -677,7 +732,7 @@ export default function PenaltyPage() {
             <ellipse cx="50" cy="84" rx="1.1" ry="0.7" fill="rgba(255,255,255,.85)" />
           </svg>
 
-          <div className={`pen-goal ${showBanner && result?.goal ? "is-shaking" : ""}`} ref={goalRef}>
+          <div className={`pen-goal ${landed && result?.goal ? "is-shaking" : ""}`} ref={goalRef}>
             <div className="pen-net" />
 
             {/* ⚽ Free-aim (shoot mode only — in defend mode the pad would cover the zone
@@ -710,7 +765,9 @@ export default function PenaltyPage() {
             )}
 
             <div
-              className={`pen-keeper ${phase === "flight" || phase === "result" ? "is-diving" : ""}`}
+              className={`pen-keeper ${
+                phase === "flight" || phase === "hold" || phase === "result" ? "is-diving" : ""
+              }`}
               ref={keeperRef}
               style={flight?.keeper}
             >
@@ -752,7 +809,9 @@ export default function PenaltyPage() {
           <div className="pen-spot" aria-hidden="true" />
 
           <div
-            className={`pen-ball ${phase === "flight" || phase === "result" ? "is-flying" : ""}`}
+            className={`pen-ball ${
+              phase === "flight" || phase === "hold" || phase === "result" ? "is-flying" : ""
+            }`}
             ref={ballRef}
             style={flight?.ball}
           >
@@ -761,7 +820,7 @@ export default function PenaltyPage() {
 
           <div
             className={`pen-flash ${
-              showBanner && result ? (result.result === "win" ? "is-win" : "is-loss") : ""
+              landed && result ? (result.result === "win" ? "is-win" : "is-loss") : ""
             }`}
             aria-hidden="true"
           />
@@ -788,7 +847,9 @@ export default function PenaltyPage() {
 
           {showBanner && result && (
             <div
-              className={`pen-result ${result.result === "win" ? "is-win" : "is-loss"}`}
+              className={`pen-result ${result.result === "win" ? "is-win" : "is-loss"}${
+                cardOut ? " is-out" : ""
+              }`}
               role="status"
               aria-live="polite"
             >
@@ -808,10 +869,13 @@ export default function PenaltyPage() {
             </div>
           )}
 
-          {(loading || phase === "loading") && (
-            <div className="pen-busy">
-              <Loader2 className="animate-spin" size={22} />
-              <span>{phase === "loading" ? t("playing") : t("loading")}</span>
+          {/* Спиннер танҳо ҳангоми дерт шудани ҷавоб; БЕ blur-и саҳна */}
+          {(loading || (phase === "loading" && slowReq)) && (
+            <div className="pen-busy" role="status" aria-live="polite">
+              <span className="pen-busy-pill">
+                <Loader2 className="animate-spin" size={16} />
+                <span>{phase === "loading" ? t("playing") : t("loading")}</span>
+              </span>
             </div>
           )}
         </div>
@@ -827,8 +891,12 @@ export default function PenaltyPage() {
               onClick={() => void handlePlay()}
               disabled={!canPlay}
             >
-              {isBusy ? <Loader2 className="animate-spin" size={18} /> : <Shield size={18} />}
-              {isBusy ? t("playing") : t("penaltyPlay")}
+              {phase === "loading" && slowReq ? (
+                <Loader2 className="animate-spin" size={18} />
+              ) : (
+                <Shield size={18} />
+              )}
+              {phase === "loading" && slowReq ? t("playing") : t("penaltyPlay")}
             </button>
           )}
         </div>
