@@ -6,7 +6,6 @@
     "branch": "game-catalog",
     "totals": {
       "games": 2,
-      "shopGames": 8,
       "idKinds": 83,
       "idGroups": 8,
       "screenshots": 12,
@@ -15,10 +14,7 @@
     "note": "Маълумоти танҳо оммавӣ: ҳеҷ сирр, токен ё маълумоти админ дар ин файл нест. Мисолҳо воқеӣ-мисолӣ мебошанд.",
     "noteEn": "Public information only: no secrets, tokens or admin internals are stored in this file.",
     "idKindsNote": "83 сатр (8 гурӯҳ) = 1 сатр барои ҳар як ҷой/қабат; пас аз пошдодани 4 такрори намояндагӣ — 77 намуди алоҳида. Рақами қаблии «81» нодуруст шумурда шуда буд.",
-    "idKindsNoteEn": "83 rows (8 groups) = one row per site/layer; 77 strictly distinct kinds after collapsing 4 representation duplicates. The earlier '81' was a miscount.",
-    "shopNote": "Бозиҳои мағоза барои донат (пур кардани баланс). Инҳо саҳифаи харид /game/<slug> ҳастанд, НЕ мини-бозӣ. Маълумот аз GET /api/games омадааст.",
-    "shopNoteEn": "Shop games for donation (top-up). These are purchase pages /game/<slug>, NOT mini-games. Data comes from GET /api/games.",
-    "shopEndpoint": "GET /api/games"
+    "idKindsNoteEn": "83 rows (8 groups) = one row per site/layer; 77 strictly distinct kinds after collapsing 4 representation duplicates. The earlier '81' was a miscount."
   },
   "access": {
     "default": "admin",
@@ -549,128 +545,6 @@
         "Интихоби пинҳони рақиб дар state ҲЕҶ ГОҲ намерасад",
         "Маҳдуд: create 10, accept 20, choose 30, leave 10 / 60 с"
       ]
-    }
-  ],
-  "shopGames": [
-    {
-      "id": 1,
-      "slug": "free-fire",
-      "name": "Free Fire",
-      "emoji": "🔥",
-      "route": "/game/free-fire",
-      "currency": "алмос",
-      "currencyEn": "diamonds",
-      "requiresPlayerId": true,
-      "playerIdLabel": "Player ID",
-      "minPriceTjs": "2.50",
-      "productsCount": 17,
-      "image": "/images/free-fire.webp",
-      "imagePad": 0
-    },
-    {
-      "id": 2,
-      "slug": "pubg-mobile",
-      "name": "PUBG Mobile",
-      "emoji": "🎯",
-      "route": "/game/pubg-mobile",
-      "currency": "UC",
-      "currencyEn": "UC",
-      "requiresPlayerId": true,
-      "playerIdLabel": "Character ID",
-      "minPriceTjs": "10.16",
-      "productsCount": 33,
-      "image": "/images/pubg-mobile.webp",
-      "imagePad": 0
-    },
-    {
-      "id": 3,
-      "slug": "blood-strike",
-      "name": "Blood Strike",
-      "emoji": "🩸",
-      "route": "/game/blood-strike",
-      "currency": "кристалл",
-      "currencyEn": "crystals",
-      "requiresPlayerId": true,
-      "playerIdLabel": "Player ID",
-      "minPriceTjs": "4.54",
-      "productsCount": 14,
-      "image": "/images/blood-strike.webp",
-      "imagePad": 0
-    },
-    {
-      "id": 4,
-      "slug": "arena-breakout",
-      "name": "Arena Breakout",
-      "emoji": "💚",
-      "route": "/game/arena-breakout",
-      "currency": "тилло",
-      "currencyEn": "gold",
-      "requiresPlayerId": true,
-      "playerIdLabel": "Player ID",
-      "minPriceTjs": "8.59",
-      "productsCount": 9,
-      "image": "/images/arena-breakout.webp",
-      "imagePad": 0
-    },
-    {
-      "id": 5,
-      "slug": "arena-breakout-infinite",
-      "name": "Arena Breakout: Infinite",
-      "emoji": "💥",
-      "route": "/game/arena-breakout-infinite",
-      "currency": "тилло",
-      "currencyEn": "gold",
-      "requiresPlayerId": true,
-      "playerIdLabel": "Player ID",
-      "minPriceTjs": "12.31",
-      "productsCount": 12,
-      "image": "/images/arena-breakout-infinite.jpg",
-      "imagePad": 0
-    },
-    {
-      "id": 6,
-      "slug": "honor-of-kings",
-      "name": "Honor of Kings",
-      "emoji": "👑",
-      "route": "/game/honor-of-kings",
-      "currency": "токен",
-      "currencyEn": "tokens",
-      "requiresPlayerId": true,
-      "playerIdLabel": "Player ID",
-      "minPriceTjs": "2.06",
-      "productsCount": 14,
-      "image": "/images/honor-of-kings.webp",
-      "imagePad": 0
-    },
-    {
-      "id": 7,
-      "slug": "marvel-rivals",
-      "name": "Marvel Rivals",
-      "emoji": "🦸",
-      "route": "/game/marvel-rivals",
-      "currency": "Lattice",
-      "currencyEn": "Lattice",
-      "requiresPlayerId": true,
-      "playerIdLabel": "Player ID",
-      "minPriceTjs": "9.25",
-      "productsCount": 6,
-      "image": "/images/marvel-rivals.png",
-      "imagePad": 16
-    },
-    {
-      "id": 8,
-      "slug": "mobile-legends",
-      "name": "Mobile Legends: Bang Bang",
-      "emoji": "🌐",
-      "route": "/game/mobile-legends",
-      "currency": "алмос",
-      "currencyEn": "diamonds",
-      "requiresPlayerId": true,
-      "playerIdLabel": "Player ID",
-      "minPriceTjs": "7.39",
-      "productsCount": 11,
-      "image": "/images/mobile-legends.webp",
-      "imagePad": 0
     }
   ],
   "idGroups": [
