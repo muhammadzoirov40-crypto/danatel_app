@@ -392,8 +392,11 @@ const filtered = useMemo(() => {
 
         {/* ===== 4) ПЛИТКАҲОИ РАҚАМ ===== */}
         {/* 🎯 ЛАЙКҲО — БАХШИ АЛОҲИДА: ҳаҷм мисли кортҳои бозӣ, РАСМИ ВОҚЕӢ */}
-        <section className="mt-4 sm:hidden" aria-label={t("secLikes")}>
-          <div className="grid grid-cols-4 gap-x-3 gap-y-5">
+        {/* Ислоҳи соҳиб 03.12.2026: пеш `sm:hidden` → ДАР КОМПЮТЕР ПИНҲОН БУД.
+            Ҳоло дар ҳамаи экранҳо намоянда + ҳамҷӯш бо сеткаи бозиҳо
+            (4 / 6 / 9 сутун), то тилла дар ҳамон ростӣ бо кортҳо баромада ояд. */}
+        <section className="mt-4" aria-label={t("secLikes")}>
+          <div className="grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-6 sm:gap-x-5 lg:grid-cols-9 lg:gap-x-5">
             <Link
               to="/game/free-fire?group=likes"
               aria-label={t("secLikes")}

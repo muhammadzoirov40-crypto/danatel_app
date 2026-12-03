@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   Flame,
+  Gamepad2,
   Globe2,
   Gem,
   Heart,
@@ -33,6 +34,7 @@ import Topups from "./Topups";
 import Fireloot from "./Fireloot";
 import Leakstudio from "./Leakstudio";
 import Regions from "./Regions";
+import Games from "./Games";
 import PenaltyAdmin from "./PenaltyAdmin";
 import Security from "./Security";
 import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
@@ -41,12 +43,13 @@ import BonusTiers from "../../components/BonusTiers";
 import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
-const ADMIN_VERSION = "v14.1 · 27.11.2026";
+const ADMIN_VERSION = "v14.2 · 03.12.2026";
 
 type Tab =
   | "dashboard"
   | "orders"
   | "products"
+  | "games"
   | "users"
   | "reviews"
   | "topups"
@@ -145,6 +148,7 @@ export default function Admin() {
     { id: "dashboard", label: t("dashboard"), icon: LayoutDashboard },
     { id: "orders", label: t("orders"), icon: Package },
     { id: "products", label: t("products"), icon: Gem },
+    { id: "games", label: "Бозиҳо", icon: Gamepad2 },
     { id: "users", label: t("users"), icon: UsersIcon },
     { id: "reviews", label: t("reviews"), icon: Star },
     { id: "topups", label: t("topupRequests"), icon: Wallet },
@@ -218,6 +222,7 @@ export default function Admin() {
       {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
       {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
       {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
+      {tab === "games" && <Games />}
       {tab === "users" && <Users live={liveEvent} refreshKey={refreshKey} />}
       {tab === "reviews" && <Reviews />}
       {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}

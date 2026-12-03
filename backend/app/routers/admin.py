@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.models import (AuditLog,BalanceRequest,BalanceRequestStatus,BalanceTransaction,CoinTransactionKind,Game,Order,OrderStatus,Product,TopupBonusGrant,User,)
-from app.schemas import (AdminCoinsGrant,AdminOrderUpdate,AdminStats,AdminTopupOut,AdminUserOut,BalanceAdjustRequest,BalanceOut,BalanceTransactionOut,BotImportReport,CoinsGrantOut,GameDetailOut,GameOut,GameUpsert,OrderOut,ProductOut,ProductUpdate,ProductUpsert,TopupDecideOut,)
+from app.schemas import (AdminCoinsGrant,AdminOrderUpdate,AdminStats,AdminTopupOut,AdminUserOut,BalanceAdjustRequest,BalanceOut,BalanceTransactionOut,BotImportReport,CoinsGrantOut,GameDetailOut,GameOut,GameUpdate,GameUpsert,OrderOut,ProductOut,ProductUpdate,ProductUpsert,TopupDecideOut,)
 from app.security import require_admin
 from app.routers.lookup import SLUG_SKU_PREFIXES, _fireloot
 from app.services import coins, leakstudio, realtime, telegram_service, topups, wallet
@@ -175,9 +175,45 @@ def admin_games(db: Session = Depends(get_db)):
             player_id_label=g.player_id_label_tj,
             image_url=g.image_url,
             image_pad=g.image_pad,
+            # 🔴 Соҳиб 03.12.2026 — то тугмаи хомӯш/фаъол дар admin ҳолати
+            #    воқеии бозиро нишон диҳад (пеш намедид, чунки майдон набуд).
+            is_active=bool(g.is_active),
         )
         for g in games
     ]
+
+
+@router.patch("/games/{slug}", response_model=GameOut)
+def update_game(slug: str, payload: GameUpdate, db: Session = Depends(get_db)):
+    """✏️ Соҳиб 03.12.2026 — ислоҳи бозӣ аз панели admin.
+
+    Ҳадафи асосӣ: **`is_active=false` → бозӣ аз сайт пинҳон мешавад**
+    (`/api/games` танҳо `is_active=true`-ро бар меорад), бе ҳамчори додан
+    ё нобудсозии маълумот. Ҳамаи ислоҳҳо танҳо майдонҳои додашуда.
+    """
+    game = db.scalar(select(Game).where(Game.slug == slug))
+    if game is None:
+        raise HTTPException(status_code=404, detail="Бозӣ ёфт нашуд")
+
+    fields = payload.model_dump(exclude_none=True)
+    if not fields:
+        raise HTTPException(status_code=400, detail="Ҳеҷ майдон барои ислоҳ дода нашудааст")
+    for key, value in fields.items():
+        setattr(game, key, value)
+    db.commit()
+    db.refresh(game)
+    return GameOut(
+        id=game.id,
+        slug=game.slug,
+        name=game.name_tj,
+        emoji=game.emoji,
+        currency=game.currency_tj,
+        requires_player_id=game.requires_player_id,
+        player_id_label=game.player_id_label_tj,
+        image_url=game.image_url,
+        image_pad=game.image_pad,
+        is_active=bool(game.is_active),
+    )
 
 
 @router.post("/games", response_model=GameOut)

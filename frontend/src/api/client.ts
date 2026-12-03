@@ -576,6 +576,16 @@ export const api = {
   adminGameFull: (slug: string) => request<Game>(`/admin/games/${slug}/full`),
   createGame: (data: Record<string, unknown>) =>
     request<Game>("/admin/games", { method: "POST", body: JSON.stringify(data) }),
+  /**
+   * ✏️ Соҳиб 03.12.2026 — ислоҳи бозӣ аз admin (маҳз `is_active`).
+   * `false` → бозӣ аз `/api/games` ва саҳифааш пинҳон мешавад (404),
+   * маълумот ва маҳсулоташ ҷойгаҳ мемонад → бозгаштан танҳо як тугма.
+   */
+  updateGame: (slug: string, data: Record<string, unknown>) =>
+    request<Game>(`/admin/games/${encodeURIComponent(slug)}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
   createProduct: (data: Record<string, unknown>) =>
     request<{ id: number }>("/admin/products", {
       method: "POST",

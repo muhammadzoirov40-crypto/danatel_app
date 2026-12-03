@@ -161,6 +161,10 @@ class GameOut(BaseModel):
     min_price_tjs: Decimal | None = None
     products_count: int = 0
     is_popular: bool = False
+    # 🔴 Соҳиб 03.12.2026 — хомӯш/фаъолии бозӣ. Пеш НЕСТ БУД, пас
+    #    панели admin ҳолатро намедид ва бозиро пинҳон карда намешуд.
+    #    Пешфарз True — ҷадвалҳои кӯҳна ва ҷавобҳои кушодаву кушода шикастан.
+    is_active: bool = True
 
     @field_validator("requires_player_id", mode="before")
     @classmethod
@@ -689,6 +693,29 @@ class GameUpsert(BaseModel):
     image_pad: int = 0
     is_active: bool = True
     sort_order: int = 0
+
+
+class GameUpdate(BaseModel):
+    """✏️ Соҳиб 03.12.2026 — ислоҳи бозӣ аз панели admin (PATCH).
+
+    Ҳамаи майдонҳо ихтиёрӣ: танҳо онҳое, ки мефиристед, дигар мешаванд.
+    `exclude_none=True` дар backend — `null` маънои "тағйир надодан" дорад,
+    то як тугмаи идора кардан тамоми бозиро "пок" накунад.
+    """
+
+    name_tj: str | None = None
+    name_ru: str | None = None
+    name_en: str | None = None
+    name_uz: str | None = None
+    emoji: str | None = None
+    currency_tj: str | None = None
+    requires_player_id: bool | None = None
+    player_id_label_tj: str | None = None
+    image_url: str | None = None
+    image_pad: int | None = None
+    # 🔴 Фаъол/хомӯш — ҳамон чизе, ки соҳиб хост: "хомӯш → бозӣ нест шавад"
+    is_active: bool | None = None
+    sort_order: int | None = None
 
 
 class ProductUpsert(BaseModel):

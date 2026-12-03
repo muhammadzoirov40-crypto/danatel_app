@@ -106,6 +106,8 @@ export interface Game {
   regions?: string[];
   /** 🎮 Бозӣ Zone/Server ID талаб мекунад (MLBB) */
   needs_zone?: boolean;
+  /** 🔴 Соҳиб 03.12.2026 — фаъол/хомӯш. `false` → бозӣ аз сайт пинҳон. */
+  is_active?: boolean;
 }
 
 export type OrderStatus =
