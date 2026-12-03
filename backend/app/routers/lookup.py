@@ -89,6 +89,25 @@ _GAME_CATEGORY: dict[str, tuple[str, ...]] = {
 # 🗺️ Бозиҳое, ки Zone/Server ID талаб мекунанд (MLBB)
 GAMES_NEED_ZONE = {"mobile-legends"}
 
+# 🎮 ALU (aluu.in) — бозиҳои талабкунандаи serverid/zone (65 та аз каталоги ALU).
+#    Саҳифаи бозӣ майдони «Zone ID» нишон медиҳад; дар фармоиш ҳамчун
+#    «userid (serverid» мефаромад → дар delivery._split_zone ҷудо мешавад.
+ALU_NEED_ZONE: set[str] = {
+    "aceracer", "aniimo_login", "arknights_endfield", "azur_lane", "destiny_rising",
+    "dna", "dragon_nest_m_classic", "dunk_city_dynasty", "esc", "etheria_restart",
+    "genshin_login", "genshin_un", "gstm", "harry_potter_magic_awakened", "heartopia",
+    "hsr_login", "identityv", "knivesout", "lds", "lds_login", "lifeafter",
+    "lineage2m", "lineagew", "magic_chess_gogo", "magic_chest_gogo", "maplestorym",
+    "mcgg_my", "mcgg_ph", "mcgg_ru", "mcgg_tr", "mecha_break", "mho", "mla", "mlbb",
+    "mlbb_br", "mlbb_fast", "mlbb_id", "mlbb_india_small", "mlbb_ph", "mlbb_ru",
+    "mlbb_sgmy", "mlbb_tr", "mlbb_us", "mlbb_vn", "mongil_star_dive", "nikke",
+    "nte", "oncehuman", "pgr", "puzzles_and_survival", "racing_master_sea",
+    "ragnarok_idle", "ragnarok_origin", "sab", "scz", "solo_leveling",
+    "star_resonance", "swordofjustice", "swordofjustice_eu", "swordofjustice_us",
+    "tof", "undawn_global", "wor", "wuwa", "zzz_login",
+}
+GAMES_NEED_ZONE = GAMES_NEED_ZONE | ALU_NEED_ZONE
+
 # Фолбэк агар /products дастрас набошад (ҳамон бот)
 FALLBACK_SKUS: dict[str, str] = {
     "ff": "diamonds_110",

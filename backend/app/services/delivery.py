@@ -41,6 +41,7 @@ from app.models import (
     AuditLog,
     BalanceTransaction,
     BalanceTransactionKind,
+    Game,
     Order,
     OrderStatus,
     Product,
@@ -58,15 +59,19 @@ _REF_PFX = "ref:"
 _ERR_PFX = "ERR:"
 # 🎯 Leak Studio: «pending» = қабул+харҷ → интизори webhook/админ (ДУБРА НАКОШ!)
 _LSP_PFX = "LSP:"
+# 🎮 ALU (aluu.in): «pending» → дар давраҳои баъдӣ GET /api/v.1/:partner_orderid
+_ALU_PFX = "ALU:"
 
 # Гузаришӣ = дубра таҳо (баъди WIP-stale-reset); корӣ = бе кӯшиши дубра
 _TRANSIENT_MARKS = ("network", "timeout", "rate_limited", "http_5", "service_unavailable")
 
 
 def configured() -> bool:
-    """Ягон провайдер мавҷуд бошад → poller кор мекунад (FireLoot ё Leak Studio)."""
-    return bool(settings.FIRELOOT_API_URL and settings.FIRELOOT_API_KEY) or (
-        leakstudio.configured()
+    """Ягон провайдер мавҷуд бошад → poller кор мекунад (FireLoot / Leak Studio / ALU)."""
+    return (
+        bool(settings.FIRELOOT_API_URL and settings.FIRELOOT_API_KEY)
+        or leakstudio.configured()
+        or bool(settings.ALU_API_KEY)
     )
 
 
@@ -255,6 +260,9 @@ async def _deliver(db: Session, order: Order) -> None:
     if provider == "leakstudio":
         await _deliver_ls(db, order, product, uid)
         return
+    if provider == "aluu":
+        await _deliver_alu(db, order, product, uid)
+        return
     sku = (product.sku if product else "") or ""
     if not sku or not uid:
         await _fail(db, order.id, f"missing_{'sku' if not sku else 'uid'}")
@@ -289,6 +297,146 @@ async def _deliver(db: Session, order: Order) -> None:
         logger.info("🎮 Фармоиш #%s → FireLoot processing (%s)", order.id, ref)
     else:
         await _fail(db, order.id, st or "unknown_status")
+
+
+# =====================================================================
+# 🎮 ALU (aluu.in) — топ-апи бозӣ. Провайдер: products.provider = 'aluu'
+#    slug = ALU gameCode, sku = providerDenom (Pack), partner_orderid = ALU-<id>
+#
+#    Идемпотентӣ: ҳамон partner_orderid дубра → 409 бо фармоиши мавҷуда,
+#    яъне таҳои бехатар. (FireLoot ҳамин тавр нест — вай external_id дорад.)
+#    IP бояд дар профили aluu.in whitelist шавад, вагарна 403.
+# =====================================================================
+_ALU_TRANSIENT = ("network", "timeout", "rate_limited", "http_5", "service_unavailable")
+
+
+def _alu_configured() -> bool:
+    return bool(settings.ALU_API_KEY)
+
+
+async def _alu(method: str, path: str, *, json: dict | None = None, timeout: float = 30.0) -> dict:
+    """Дархост ба ALU бо x-api-key. Хатогӣ → RuntimeError бо код."""
+    headers = {"Accept": "application/json", "x-api-key": settings.ALU_API_KEY}
+    if json is not None:
+        headers["Content-Type"] = "application/json"
+    url = f"{settings.ALU_API_URL.rstrip('/')}{path}"
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        resp = await client.request(method, url, headers=headers, json=json)
+    try:
+        data = resp.json()
+    except Exception:  # noqa: BLE001
+        data = {}
+    if resp.status_code >= 400:
+        err = data if isinstance(data, dict) else {}
+        code = str(err.get("code") or err.get("message") or "") or f"http_{resp.status_code}"
+        # 409 = дубраи partner_orderid → фармоиши мавҷуда бармегардад
+        if resp.status_code == 409:
+            return data if isinstance(data, dict) else {}
+        raise RuntimeError(f"alu_{code}"[:64])
+    if not isinstance(data, dict):
+        raise RuntimeError("invalid_response")
+    return data
+
+
+async def _deliver_alu(db: Session, order: Order, product: Product, uid: str) -> None:
+    """POST /api/v.1/create → pending | successful | хатогӣ (+ баргардон)."""
+    slug = ""
+    game = db.get(Game, order.game_id) if order.game_id else None
+    if game is not None:
+        slug = game.slug
+    sku = (product.sku if product else "") or ""
+    if not _alu_configured():
+        await _fail(db, order.id, "alu_not_configured", provider="aluu")
+        return
+    if not slug or not sku or not uid:
+        await _fail(
+            db,
+            order.id,
+            f"missing_{'game' if not slug else 'sku' if not sku else 'uid'}",
+            provider="aluu",
+        )
+        return
+
+    # Эълон: ягона дар байни worker-ҳо (ҳамон CAS мисли FireLoot)
+    if _cas(db, order.id, or_(Order.fl_ref.is_(None), Order.fl_ref == ""), fl_ref=_CLAIM) != 1:
+        return
+
+    # Зона/сервер: «12345678 (1234)» → serverid. Бозиҳои бе зона → тоза.
+    userid, serverid = _split_zone(uid)
+
+    payload: dict = {
+        "game": slug,
+        "denom": sku,
+        "userid": userid,
+        "partner_orderid": f"ALU-{order.id}",
+    }
+    if serverid:
+        payload["serverid"] = serverid
+    if settings.ALU_WEBHOOK_URL:
+        payload["partner_webhook_url"] = settings.ALU_WEBHOOK_URL
+
+    try:
+        data = await _alu("POST", "/api/v.1/create", json=payload, timeout=60.0)
+    except Exception as exc:  # noqa: BLE001
+        code = str(exc).strip() or exc.__class__.__name__
+        if any(m in code for m in _ALU_TRANSIENT):
+            # гузаришӣ → WIP мемонад → 3 дақиқа баъд аз сар
+            logger.warning("delivery: ALU гузаришӣ (#%s) — дубра таҳо: %s", order.id, code)
+        else:
+            await _fail(db, order.id, code, provider="aluu")
+        return
+
+    inner = data.get("data") if isinstance(data.get("data"), dict) else {}
+    st = str(inner.get("status") or "").lower()
+    ref = str(inner.get("orderid") or payload["partner_orderid"]).strip()
+
+    if data.get("success") is False and not inner:
+        await _fail(db, order.id, str(data.get("message") or "alu_rejected")[:64], provider="aluu")
+        return
+
+    if st == "successful":
+        await _finish(db, order.id, ref, provider="ALU")
+    elif st in ("pending", "processing", "confirming") and ref:
+        _cas(db, order.id, true(), fl_ref=f"{_ALU_PFX}{ref}"[:64])
+        logger.info("🎮 Фармоиш #%s → ALU pending (%s)", order.id, ref)
+    elif st in ("error", "failed", "cancelled"):
+        await _fail(db, order.id, f"alu_{st}", provider="aluu")
+    else:
+        # Статус номаълум → интизорӣ (webhook ё poll ниҳоӣ мекунад)
+        _cas(db, order.id, true(), fl_ref=f"{_ALU_PFX}{ref}"[:64])
+        logger.warning("delivery: ALU статуси номаълум (#%s): %r", order.id, st)
+
+
+async def _poll_alu(db: Session, order: Order, ref: str) -> None:
+    """GET /api/v.1/:partner_orderid — санҷиши статус (ҳамон 20/дақиқа)."""
+    try:
+        data = await _alu("GET", f"/api/v.1/{ref}", timeout=20.0)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("delivery: ALU санҷии %s ноком: %s", ref, exc)
+        return
+    inner = data.get("data") if isinstance(data.get("data"), dict) else {}
+    st = str(inner.get("status") or "").lower()
+    if st == "successful":
+        await _finish(db, order.id, ref, provider="ALU")
+    elif st in ("error", "failed", "cancelled"):
+        await _fail(db, order.id, f"alu_{st}", provider="aluu")
+    elif st in ("pending", "processing", "confirming"):
+        pass  # интизорӣ
+    else:
+        logger.warning("delivery: ALU статуси номаълум барои %s: %r", ref, st)
+
+
+def _split_zone(uid: str) -> tuple[str, str]:
+    """«12345678 (1234)» → ('12345678', '1234'); бе зона → ('12345678', '')."""
+    raw = (uid or "").strip()
+    for sep in ("(", ",", "|", "\t", " "):
+        if sep in raw:
+            left, _, right = raw.partition(sep)
+            left = "".join(ch for ch in left if ch.isdigit())
+            right = "".join(ch for ch in right if ch.isdigit())
+            if left and right and 2 <= len(right) <= 6:
+                return left, right
+    return "".join(ch for ch in raw if ch.isdigit()) or raw, ""
 
 
 # =====================================================================
@@ -416,13 +564,19 @@ async def poller_once() -> None:
                     Order.fl_ref == "",
                     Order.fl_ref == _CLAIM,
                     Order.fl_ref.like(f"{_REF_PFX}%"),
+                    Order.fl_ref.like(f"{_ALU_PFX}%"),
                 ),
             )
         ).all()
         for order in rows:
             ref = (order.fl_ref or "").strip()
             try:
-                if ref.startswith(_REF_PFX):
+                if ref.startswith(_ALU_PFX):
+                    await _poll_alu(db, order, ref[len(_ALU_PFX):])
+                elif ref.startswith(_LSP_PFX):
+                    # Leak Studio: «pending» = интизори webhook/админ — дубра накун
+                    pass
+                elif ref.startswith(_REF_PFX):
                     await _poll_ref(db, order, ref[len(_REF_PFX):])
                 elif ref == _CLAIM:
                     updated = order.updated_at or datetime.utcnow()

@@ -69,6 +69,16 @@ class Settings(BaseSettings):
     LEAKSTUDIO_API_URL: str = "https://leakstudiobd.com/api/public"
     LEAKSTUDIO_API_KEY: str = ""
 
+    # 🎮 ALU (aluu.in) — бозиҳои топ-ап. Ду калид ТАНҲО дар .env-и сервер:
+    #    ALU_API_KEY   = x-api-key барои ҳамаи дархостҳо
+    #    ALU_SECRET_KEY = барои имзои webhook (HMAC_SHA256) — аз профил
+    # ⚠️ IP-и сервер бояд дар профили aluu.in whitelist шавад, вагарна 403.
+    ALU_API_URL: str = "https://aluu.in"
+    ALU_API_KEY: str = ""
+    ALU_SECRET_KEY: str = ""
+    # 🪝 Вебхуки ниҳоии фармоиш (HTTPS + домени оммавӣ лозим аст)
+    ALU_WEBHOOK_URL: str = ""
+
     # 🪙 PERS COINS (тангаҳои дохилӣ) — ҳамаи рақамҳо аз .env танзим мешаванд
     #    💱 НАРХИ ТАНИМОӢ (танзими соҳиб, 06.11.2026):
     #       10 сомонӣ = 1 танга (ислоҳи соҳиб: «аз 10 сомонӣ 1 коин диҳад»)
