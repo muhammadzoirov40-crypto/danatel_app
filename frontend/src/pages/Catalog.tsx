@@ -47,6 +47,23 @@ type Game = {
   rules: string[];
 };
 
+/** 🛒 Бозии мағоза барои донат — саҳифаи харид `/game/<slug>` (на мини-бозӣ). */
+type ShopGame = {
+  id: number;
+  slug: string;
+  name: string;
+  emoji: string;
+  route: string;
+  currency: string;
+  currencyEn: string;
+  requiresPlayerId: boolean;
+  playerIdLabel: string;
+  minPriceTjs: string;
+  productsCount: number;
+  image: string;
+  imagePad: number;
+};
+
 type IdGroup = { code: string; name: string; nameEn: string; count: number };
 type IdRow = { code: string; group: string; name: string; example: string; source: string };
 
@@ -70,12 +87,23 @@ type CatalogData = {
     titleTj: string;
     generated: string;
     branch: string;
-    totals: { games: number; idKinds: number; idGroups: number; screenshots: number; endpoints: number };
+    totals: {
+      games: number;
+      shopGames: number;
+      idKinds: number;
+      idGroups: number;
+      screenshots: number;
+      endpoints: number;
+    };
     note: string;
     idKindsNote: string;
+    shopNote: string;
+    shopNoteEn: string;
+    shopEndpoint: string;
   };
   access: { default: string; env: string; note: string };
   games: Game[];
+  shopGames: ShopGame[];
   idGroups: IdGroup[];
   idKinds: IdRow[];
   endpoints: Endpoint[];
@@ -233,6 +261,9 @@ export default function Catalog() {
             <Tag className="bg-brand-50 text-brand-700">
               🎮 {CATALOG.meta.totals.games} бозӣ
             </Tag>
+            <Tag className="bg-amber-50 text-amber-700">
+              🛒 {CATALOG.meta.totals.shopGames} бозии мағоза
+            </Tag>
             <Tag className="bg-emerald-50 text-emerald-700">
               📸 {shotCount} скриншот
             </Tag>
@@ -325,6 +356,100 @@ export default function Catalog() {
                 </ul>
               </section>
             ))}
+
+            {/* ── 🛒 Бозиҳои мағоза (донат) ── */}
+            <section className="card p-4 sm:p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-black text-slate-900">
+                  Бозиҳои мағоза (донат)
+                </h2>
+                <span className="text-xs font-semibold text-slate-400">
+                  Shop games (donation)
+                </span>
+                <Tag className="bg-amber-50 text-amber-700">
+                  🛒 {CATALOG.shopGames.length}
+                </Tag>
+              </div>
+
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                {CATALOG.meta.shopNote}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">
+                {CATALOG.meta.shopNoteEn}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <code className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-[13px] font-bold text-slate-800">
+                  {CATALOG.meta.shopEndpoint}
+                </code>
+                <Clip text={CATALOG.meta.shopEndpoint} />
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {CATALOG.shopGames.map((s) => (
+                  <article
+                    key={s.slug}
+                    className="rounded-2xl border border-slate-200 bg-white p-3"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src={s.image}
+                        alt=""
+                        loading="lazy"
+                        width={44}
+                        height={44}
+                        className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                        style={
+                          s.imagePad
+                            ? { padding: `${s.imagePad / 4}px` }
+                            : undefined
+                        }
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-black text-slate-900">
+                          {s.emoji} {s.name}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500">
+                          {s.currency}
+                          {s.currencyEn !== s.currency
+                            ? ` · ${s.currencyEn}`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <code className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-[12px] font-bold text-slate-800">
+                        {s.route}
+                      </code>
+                      <Clip text={s.route} />
+                    </div>
+
+                    <dl className="mt-2.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
+                      <dt className="text-slate-400">min (TJS)</dt>
+                      <dd className="text-right font-mono font-bold text-slate-700">
+                        {s.minPriceTjs}
+                      </dd>
+                      <dt className="text-slate-400">products</dt>
+                      <dd className="text-right font-mono font-bold text-slate-700">
+                        {s.productsCount}
+                      </dd>
+                      <dt className="text-slate-400">player id</dt>
+                      <dd className="text-right font-bold text-slate-700">
+                        {s.requiresPlayerId ? s.playerIdLabel : "—"}
+                      </dd>
+                      <dt className="text-slate-400">slug</dt>
+                      <dd className="flex justify-end gap-1">
+                        <code className="font-mono text-slate-700">
+                          {s.slug}
+                        </code>
+                        <Clip text={s.slug} />
+                      </dd>
+                    </dl>
+                  </article>
+                ))}
+              </div>
+            </section>
           </div>
         )}
 

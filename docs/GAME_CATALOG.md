@@ -9,6 +9,7 @@ Public information only — no secrets, tokens or admin internals.
 | Item | Count |
 |---|---|
 | Mini-games | 2 |
+| Shop games (donation) | 8 |
 | Screenshots (annotated) | 12 |
 | API endpoints | 10 |
 | ID/value kinds | 83 in 8 groups |
@@ -56,6 +57,29 @@ Public information only — no secrets, tokens or admin internals.
   - MAX_KICKS = 10, баъд sudden death (ҳарду лаг)
   - Интихоби пинҳони рақиб дар state ҲЕҶ ГОҲ намерасад
   - Маҳдуд: create 10, accept 20, choose 30, leave 10 / 60 с
+
+## Shop games (donation) — 8
+
+> **Note:** these are **purchase pages** `/game/<slug>` (top-up / donation), **not** mini-games. Data comes from `GET /api/games`. Same list is rendered on `/catalog`.
+>
+> **Тавзеҳ:** инҳо **саҳифаи харид** `/game/<slug>` (донат / пур кардани баланс) ҳастанд, **на** мини-бозӣ. Маълумот аз `GET /api/games`.
+
+| # | Name | slug | Route | Currency (tj / en) | min (TJS) | Products | Player ID |
+|---|---|---|---|---|---|---|---|
+| 1 | Free Fire 🔥 | `free-fire` | `/game/free-fire` | алмос / diamonds | 2.50 | 17 | Player ID |
+| 2 | PUBG Mobile 🎯 | `pubg-mobile` | `/game/pubg-mobile` | UC / UC | 10.16 | 33 | Character ID |
+| 3 | Blood Strike 🩸 | `blood-strike` | `/game/blood-strike` | кристалл / crystals | 4.54 | 14 | Player ID |
+| 4 | Arena Breakout 💚 | `arena-breakout` | `/game/arena-breakout` | тилло / gold | 8.59 | 9 | Player ID |
+| 5 | Arena Breakout: Infinite 💥 | `arena-breakout-infinite` | `/game/arena-breakout-infinite` | тилло / gold | 12.31 | 12 | Player ID |
+| 6 | Honor of Kings 👑 | `honor-of-kings` | `/game/honor-of-kings` | токен / tokens | 2.06 | 14 | Player ID |
+| 7 | Marvel Rivals | `marvel-rivals` | `/game/marvel-rivals` | Lattice / Lattice | 9.25 | 6 | Player ID |
+| 8 | Mobile Legends: Bang Bang | `mobile-legends` | `/game/mobile-legends` | алмос / diamonds | 7.39 | 11 | Player ID |
+
+- Source of truth: `GET /api/games?lang=tj` and `?lang=en` (public, no auth)
+- Stored in: `frontend/src/catalog/catalog.json` → key `shopGames`
+- Rendered by: `frontend/src/pages/Catalog.tsx` (tab «Бозиҳо»)
+- Images: `frontend/public/images/<slug>.webp` (all 8 exist)
+- Every game requires a player id before ordering (`requires_player_id: true`)
 
 ## Screenshots (annotated)
 
