@@ -134,15 +134,6 @@ class Settings(BaseSettings):
     # 📄 Swagger UI + OpenAPI. Дар production беҳтар хомӯш аст
     #    (ба ҷои он → хатогиҳои иттилоотӣ). Барои рушд: ENABLE_DOCS=true
     ENABLE_DOCS: bool = True
-    # 🛂 Кӣ метавонад /api/docs, /api/redoc, /api/openapi.json-ро кушояд:
-    #    "admin"  (пешфарз) — дар production танҳо админ (Bearer-токен ё
-    #              DOCS_TOKEN дар `?docs_token=`), дар dev/test — кушода;
-    #    "public" — барои ҳама (маълумоти схемаи API омма);
-    #    "off"    — ҳамеша 404 (ҳатто агар ENABLE_DOCS=true бошад).
-    DOCS_ACCESS: str = "admin"
-    # 🔑 Рамзи муштарак барои браузер: /api/docs?docs_token=<DOCS_TOKEN>
-    #    (холӣ = танҳо Bearer-токени админ). Дар .env нигоҳ дошта мешавад.
-    DOCS_TOKEN: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"

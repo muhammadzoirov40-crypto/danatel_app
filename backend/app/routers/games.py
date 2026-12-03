@@ -26,41 +26,7 @@ def _default_products(g: Game) -> list[Product]:
     return [p for p in g.products if p.is_active and (not p.region or p.region == dflt)]
 
 
-@router.get(
-    "/games",
-    response_model=list[GameOut],
-    summary="🎮 Рӯйхати бозиҳо / List of games",
-    responses={
-        200: {
-            "description": (
-                "Бозиҳои фаъоли мағоза. Агар корбар вуруд карда бошад → "
-                "минимум аз нархи ШАХСИИ ӯ.\n\n"
-                "**EN:** Active shop games. Logged-in users see their own "
-                "personal minimum price."
-            ),
-            "content": {
-                "application/json": {
-                    "example": [
-                        {
-                            "id": 1,
-                            "slug": "pubg",
-                            "name": "PUBG Mobile",
-                            "emoji": "🎮",
-                            "currency": "UC",
-                            "requires_player_id": True,
-                            "player_id_label": "ID-и бозӣ",
-                            "image_url": "/images/games/pubg.png",
-                            "image_pad": True,
-                            "min_price_tjs": "9.00",
-                            "products_count": 6,
-                            "is_popular": True,
-                        }
-                    ]
-                }
-            },
-        }
-    },
-)
+@router.get("/games", response_model=list[GameOut])
 def list_games(
     lang: str = Query("tj"),
     db: Session = Depends(get_db),
@@ -70,10 +36,6 @@ def list_games(
 
     💰 Агар корбар ВУРУД карда бошад → минимум аз нархи ШАХСӢИ ӯ
        (админ таъин кардааст) ҳисоб мешавад; бе вуруд → нархи умумӣ.
-
-    **EN:** All active games. If the caller is logged in, `min_price_tjs`
-    comes from their personal price override (set by an admin);
-    otherwise the public price is used. Public data only — no secrets.
     """
     lang = _lang(lang)
     ov = overrides_for(db, current_user.id if current_user else None)

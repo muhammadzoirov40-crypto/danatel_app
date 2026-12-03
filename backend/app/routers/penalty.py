@@ -13,9 +13,7 @@
 """
 from __future__ import annotations
 
-from typing import Annotated
-
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app import ratelimit
@@ -46,45 +44,12 @@ _HISTORY_LIMIT = 30
 # =====================================================================
 # 📊 МАЪЛУМОТИ БОЗИ (оммавӣ, бе токен)
 # =====================================================================
-@router.get(
-    "/config",
-    response_model=PenaltyConfigOut,
-    summary="📊 Конфиги бозии «Пеналти» / Penalty game config",
-    responses={
-        200: {
-            "description": "Қоидаҳои оммавӣ / Public rules",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "enabled": True,
-                        "min_bet": "1.00",
-                        "max_bet": "500.00",
-                        "zones": 6,
-                        "modes": ["shoot", "defend"],
-                        "mode_coefficients": {"shoot": "2.00", "defend": "2.10"},
-                        "tiers": [
-                            {
-                                "min_bet": "1.00",
-                                "max_bet": "9.99",
-                                "win_prob": 0.42,
-                                "coefficient": "5.00",
-                            }
-                        ],
-                    }
-                }
-            },
-        }
-    },
-)
+@router.get("/config", response_model=PenaltyConfigOut)
 def config():
     """
     Қоидаҳои бозӣ барои саҳифа: ҳудуди шарт, кэффициентҳои режимҳо
     ва ҷадвали душворӣ (шарт → эҳтимоли бурд + кэффициент).
     Маълумоти шахсӣ дар ин ҷо НЕСТ.
-
-    **EN:** Public game rules for the page: bet limits, per-mode
-    coefficients and the difficulty table (bet → win probability +
-    coefficient). No personal data is returned.
     """
     return penalty.public_config()
 
@@ -92,73 +57,9 @@ def config():
 # =====================================================================
 # ▶ ЯК ДАВР
 # =====================================================================
-@router.post(
-    "/play",
-    response_model=PenaltyPlayOut,
-    summary="▶ Як даври «Пеналти» / Play one penalty round",
-    responses={
-        200: {
-            "description": "Натиҷаи давр (ҳама аз сервер) / Round result (server-side)",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "round_id": 1051,
-                        "mode": "shoot",
-                        "result": "win",
-                        "goal": True,
-                        "zone": 4,
-                        "bot_zone": 1,
-                        "keeper_zone": 1,
-                        "x": 0.62,
-                        "y": 0.35,
-                        "speed": "green",
-                        "speed_level": 0,
-                        "outcome": "goal",
-                        "miss_reason": None,
-                        "ball": {"x": 0.62, "y": 0.35},
-                        "keeper": {"x": 0.33, "y": 0.5},
-                        "bet": "10.00",
-                        "coefficient": "2.00",
-                        "payout": "20.00",
-                        "balance": "990.00",
-                    }
-                }
-            },
-        }
-    },
-)
+@router.post("/play", response_model=PenaltyPlayOut)
 def play(
-    payload: Annotated[
-        PenaltyPlayIn,
-        Body(
-            openapi_examples={
-                "Ҳамла: тирифт бо x/y (Shoot: precise aim)": {
-                    "summary": "ТҶ: ҳамла бо майдони дақиқ",
-                    "description": "**ТҶ:** танҳо режим, шарт, зона/ҳадаф ва суръат.",
-                    "value": {
-                        "mode": "shoot",
-                        "bet": "10.00",
-                        "zone": 4,
-                        "x": 0.62,
-                        "y": 0.35,
-                        "speed": 0.81,
-                        "speed_level": "green",
-                        "idempotency_key": "penalty-1733100000000-a1b2c3",
-                    },
-                },
-                "Ҳифз: интихоби зона (Defend: pick a zone)": {
-                    "summary": "ТҶ: ҳифз — зонаи дарвоза 0..5",
-                    "description": "**ТҶ:** дар режим `defend` танҳо `zone` (0..5) муҳим аст.",
-                    "value": {
-                        "mode": "defend",
-                        "bet": "10.00",
-                        "zone": 2,
-                        "idempotency_key": "penalty-1733100000001-d4e5f6",
-                    },
-                },
-            }
-        ),
-    ],
+    payload: PenaltyPlayIn,
     request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -169,13 +70,6 @@ def play(
     Ҳама дар ЯК transaction бо қулфи сатри User → ду клики ҳамзамон
     пули дубра намесӯзад. Натиҷа бо `secrets.randbelow` (сирри сервер)
     ҳисоб мешавад — фронт онро пешакӣ намедонад.
-
-    **EN:** One full round. Everything runs in a single transaction with
-    a row lock on `User`, so two simultaneous clicks can never spend the
-    same money twice. The outcome is computed server-side with
-    `secrets.randbelow` — the client cannot predict it. The bet is
-    debited from the balance (`22` = insufficient balance,
-    `403` = game disabled, `429` = rate limit 30 rounds/60 s).
     """
     ratelimit.enforce(
         request, "penalty", _PLAY_LIMIT, _PLAY_WINDOW, identifier=str(user.id)
@@ -205,46 +99,12 @@ def play(
 # =====================================================================
 # 📜 ТАЪРИХИ ДАВРҲО
 # =====================================================================
-@router.get(
-    "/history",
-    response_model=list[PenaltyRoundOut],
-    summary="📜 Таърихи даврҳо / Round history",
-    responses={
-        200: {
-            "description": "Охирин даврҳо (аз навтарин) / Latest rounds, newest first",
-            "content": {
-                "application/json": {
-                    "example": [
-                        {
-                            "id": 1051,
-                            "mode": "shoot",
-                            "result": "win",
-                            "bet": "10.00",
-                            "zone": 4,
-                            "bot_zone": 1,
-                            "coefficient": "2.00",
-                            "payout": "20.00",
-                            "created_at": "2026-12-02T10:15:04",
-                        }
-                    ]
-                }
-            },
-        }
-    },
-)
+@router.get("/history", response_model=list[PenaltyRoundOut])
 def history(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """
-    Охирин даврҳои корбар (аз навтарин, на зиёда аз `_HISTORY_LIMIT`).
-
-    Танҳо даврҳои худи корбар — таърихи дигарон намерасад.
-
-    **EN:** The caller's own latest rounds, newest first (capped at
-    `_HISTORY_LIMIT`). Only your own rounds are returned — other
-    players' history is never exposed.
-    """
+    """Охирин даврҳои корбар (аз навтарин)."""
     return penalty.history(db, user.id, _HISTORY_LIMIT)
 
 

@@ -31,8 +31,6 @@ const Profile = lazy(() => retryImport(() => import("./pages/Profile")));
 const Penalty = lazy(() => retryImport(() => import("./pages/Penalty")));
 const ReviewsPage = lazy(() => retryImport(() => import("./pages/ReviewsPage")));
 const About = lazy(() => retryImport(() => import("./pages/About")));
-/** 📚 Каталоги бозиҳо / Dev Docs — танҳо ҳангоми кушодани `/catalog`. */
-const Catalog = lazy(() => retryImport(() => import("./pages/Catalog")));
 
 
 /**
@@ -122,14 +120,13 @@ function AppShell() {
               <Route path="/reviews" element={<ReviewsPage />} />
               {/* 📄 Дар бораи мо — маълумоти дароз (SEO/FAQ/тамос) */}
               <Route path="/about" element={<About />} />
-              {/* 📚 Каталоги бозиҳо + ҳуҷҷатҳои API (admin-only дар prod) */}
-              <Route path="/catalog" element={<Catalog />} />
               <Route path="/admin" element={<Admin />} />
 
               {/* 🔁 Роҳҳои нопурра → ба саҳифаи асосӣ */}
               <Route path="/index.html" element={<Navigate to="/" replace />} />
               <Route path="/game" element={<Navigate to="/" replace />} />
               <Route path="/game/" element={<Navigate to="/" replace />} />
+              <Route path="/catalog" element={<Navigate to="/home" replace />} />
 
               {/* 🔁 Ҳар роҳи номаълум → ба асосӣ (ба ҷои 404) */}
               <Route path="*" element={<Navigate to="/" replace />} />
