@@ -165,6 +165,25 @@ class GameOut(BaseModel):
     #    панели admin ҳолатро намедид ва бозиро пинҳон карда намешуд.
     #    Пешфарз True — ҷадвалҳои кӯҳна ва ҷавобҳои кушодаву кушода шикастан.
     is_active: bool = True
+    # 🖼️ Thumbnail-и ҳамон-маҳаллӣ (144/288 WebP). Пеш 159 расм аз
+    #    `aluu.in` бо PNG-ҳои пурра меомаданд (то 530 KB барои айкони
+    #    72px; 38.48 MB дар ҷамъ) → ҳоло 93% хурдтар ва ҳамон-маҳаллӣ.
+    thumb: str | None = None
+    thumb_srcset: str | None = None
+
+    @model_validator(mode="after")
+    def _thumbs(self) -> "GameOut":
+        """Суратҳои thumbnail-ро аз `slug` месозад.
+
+        Ҳамаи ҷойҳое, ки `GameOut` месозанд (рӯйхат, тафсилот, admin) →
+        худкор URL мегиранд. Агар файл набошад (бозии нав / манбаи хато) →
+        `GameLogo` аввал ба `image_url` бармегардад, баъд ба иконкаи фолбэк.
+        """
+        if not self.thumb and self.slug:
+            base = f"/thumbs/{self.slug}"
+            self.thumb = f"{base}-144.webp"
+            self.thumb_srcset = f"{base}-144.webp 144w, {base}-288.webp 288w"
+        return self
 
     @field_validator("requires_player_id", mode="before")
     @classmethod

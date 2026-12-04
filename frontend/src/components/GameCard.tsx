@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { Game } from "../types";
 import { useApp } from "../context/AppContext";
 import GameLogo from "./GameLogo";
+import { REVEAL_ROW_SIZE, useRowReveal } from "../hooks/useRowReveal";
 
 /**
  * Корти бозӣ — мисли persshop.com:
@@ -10,8 +11,26 @@ import GameLogo from "./GameLogo";
  * ⚠️ Бейҷаи «ХИТ» ТАНҲО ВАҚТЕ СОХТА МЕШАВАД, ки админ `is_popular`-ро
  *    фаъол кардааст — рейтинги ҷаълӣ нест.
  */
-export default function GameCard({ game }: { game: Game }) {
+export default function GameCard({
+  game,
+  priority = false,
+  revealIndex,
+}: {
+  game: Game;
+  /** Сатрҳои аввали намоянда → eager + fetchpriority=high */
+  priority?: boolean;
+  /**
+   * 🎞️ Индекси бозӣ дар сетка → scroll-reveal аз рӯи САТР (4 ба сатр).
+   * `undefined` → reveal нест (дар бақияти саҳифаҳо картор бе тағйир).
+   */
+  revealIndex?: number;
+}) {
   const { t } = useApp();
+
+  /** Сатр = `floor(index / 4)` → ҳамаи 4-тои сатр ҲАМЗАМОН пайдо мешаванд */
+  const revealEnabled = typeof revealIndex === "number";
+  const revealRow = revealEnabled ? Math.floor((revealIndex as number) / REVEAL_ROW_SIZE) : 0;
+  const revealRef = useRowReveal(revealRow, revealEnabled);
 
   return (
     <Link
@@ -31,8 +50,14 @@ export default function GameCard({ game }: { game: Game }) {
         </span>
       )}
 
-      {/* Тасвир — squircle калон, мисли app-icon */}
-      <GameLogo game={game} size="card" />
+      {/* Тасвир — squircle калон, мисли app-icon.
+          `row-reveal`: opacity + translateY + scale аз рӯи сатр (4-то ҳамзамон). */}
+      <div
+        ref={revealRef}
+        className={`w-full ${revealEnabled ? "row-reveal" : ""}`}
+      >
+        <GameLogo game={game} size="card" priority={priority} />
+      </div>
 
       {/* Ном — то 2 сатр.
           ⚠️ Нарх дар корт НЕСТ (дархости соҳиб): танҳо логотип ва ном. */}

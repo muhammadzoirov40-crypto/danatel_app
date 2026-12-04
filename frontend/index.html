@@ -47,6 +47,12 @@
     <link rel="preload" as="image" href="/icons/donatshop-logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--🖼️ Асосии расмҳо ҳоло ҳамон-маҳаллӣ (`/thumbs/…`) → preconnect
+        лозим НЕСТ (пути ҳамон host аллакай кушода аст).
+        `dns-prefetch` танҳо барои МАНБАИ ФОЛБЭК (`image_url`-и кӯҳна) —
+        арзон аст (танҳо DNS, бе бастани socket) ва танҳо ҳангоми нокомии
+        thumbnail истифода мешавад. -->
+    <link rel="dns-prefetch" href="https://aluu.in" />
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&display=swap" />
     <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" /></noscript>

@@ -108,6 +108,14 @@ export interface Game {
   needs_zone?: boolean;
   /** 🔴 Соҳиб 03.12.2026 — фаъол/хомӯш. `false` → бозӣ аз сайт пинҳон. */
   is_active?: boolean;
+  /**
+   * 🖼️ Thumbnail-и ҳамон-маҳаллӣ (144/288 WebP) аз API.
+   * Пеш 159 расм аз `aluu.in` бо PNG-ҳои пурра (то 530 KB барои айкони
+   * 72px, 38.48 MB дар ҷамъ) меомаданд → ҳоло 93% хурдтар.
+   */
+  thumb?: string | null;
+  /** `srcSet` тайёр барои `<img>`: `/thumbs/x-144.webp 144w, /thumbs/x-288.webp 288w` */
+  thumb_srcset?: string | null;
 }
 
 export type OrderStatus =

@@ -95,6 +95,8 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                   src={g.image_url}
                   alt=""
                   aria-hidden
+                  loading="eager"
+                  fetchPriority="high"
                   onLoad={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
                   onError={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
                   className="banner-img pointer-events-none absolute right-0 top-0 h-full w-[44%] sm:w-[34%] md:w-[30%]
@@ -135,11 +137,12 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                   >
                     {g.image_url && !iconFailed[g.id] ? (
                       <img
-                        src={g.image_url}
+                        src={g.thumb || g.image_url}
                         alt=""
                         aria-hidden
                         width={56}
                         height={56}
+                        loading="eager"
                         draggable={false}
                         onError={() =>
                           setIconFailed((v) => ({ ...v, [g.id]: true }))

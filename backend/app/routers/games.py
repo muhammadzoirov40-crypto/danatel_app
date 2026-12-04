@@ -1,5 +1,9 @@
 """Роутери рӯйхати бозиҳо ва маҳсулотҳо."""
-from fastapi import APIRouter, Depends, HTTPException, Query
+import hashlib
+import json
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -11,6 +15,12 @@ from app.security import get_current_user_optional
 from app.services.user_prices import overrides_for, price_of
 
 router = APIRouter(prefix="/api", tags=["games"])
+
+# 📦 Рӯйхати бозиҳо барои саҳифаи асосӣ.
+#    `private` — ҷавоб барои корбари вурудшуда шахсӣ аст (нархи шахсӣ),
+#    пас КАШИ ГУМРУХОҒАР (CDN/proxy) ҳеҷ гоҳ онро барои дигаре нигоҳ
+#    намедорад. 304 → бозгашт = 0 байт бо ETag.
+GAMES_CACHE = "private, max-age=30, stale-while-revalidate=600"
 
 
 def _lang(lang: str) -> str:
@@ -28,6 +38,8 @@ def _default_products(g: Game) -> list[Product]:
 
 @router.get("/games", response_model=list[GameOut])
 def list_games(
+    request: Request,
+    response: Response,
     lang: str = Query("tj"),
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_current_user_optional),
@@ -36,6 +48,10 @@ def list_games(
 
     💰 Агар корбар ВУРУД карда бошад → минимум аз нархи ШАХСӢИ ӯ
        (админ таъин кардааст) ҳисоб мешавад; бе вуруд → нархи умумӣ.
+
+    📦 Кэш: ETag + `private, max-age=30`. Бозгашт ба саҳифа дар давоми
+       30 сония → 0 байт; баъд аз 30 сония → 304 (тақрибан 0 байт).
+       Пеш ҲЕҶ Cache-Control/ETag набуд → 48.5 KB ҳар бор аз нав.
     """
     lang = _lang(lang)
     ov = overrides_for(db, current_user.id if current_user else None)
@@ -45,7 +61,7 @@ def list_games(
         .where(Game.is_active.is_(True))
         .order_by(Game.sort_order, Game.id)
     ).all()
-    return [
+    result = [
         GameOut(
             id=g.id,
             slug=g.slug,
@@ -63,6 +79,23 @@ def list_games(
         )
         for g in games
     ]
+
+    # 🏷️ ETag аз ҳамон маълумоте, ки ба клиент меравад (боэътимод ва баргарданда)
+    fingerprint = json.dumps(
+        jsonable_encoder(result),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    etag = '"' + hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()[:32] + '"'
+    response.headers["ETag"] = etag
+    response.headers["Cache-Control"] = GAMES_CACHE
+
+    if request.headers.get("if-none-match") == etag:
+        # 🚫 Мазмуни иваз нашуда → 304, бе body
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": GAMES_CACHE})
+
+    return result
 
 
 @router.get("/stats", response_model=PublicStats)

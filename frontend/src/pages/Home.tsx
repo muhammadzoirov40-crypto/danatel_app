@@ -50,6 +50,16 @@ const warmImgs: HTMLImageElement[] = [];
 const warmedUrls = new Set<string>();
 
 /**
+ * Чанд айкони САҲИФАИ АВВАЛ (4 сутун × 3 сатр дар мобилӣ).
+ *
+ * ⚠️ Пеш ин функсия ҲАМАИ 167 расмро (38.48 MB!) ҳамонзамон бор мекард →
+ *    трафик пур мешуд → айконҳои намоянда то чанд сония «муробои кабури
+ *    холӣ» мемонданд. Ҳоло танҳо аввалинҳо; боқимонда бо IntersectionObserver
+ *    (1 экран пеш) бор мешаванд.
+ */
+const WARM_FIRST = 12;
+
+/**
  * 🖼️ Пешакӣ бор кардани логотипҳои бозиҳо (талаби соҳиб 16.11.2026:
  * «ва баъд ин обновис мешавад» → «зебо ва сода»).
  *
@@ -58,10 +68,13 @@ const warmedUrls = new Set<string>();
  * дертар меоянд (саҳифа аввал холӣ, баъд «обновис» мешавад).
  * `new Image()` аз DOM ҷудо нест: боркунӣ то охираш идома мекунад ва
  * натиҷа дар кэши браузер мемонад → бозгашт = логотипҳо ҳамонзамон.
+ *
+ * Ҳоло thumbnail-и ҳамон-маҳаллӣ (`/thumbs/…`) истифода мешавад →
+ * `Cache-Control: immutable` + Service Worker = бозгашт бе умуман боркунӣ.
  */
 function warmGameImages(list: Game[]) {
-  for (const g of list) {
-    const u = g.image_url;
+  for (const g of list.slice(0, WARM_FIRST)) {
+    const u = g.thumb || g.image_url;
     if (!u || warmedUrls.has(u)) continue;
     warmedUrls.add(u);
     const im = new Image();
@@ -383,8 +396,14 @@ const filtered = useMemo(() => {
 
           {!loading && !error && filtered.length > 0 && (
             <div className="grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-6 sm:gap-x-5 lg:grid-cols-9 lg:gap-x-5">
-              {filtered.map((g) => (
-                <GameCard key={g.id} game={g} />
+              {filtered.map((g, i) => (
+                <GameCard
+                  key={g.id}
+                  game={g}
+                  priority={i < WARM_FIRST}
+                  /* 🎞️ scroll-reveal аз рӯи САТР: 4 айкон дар сатр → ҳамзамон */
+                  revealIndex={i}
+                />
               ))}
             </div>
           )}

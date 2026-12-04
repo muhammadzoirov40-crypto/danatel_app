@@ -4155,3 +4155,47 @@ html[data-anim="off"] .duel-trail line { animation: none; }
     letter-spacing: 0.1em;
   }
 }
+
+
+/* =====================================================================
+   🎞️ Scroll-reveal аз рӯи САТР — 4 айкон ҳамзамон (соҳиб 04.12.2026)
+   ---------------------------------------------------------------------
+   Ҳамаи 4-тои як сатр ҲАМЗАМОН: opacity 0→1 · translateY(40px)→0 ·
+   scale(.94)→1 · 450ms · cubic-bezier(.22,1,.36,1).
+   Сатрҳои якбора → ҳар сатри навбатӣ ~80ms дертар (--reveal-delay).
+   Танҳо transform + opacity → compositor; layout боз намешавад.
+   Як бор (class `is-revealed` мемонад).
+   ===================================================================== */
+.row-reveal {
+  opacity: 0;
+  transform: translateY(40px) scale(0.94);
+  transition:
+    opacity 450ms cubic-bezier(.22, 1, .36, 1),
+    transform 450ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: transform, opacity;
+}
+.row-reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+/* 🚫 prefers-reduced-motion (система) — ҲЕҶ ҳаракат, ҳамеша намоянд */
+@media (prefers-reduced-motion: reduce) {
+  .row-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    transition-delay: 0ms;
+  }
+}
+
+/* 🚫 танзими барнома: «Кам» (reduced) ё «Хомӯш» (off) — бе ҳаракати калон */
+html[data-anim="reduced"] .row-reveal,
+html[data-anim="off"] .row-reveal {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  transition-delay: 0ms;
+}

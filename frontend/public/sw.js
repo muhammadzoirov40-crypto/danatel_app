@@ -11,14 +11,17 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v31"; // v30 (27.11.2026): BonusCard redesign — badge inside, nowrap/clamp, clean 3-col layout
-// (real game icon tile + independent panes; SW cleared for the new UI).
-// v1–v19 пок мешаванд (activate: ҳамаи калидҳои ғайри CACHE).
+const CACHE = "donatshop-v32"; // v32 (03.12.2026): /thumbs/ (144/288 WebP) → CACHE-FIRST
+// v31 (03.12.2026): BonusCard redesign + game toggle. v1–v19 пок мешаванд
+// (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
   /^\/assets\//,
   /^\/face-models\//,
   /^\/splash\//,
   /^\/icons\//,
+  // 🖼️ Thumbnail-ҳои бозиҳо — номҳо беназир + сервер `immutable, 1 сол`
+  //    медиҳад → CACHE-FIRST = бозгашт ба саҳифа БЕҲЕҶ боркунӣ.
+  /^\/thumbs\//,
   /^\/donatshop-D-logo\.png$/,
   /^\/icon-.*\.png$/,
 ];
