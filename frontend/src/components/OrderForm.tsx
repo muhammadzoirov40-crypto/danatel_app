@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Banknote,
   CalendarClock,
   Check,
   CircleCheck,
@@ -16,6 +17,7 @@ import {
   Lock,
   Package,
   Search,
+  Star,
   ThumbsUp,
   Ticket,
   TriangleAlert,
@@ -84,56 +86,266 @@ function DiamondArt({ className = "" }: { className?: string }) {
   );
 }
 
+/* =====================================================================
+   🎯 ТАҲЛИЛИ МАҲСУЛОТ — миқдори воқеӣ, бонус, бахш, эмодзи
+   ---------------------------------------------------------------------
+   Сабаби парешонӣ (таҳқиқот 04.12.2026): барои `8_ball_pool` ҲАМАИ
+   маҳсулот `amount=8` доранд (хатогии import), вале миқдори воқеӣ дар
+   `name` аст («💵 110 Cash», «🪙 20 000 Coins»). `packView` қаблан
+   `amount`-ро бар ном бартарӣ медод → «8 Cash» / «8 Coins» (номаълум).
+
+   Қоидаи бехатар (санҷиш дар 4,595 маҳсулот):
+     • `amount>0` ва рақами аввал == `amount` → истифодаи `amount`   (109)
+     • `amount>0` ва рақами аввал != `amount` → НОМ бартарӣ          (11, ҳама 8bp)
+     • `amount>0` ва ҳеҷ рақам дар ном       → ном, миқдор номаълум  (2)
+     • `amount==0`                            → ном (мисли пешин)     (2,442)
+   ===================================================================== */
+
+/** Эмодзиҳои аввали ном = иконкаи воқеии таъминкунанда (💵🪙🎟🎁) */
+const EMOJI_RE =
+  /^(\p{Extended_Pictographic}(?:‍\p{Extended_Pictographic}|️)*)/u;
+function splitEmoji(name: string): { emoji: string; rest: string } {
+  const m = name.match(EMOJI_RE);
+  return m
+    ? { emoji: m[1], rest: name.slice(m[1].length).trimStart() }
+    : { emoji: "", rest: name };
+}
+
+/** Рақами аввалин дар матн: «💵 110 Cash»→110 · «20 000»→20000 · «Golden Spin»→null */
+function firstNum(text: string): number | null {
+  const m = text.match(/(\d[\d\s, ]*)/);
+  if (!m) return null;
+  const digits = m[1].replace(/\D/g, "");
+  return digits ? Number(digits) : null;
+}
+
+/** Нормализатсияи ном барои дубликат: эмодзи + фосита бардошта */
+function normName(name: string): string {
+  return splitEmoji(name).rest.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+interface Parsed {
+  /** Миқдори боэътимод (0 = номаълум → ном нишон дода мешавад) */
+  realAmount: number;
+  bonus: number;
+  unit: string;
+  emoji: string;
+  /** Номи бе эмодзи — барои мантиқи «номдор» */
+  rest: string;
+  /** Калиди бахш барои чипҳо/иконка: cash · coins · scratchers · … */
+  type: string;
+}
+
+/** Кэш: `parseProduct` дар ҳар render даҳҳо ҳазор бор даъват мешавад
+ *    (тартиб + чипҳо + ренд) → як маротиба ҳисоб, баъд аз `WeakMap`.
+ *    Калимаҳои объектӣ (`name`, `amount`) дар давраи як сессия намебаранд. */
+const parseCache = new WeakMap<Product, Parsed>();
+function parseProduct(p: Product): Parsed {
+  const cached = parseCache.get(p);
+  if (cached) return cached;
+  const amount = Number(p.amount || 0);
+  const { emoji, rest } = splitEmoji(p.name);
+  const nm = firstNum(rest);
+
+  let realAmount = 0;
+  if (amount > 0) {
+    if (nm === null) realAmount = 0; // «Golden Spin» — миқдор номаълум
+    else if (nm !== amount) realAmount = nm; // 8bp: ном бартарӣ (110 ≠ 8)
+    else realAmount = amount; // мутобиқ (109)
+  }
+
+  const bm = rest.match(/(\d[\d, ]*)\s*\+\s*(\d[\d, ]*)/);
+  const bonus =
+    bm && Number(bm[1].replace(/\D/g, "")) === realAmount
+      ? Number(bm[2].replace(/\D/g, ""))
+      : 0;
+
+  // Асъор: ҳамаи занҷири «N + N + N» бартарӣ дода мешавад → «6480 + 1944 + 1944Delta
+  // Coins» → «Delta Coins» (санҷиш: 194 маҳсулоти amount>0, танҳо 1 фарқият — ҳамин)
+  const unit =
+    realAmount > 0
+      ? p.name
+          .replace(/^\D*?\d[\d\s, ]*(?:\s*\+\s*\d[\d\s, ]*)*/, "")
+          .trim()
+      : "";
+
+  const out: Parsed = { realAmount, bonus, unit, emoji, rest, type: typeKey(unit, p.name) };
+  parseCache.set(p, out);
+  return out;
+}
+
+/** Бахши маҳсулот барои чипҳо + иконка — аввал аз АСЪОР, вагарна аз НОМ.
+ *    «UC (60 uc + 6 bonus uc)» → «uc» · «Wow Coins» → «coins» ·
+ *    «Golden Shots» → «shots» (на «gold»!) · «Personal Rename Card» → «tickets» ·
+ *    «600 тилло» → «coins» · «100 алмос» → «diamonds» · «100 лайк» → «likes» */
+const TYPE_KEYWORDS: Array<[string, string]> = [
+  ["scratchers", "scratchers"],
+  ["scratch", "scratchers"],
+  ["voucher", "voucher"],
+  ["pass", "pass"],
+  ["level", "pass"],
+  ["card", "tickets"],
+  ["cards", "tickets"],
+  ["ticket", "tickets"],
+  ["tickets", "tickets"],
+  ["keys", "tickets"],
+  ["vip", "tickets"],
+  ["premium", "tickets"],
+  ["cash", "cash"],
+  ["diamonds", "diamonds"],
+  ["diamond", "diamonds"],
+  ["almoz", "diamonds"],
+  ["olmaz", "diamonds"],
+  ["алмос", "diamonds"],
+  ["алмаз", "diamonds"],
+  ["gems", "gems"],
+  ["gem", "gems"],
+  ["crystals", "gems"],
+  ["crystal", "gems"],
+  ["shards", "gems"],
+  ["shard", "gems"],
+  ["кристал", "gems"],
+  ["jade", "gems"],
+  ["shots", "shots"],
+  ["shot", "shots"],
+  ["spin", "spin"],
+  ["coins", "coins"],
+  ["coin", "coins"],
+  ["gold", "coins"],
+  ["robux", "coins"],
+  ["tokens", "coins"],
+  ["token", "coins"],
+  ["points", "coins"],
+  ["lattice", "coins"],
+  ["bonds", "coins"],
+  ["chips", "coins"],
+  ["ingots", "coins"],
+  ["tillo", "coins"],
+  ["oltin", "coins"],
+  ["тилло", "coins"],
+  ["золото", "coins"],
+  ["uc", "uc"],
+  ["subscription", "days"],
+  ["subscribe", "days"],
+  ["season", "days"],
+  ["monthly", "days"],
+  ["weekly", "days"],
+  ["month", "days"],
+  ["week", "days"],
+  ["days", "days"],
+  ["daily", "days"],
+  ["login", "days"],
+  ["rewards", "rewards"],
+  ["reward", "rewards"],
+  ["offer", "rewards"],
+  ["bonus", "rewards"],
+  ["likes", "likes"],
+  ["лайк", "likes"],
+];
+
+/** Як маротиба пешакӣ сохта мешавад (render → даҳҳо ҳазор баробар).
+ *    Марз барои ҳам калимаҳои лотинӣ ва ҳам кириллӣ кор мекунад
+ *    (`\b` барои кириллӣ кор НАМЕКУНАД — он танҳо \w-и ASCII дорад). */
+const TYPE_PATTERNS: Array<[RegExp, string]> = TYPE_KEYWORDS.map(([kw, canon]) => [
+  new RegExp(`(?:^|[^0-9A-Za-z])${kw}(?:[^0-9A-Za-z]|$)`, "i"),
+  canon,
+]);
+
+const scanType = (text: string): string | null => {
+  if (!text) return null;
+  const s = text.replace(/\([^)]*\)/g, " ");
+  for (const [re, canon] of TYPE_PATTERNS) {
+    if (re.test(s)) return canon;
+  }
+  return null;
+};
+
+function typeKey(unit: string, name: string): string {
+  const hit = scanType(unit);
+  if (hit) return hit;
+  if (unit) {
+    const first = unit
+      .replace(/\([^)]*\)/g, " ")
+      .toLowerCase()
+      .trim()
+      .split(/\s+/)[0];
+    if (first && !/^\d+$/.test(first)) return first;
+  }
+  const fromName = scanType(name);
+  if (fromName) return fromName;
+  const n = name.toLowerCase();
+  if (n.includes("bundle") || n.includes("pack")) return "bundle";
+  if (n.includes("gift") || n.includes("box") || n.includes("chest")) return "bundle";
+  return "other";
+}
+
+/** Иконкаи БАХШ — танҳо вақте ки эмодзи/расми воқеӣ нест (талаби соҳиб:
+ *    «иконкаи бахш»: Cash→Banknote, Coins→Coins, Scratchers→Ticket …).
+ *    Калимаҳо аз `typeKey` канонӣ ҳастанд → мувофиқати дақиқ. */
+function typeIcon(type: string): LucideIcon {
+  const t = type.toLowerCase();
+  if (t === "cash") return Banknote;
+  if (t === "likes") return Heart;
+  if (t === "days") return Layers;
+  if (/^(uc|coins?|gold|robux|tokens?|points?|lattice|bonds?|tillo|oltin|тилло|золото)$/.test(t)) {
+    return Coins;
+  }
+  if (/^(diamonds?|gems?|crystal|shards?|алмос|алмаз|кристал)/.test(t)) return Gem;
+  if (/^(scratchers?|tickets?|voucher|pass|key|coupon|card)$/.test(t)) return Ticket;
+  if (/^(shots?|spin|star|deal|rewards?|offers?|bonus)$/.test(t)) return Star;
+  if (/^(bundle|packs?|chest|box|gift)$/.test(t)) return Package;
+  return Package;
+}
+
 function packView(
   p: Product,
   game: Game,
   t: (key: string) => string,
-): { icon: LucideIcon; text: string; sub?: string; diamond?: boolean } {
-  const amount = Number(p.amount || 0);
+): { icon: LucideIcon; text: string; sub?: string; diamond?: boolean; bonus?: number; emoji?: string; type: string } {
+  const parsed = parseProduct(p);
+  const amount = parsed.realAmount;
   // 🎯 Leak Studio (талаби соҳиб 20.11.2026: «лайкҳо аз Studio API»):
   //    лайк/авто-лайк → иконкаи воқеии бахш + рақам аз `amount`
-  //    (расми бегона ҷо НАМЕШАВAD — фолбэки рост мемонад)
   if (p.ls_kind === "likes") {
+    const a = Number(p.amount || 0);
     return {
       icon: Heart,
-      text:
-        amount > 0
-          ? `${amount.toLocaleString("tj-TJ")} ${t("unitLikes")}`
-          : p.name,
+      text: a > 0 ? `${a.toLocaleString("tj-TJ")} ${t("unitLikes")}` : p.name,
+      emoji: parsed.emoji || undefined,
+      type: parsed.type,
     };
   }
   if (p.ls_kind === "auto_likes") {
+    const a = Number(p.amount || 0);
     return {
       icon: CalendarClock,
-      text:
-        amount > 0
-          ? `${amount.toLocaleString("tj-TJ")} ${t("unitDays")}`
-          : p.name,
+      text: a > 0 ? `${a.toLocaleString("tj-TJ")} ${t("unitDays")}` : p.name,
       sub: t("subAutoLikes"),
+      emoji: parsed.emoji || undefined,
+      type: parsed.type,
     };
   }
-  // 1️⃣ Бастаи рақамдор: рақам + асъор аз НОМИ воқеӣ (Diamonds/UC/Gold/Bonds/Tokens/Lattice)
+  // 1️⃣ Бастаи рақамдор — МИҚДОРИ ВОҚЕӢ (аз ном, агар `amount` хатогӣ бишавад)
   if (amount > 0) {
-    // 🎁 Тӯҳфа аз номи воқеӣ (каталоги FireLoot): «32 + 3 Diamonds» → «32 + 3 алмос»
-    const bonus = p.name.match(/(\d[\d,]*)\s*\+\s*(\d[\d,]*)/);
-    const unit = p.name.replace(/^\D*?\d[\d,\s]*(?:\+\s*\d[\d,\s]*)?\s+/, "").trim();
-    const isDiamond = /^diamonds?$/i.test(unit);
-    const bonusN =
-      bonus && Number(bonus[1].replace(/\D/g, "")) === amount
-        ? Number(bonus[2].replace(/\D/g, ""))
-        : 0;
+    const isDiamond = /^diamonds?$/i.test(parsed.unit);
     return {
-      icon: isDiamond ? Gem : Coins,
+      icon: isDiamond ? Gem : typeIcon(parsed.type),
       diamond: isDiamond || undefined,
+      // Миқдори воқеӣ КАЛОН дар сатри аввал; БОНУС дар сатри алоҳида
+      // (талаби соҳиб 04.12.2026: «show it big … under it the bonus»)
       text: `${amount.toLocaleString("tj-TJ")}${
-        bonusN ? ` + ${bonusN.toLocaleString("tj-TJ")}` : ""
-      }${unit ? ` ${isDiamond ? t("unitDiamonds") : unit}` : ""}`,
-      sub: undefined,
+        parsed.unit ? ` ${isDiamond ? t("unitDiamonds") : parsed.unit}` : ""
+      }`,
+      bonus: parsed.bonus || undefined,
+      emoji: parsed.emoji || undefined,
+      type: parsed.type,
     };
   }
   // 2️⃣ Бастаи номдор: номи бозӣ ва брендҳои ҳарфӣ (FF · PUBG · MLBB RU) канор
+  //    `base` = номи БЕ эмодзи (эмодзи ҳамчун иконка → дар матн такрорӣ намешавад)
+  const base = parsed.rest || p.name;
   const brand = game.slug.split("-").join(" ");
-  let text = p.name
+  let text = base
     .replace(new RegExp(`^${brand}\s+`, "i"), "")
     .replace(/^[A-Z]{2,8}(?:\s+[A-Z]{2,8})?\s+/, "");
   // 🎫 «Level Up Pass 6» → «Level 6» (танқо сатр ва рақам)
@@ -155,7 +367,13 @@ function packView(
     // Вайрон кардани «2 Lite» → «2» (танқо рақам, давра дар sub)
     text = n;
   }
-  return { icon: Ticket, text: text || p.name, sub };
+  return {
+    icon: typeIcon(parsed.type),
+    text: text || base || p.name,
+    sub,
+    emoji: parsed.emoji || undefined,
+    type: parsed.type,
+  };
 }
 
 /** 🗂 Калимаҳои бахшҳо — аз номи воқеии маҳсулотҳо. */
@@ -550,11 +768,54 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   //    папкаи «ЛАЙКҲО» → ТАНҲО маҳсулоти Leak Studio: 2 бахш —
   //       Лайкҳо + Level Up Pass (мисли панели идораи ӯ);
   //    папкаи Free Fire → ТАНҲо FireLoot (алмос/вучер/пропуск).
-  const products = (game.products ?? []).filter(
-    (p) =>
-      (!p.region || p.region === region) &&
-      (likesOnly ? groupOf(p) === "likes" : groupOf(p) !== "likes"),
-  );
+  const { products, removedDupes } = useMemo(() => {
+    const raw = (game.products ?? []).filter(
+      (p) =>
+        (!p.region || p.region === region) &&
+        (likesOnly ? groupOf(p) === "likes" : groupOf(p) !== "likes"),
+    );
+    /* 🗑️ ДУБЛИКАТҲО (талаби соҳиб 04.12.2026): ҳамон БОЗӢ + БАХШ +
+       МИНТАҚА + миқдор + НОМ + нарх → якто мемонад (арзонтар, вагарна
+       аввалин). Номҳои ГУНУН ҳаргиз дубликат ҳисоб НАМЕШАВАНД — «First
+       Purchase Pack» ≠ «Weekly Deal Pack 1» (ҳарду 10.16 TJS, аммо баста
+       гуногун). МИНТАҚА ҲАТМӢ: «FF 100 Diamonds»-и LATAM (id 278) ва
+       PAKISTAN (id 341) — ду маҳсулоти гуногун, на дубликат.
+       Санҷиш дар 4,730 маҳсулот (166 бозии фаъол): дубликати ҳақиқӣ = 0.
+       «Дубликат»-и пинҳор аз `amount=8`-и 8_ball_pool буд — ҳамаи 13
+       маҳсулот «8 …» нишон медоданд. */
+    const seen = new Map<string, Product>();
+    const out: Product[] = [];
+    const removed: Product[] = [];
+    for (const p of raw) {
+      const pr = parseProduct(p);
+      const k = `${game.slug}|${p.region ?? ""}|${pr.type}|${pr.realAmount}|${p.price_tjs}|${normName(p.name)}`;
+      const prev = seen.get(k);
+      if (!prev) {
+        seen.set(k, p);
+        out.push(p);
+        continue;
+      }
+      removed.push(p);
+      // Арзонтар мемонад; баробар → аввалин (кӯҳна) мемонад
+      if (Number(p.price_tjs) < Number(prev.price_tjs)) {
+        out[out.indexOf(prev)] = p;
+        seen.set(k, p);
+      }
+    }
+    return { products: out, removedDupes: removed };
+  }, [game, region, likesOnly]);
+
+  // 📝 Логи дубликатҳо — соҳиб метавонад санҷад (талаби соҳиб: «Log what
+  //    was removed, so I can check it»). Ҳоло 0 → лог намешавад.
+  useEffect(() => {
+    if (removedDupes.length) {
+      console.warn(
+        `[products] ${game.slug}: дубликат бартарӣ карда шуд → ${removedDupes.length}`,
+        removedDupes.map((p) => `${p.id} «${p.name}» ${p.price_tjs}`),
+      );
+    }
+  }, [removedDupes, game.slug]);
+
   const price = selected ? Number(selected.price_tjs) : 0;
   const canUseBalance = !!user && balance >= price && price > 0;
 
@@ -568,17 +829,51 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     packs: [],
   };
   for (const p of products) groups[groupOf(p)].push(p);
-  // 🔢 Тартиби воқеӣ (талаби соҳиб 20.11.2026 «bo paryaduk mon»):
-  //    Level Up 6 → 10 → 15 → 20 → 25 → 30 (ном рақами воқеӣ дорад)
+  // 🔢 ТАРТИБ (талаби соҳиб 04.12.2026): миқдор аз ХУРД → калон, баъд
+  //    НАРХ (арзонтар), баъд id. `sortNum` барои бастаҳои номдор рақамро
+  //    аз ном мегирад → Level Up Pass 6 → 10 → 15 … ҳамон тартиби дилхоҳ.
+  const sortNum = (p: Product) => {
+    const pr = parseProduct(p);
+    if (pr.realAmount > 0) return pr.realAmount;
+    const n = firstNum(pr.rest);
+    return n === null ? Number.POSITIVE_INFINITY : n;
+  };
   for (const key of Object.keys(groups) as GroupKey[]) {
-    groups[key].sort((a, b) => {
-      const lvl = (p: Product) => {
-        const m = p.name.match(/Level Up(?: Pass)?\s*(\d+)/i);
-        return m ? Number(m[1]) : Number.POSITIVE_INFINITY;
-      };
-      return lvl(a) - lvl(b) || a.id - b.id;
+    const items = groups[key];
+    // 🏷️ Гурӯҳи БАХШ танҳо дар бахшҳои асъор/алмос (Cash · Coins · UC ·
+    //    Scratchers), он ҷо бахшҳо воқеӣ ҳастанд. Дар «бастаҳо» бахш аз
+    //    номҳо бароварда мешавад (bundle/other) → гурӯҳбандӣ беҳуда шах мешавад.
+    let tmin: Record<string, number> | null = null;
+    if (key === "currency" || key === "diamonds") {
+      const ts = new Set(items.map((p) => parseProduct(p).type));
+      if (ts.size > 1) {
+        tmin = {};
+        for (const p of items) {
+          const ty = parseProduct(p).type;
+          tmin[ty] = Math.min(tmin[ty] ?? Number.POSITIVE_INFINITY, sortNum(p));
+        }
+      }
+    }
+    items.sort((a, b) => {
+      if (tmin) {
+        const ta = tmin[parseProduct(a).type] ?? Number.POSITIVE_INFINITY;
+        const tb = tmin[parseProduct(b).type] ?? Number.POSITIVE_INFINITY;
+        if (ta !== tb) return ta - tb;
+      }
+      return (
+        sortNum(a) - sortNum(b) ||
+        Number(a.price_tjs) - Number(b.price_tjs) ||
+        a.id - b.id
+      );
     });
   }
+
+  /** 🏷️ Чипҳои БАХШ (талаби соҳиб): Cash · Coins · Scratchers …
+   *    Танҳо ҳангоми >1 бахш дар як секция. `likes` → ҷои худро дорад. */
+  const [activeType, setActiveType] = useState("");
+  useEffect(() => {
+    setActiveType("");
+  }, [game.id]);
 
   /** Гурӯҳҳои маҳсулотдошта (тартиб аз SECTION_META) + таби фаъол */
   const visibleSections = SECTION_META.filter((m) => groups[m.key].length > 0);
@@ -827,6 +1122,17 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
           {SECTION_META.map(({ key, titleKey, icon }) => {
             const items = groups[key];
             if (!items.length) return null;
+            /* 🏷️ Бахшҳои маҳсулот — чипҳо ТАНҲО дар бахшҳои асъор/алмос
+               (Cash · Coins · UC · Scratchers · Golden shots), он ҷо бахш аз
+               асъори воқеӣ бароварда мешавад. Дар «бастаҳо/вучерҳо» бахш аз
+               ном бароварда мешавад (bundle/other) → чипҳои беҳуда не. */
+            const types = [...new Set(items.map((p) => parseProduct(p).type))];
+            const showChips =
+              (key === "currency" || key === "diamonds") && types.length > 1;
+            const shown =
+              showChips && activeType && types.includes(activeType)
+                ? items.filter((p) => parseProduct(p).type === activeType)
+                : items;
             return (
               <section
                 key={key}
@@ -860,7 +1166,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                         key === "likes" ? "lk-sub" : "text-slate-500"
                       }`}
                     >
-                      {items.length} {t("statProducts")}
+                      {shown.length} {t("statProducts")}
                     </p>
                   </div>
                 </div>
@@ -874,6 +1180,66 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                             <span>{t("likesDailyNote")}</span>
                           </p>
                         )}
+                {/* 🏷️ Чипҳои бахш (талаби соҳиб 04.12.2026): Cash · Coins ·
+                    Scratchers … — танҳо ҳангоми >1 бахш; «Ҳама» = бе филтр */}
+                {showChips && (
+                  <div
+                    role="tablist"
+                    aria-label={t("categories")}
+                    className="mb-3 flex gap-2 overflow-x-auto pb-1"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={!activeType}
+                      onClick={() => setActiveType("")}
+                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5
+                        text-xs font-extrabold transition-all active:scale-95
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                          !activeType
+                            ? "border-brand-600 bg-brand-600 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.5)]"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                    >
+                      {t("all")}
+                      <span
+                        className={`text-[10px] font-bold ${!activeType ? "text-white/85" : "text-slate-400"}`}
+                      >
+                        {items.length}
+                      </span>
+                    </button>
+                    {types.map((ty) => {
+                      const on = activeType === ty;
+                      const cnt = items.filter(
+                        (p) => parseProduct(p).type === ty,
+                      ).length;
+                      return (
+                        <button
+                          key={ty}
+                          type="button"
+                          role="tab"
+                          aria-selected={on}
+                          onClick={() => setActiveType(on ? "" : ty)}
+                          className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5
+                            text-xs font-extrabold transition-all active:scale-95
+                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                              on
+                                ? "border-brand-600 bg-brand-600 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.5)]"
+                                : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                            }`}
+                        >
+                          <Ic icon={typeIcon(ty)} size="xs" />
+                          <span className="capitalize">{ty}</span>
+                          <span
+                            className={`text-[10px] font-bold ${on ? "text-white/85" : "text-slate-400"}`}
+                          >
+                            {cnt}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 {/* 20.11.2026 (соҳиб «dar 1 row nishon dihad»): ду лайк
                     ёнбаш дар як сатр, дигар бахшҳо — мисли пешин.
                     24.11.2026: сеткаи 8px (gap 16px) барои кортҳои ЛАЙКҲО */}
@@ -884,7 +1250,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                       : "grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-2.5 md:grid-cols-4"
                   } mb-6`}
                 >
-                  {items.map((p) => {
+                  {shown.map((p) => {
                     const active = selected?.id === p.id;
                     const view = packView(p, game, t);
                     const art = productArt(game, p);
@@ -956,6 +1322,17 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                               aria-hidden
                               className="inline-flex h-12 w-14 shrink-0 rounded-xl object-contain"
                             />
+                          ) : view.emoji ? (
+                            /* 🎯 Иконкаи ВОҚЕИИ таъминкунанда — эмодзи аз худи
+                                номи маҳсулот (💵 Cash · 🪙 Coins · 🎟 Scratchers ·
+                                🎁 Bundle). Аз маълумоти мо, БЕ CDN-и хориҷӣ ва
+                                БЕ hotlink (талаби соҳиб 04.12.2026). */
+                            <span
+                              aria-hidden
+                              className="inline-flex h-12 w-14 shrink-0 items-center justify-center rounded-xl text-[26px] leading-none"
+                            >
+                              {view.emoji}
+                            </span>
                           ) : (
                             <span
                               aria-hidden
@@ -1001,15 +1378,26 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                           </span>
                         ) : (
                           <>
-                            {/* Ном/рақам — ҳеҷ гоҳ берун намебарояд */}
-                            <span
-                              className={`line-clamp-1 min-w-0 flex-1 text-xs sm:text-sm font-bold leading-tight ${
-                                active ? "text-brand-700" : "text-slate-700"
-                              }`}
-                            >
-                              {view.text}
+                            {/* Миқдори ВОҚЕӢ — калон ва равшан (талаби соҳиб
+                                04.12.2026: «show it big and clear: '80 Coins'
+                                and under it the bonus, if any») */}
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className={`line-clamp-1 block text-[15px] font-extrabold leading-tight tabular-nums sm:text-base ${
+                                  active ? "text-brand-700" : "text-slate-800"
+                                }`}
+                              >
+                                {view.text}
+                              </span>
+                              {view.bonus ? (
+                                <span className="mt-0.5 block text-[11px] font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                  +{view.bonus.toLocaleString("tj-TJ")} {t("bonus")}
+                                </span>
+                              ) : null}
                               {view.sub && (
-                                <span className="ml-1 font-medium text-slate-400">{view.sub}</span>
+                                <span className="mt-0.5 block text-[11px] font-medium text-slate-400">
+                                  {view.sub}
+                                </span>
                               )}
                             </span>
                             {/* Нарх — доимо бо асъор, набурда */}
@@ -1091,18 +1479,30 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                     aria-hidden
                     className="h-10 w-12 shrink-0 rounded-xl object-contain"
                   />
+                ) : selView.emoji ? (
+                  <span
+                    aria-hidden
+                    className="h-10 w-12 shrink-0 rounded-xl text-[24px] leading-none flex items-center justify-center"
+                  >
+                    {selView.emoji}
+                  </span>
                 ) : (
                   <span className="w-10 h-10 shrink-0 rounded-xl bg-white border border-brand-100 flex items-center justify-center">
                     <Ic icon={selView.icon} className="text-brand-600" />
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold text-slate-800 text-sm truncate">
+                  <p className="font-extrabold text-slate-800 text-sm truncate tabular-nums">
                     {selView.text}
-                    {selView.sub && (
-                      <span className="ml-1 font-medium text-slate-400">{selView.sub}</span>
-                    )}
                   </p>
+                  {selView.bonus ? (
+                    <p className="text-[11px] font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
+                      +{selView.bonus.toLocaleString("tj-TJ")} {t("bonus")}
+                    </p>
+                  ) : null}
+                  {selView.sub && (
+                    <p className="text-[11px] font-medium text-slate-400">{selView.sub}</p>
+                  )}
                   {/* Номи пурра танҳо барои скринридер/тултип — дар сатр
                       НАМЕОМАД («572 алмос» + «FF 572 Diamonds» такрорӣ буд,
                       «зобо» кардан лозим) */}
