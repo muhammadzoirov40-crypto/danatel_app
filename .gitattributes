@@ -1,0 +1,3 @@
+# LF барои файлҳои статикӣ (Google: robots.txt / sitemap.xml)
+frontend/public/robots.txt  text eol=lf
+frontend/public/sitemap.xml text eol=lf

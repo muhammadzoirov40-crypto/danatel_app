@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Маҳфуз — Google накунад
+Disallow: /admin
+Disallow: /api/
+Disallow: /login
+Disallow: /profile
+Disallow: /order/
+
+Sitemap: https://dcn709.dcn.tj/sitemap.xml
