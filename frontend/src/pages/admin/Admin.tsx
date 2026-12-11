@@ -1,23 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import {
-  Flame,
-  Gamepad2,
-  Globe2,
-  Gem,
-  Heart,
-  LayoutDashboard,
-  Loader2,
-  LogIn,
-  Package,
-  Settings,
-  ShieldAlert,
-  Star,
-  Trophy,
-  Users as UsersIcon,
-  Wallet,
-  Gift,
-  type LucideIcon,
-} from "lucide-react";
+import { Loader2, LogIn, Settings, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "../../api/client";
 import { formatClock } from "../../utils/countdown";
 import { useLoginLock } from "../../hooks/useLoginLock";
@@ -25,6 +7,8 @@ import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import BackButton from "../../components/BackButton";
 import StickyHeader from "../../components/StickyHeader";
+import { TabBar, type TabDef } from "../../components/admin/Primitives";
+import { ADMIN_ICONS } from "../../components/admin/icons";
 import Dashboard from "./Dashboard";
 import Orders from "./Orders";
 import Products from "./Products";
@@ -32,6 +16,7 @@ import Users from "./Users";
 import Reviews from "./Reviews";
 import Topups from "./Topups";
 import Fireloot from "./Fireloot";
+import Alu from "./Alu";
 import Leakstudio from "./Leakstudio";
 import Regions from "./Regions";
 import Games from "./Games";
@@ -43,7 +28,7 @@ import BonusTiers from "../../components/BonusTiers";
 import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
-const ADMIN_VERSION = "v14.2 · 03.12.2026";
+const ADMIN_VERSION = "v14.2 · 05.12.2026";
 
 type Tab =
   | "dashboard"
@@ -54,6 +39,7 @@ type Tab =
   | "reviews"
   | "topups"
   | "fireloot"
+  | "alu"
   | "leakstudio"
   | "regions"
   | "penalty"
@@ -144,38 +130,48 @@ export default function Admin() {
 
   if (!isAdmin) return <LoginGate />;
 
-  const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
-    { id: "dashboard", label: t("dashboard"), icon: LayoutDashboard },
-    { id: "orders", label: t("orders"), icon: Package },
-    { id: "products", label: t("products"), icon: Gem },
-    { id: "games", label: "Бозиҳо", icon: Gamepad2 },
-    { id: "users", label: t("users"), icon: UsersIcon },
-    { id: "reviews", label: t("reviews"), icon: Star },
-    { id: "topups", label: t("topupRequests"), icon: Wallet },
-    { id: "fireloot", label: "FireLoot", icon: Flame },
-    { id: "leakstudio", label: "Leak Studio", icon: Heart },
-    { id: "regions", label: "Минтақаҳо", icon: Globe2 },
-    { id: "penalty", label: "Пеналти", icon: Trophy },
-    { id: "security", label: t("security"), icon: ShieldAlert },
-    { id: "bonus", label: t("adminBonusTiers"), icon: Gift },
-    { id: "topupbonus", label: t("adminTopupBonus"), icon: Wallet },
+  /* 🎯 Ягона манбаи расмҳо: `components/admin/icons.ts` (Lucide, бе emoji) */
+  const tabs: TabDef<Tab>[] = [
+    { id: "dashboard", label: t("dashboard"), icon: ADMIN_ICONS.dashboard },
+    { id: "orders", label: t("orders"), icon: ADMIN_ICONS.orders },
+    { id: "products", label: t("products"), icon: ADMIN_ICONS.prices },
+    { id: "games", label: "Бозиҳо", icon: ADMIN_ICONS.games },
+    { id: "users", label: t("users"), icon: ADMIN_ICONS.users },
+    { id: "reviews", label: t("reviews"), icon: ADMIN_ICONS.reviews },
+    {
+      id: "topups",
+      label: t("topupRequests"),
+      icon: ADMIN_ICONS.requests,
+      count: pendingTopups,
+    },
+    { id: "fireloot", label: "FireLoot", icon: ADMIN_ICONS.fireloot },
+    { id: "alu", label: "ALU", icon: ADMIN_ICONS.alu },
+    { id: "leakstudio", label: "Leak Studio", icon: ADMIN_ICONS.leakstudio },
+    { id: "regions", label: "Минтақаҳо", icon: ADMIN_ICONS.regions },
+    { id: "penalty", label: "Пеналти", icon: ADMIN_ICONS.penalty },
+    { id: "security", label: t("security"), icon: ADMIN_ICONS.security },
+    { id: "bonus", label: t("adminBonusTiers"), icon: ADMIN_ICONS.bonus },
+    { id: "topupbonus", label: t("adminTopupBonus"), icon: ADMIN_ICONS.balance },
   ];
 
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
        ки дар /admin ПИНҲОН аст) — барқарории 80px дар мобилӣ. */
-    <div className="mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-6 md:pt-6 -mb-20 md:mb-0">
+    <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-6 md:pt-6 -mb-20 md:mb-0">
       {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026: «hama vaqt») */}
       <StickyHeader title={t("adminPanel")} />
-      {/* 🟢 Нишонаи пайвасти зинда (танҳо вақте socket кор мекунад) */}
-      {connected && (
-        <div className="mb-2 flex justify-end">
-          <span className="admin-live">
-            <i className="admin-live-dot" aria-hidden="true" />
-            {t("live")}
-          </span>
-        </div>
-      )}
+      {/* 🟢/🔴 Нишонаи ОНЛАЙН / ОФЛАЙН — ҲАМЕША нишон дода мешавад
+          (талаби соҳиб 05.12.2026: «Online/offline status badge in the header») */}
+      <div className="mb-2 flex justify-end">
+        <span
+          className={`admin-live ${connected ? "" : "admin-live--off"}`}
+          role="status"
+          aria-live="polite"
+        >
+          <i className="admin-live-dot" aria-hidden="true" />
+          {connected ? "Онлайн" : "Офлайн"}
+        </span>
+      </div>
       {/* 🔧 Сарлавҳа — ДАР ЯК сатр (мобилӣ 320px):
           Мобилӣ: ← + ном ДАР САР ҲАМЕША (сари сафед) → ин сатр танҳо
           дар десктоп мемонад. Тугмаи «Баромад» АЗ ИН ҶО НАСТ — баромад
@@ -192,32 +188,9 @@ export default function Admin() {
         </div>
       </div>
 
-      {/* Табҳо — қатори пурра, уфуқӣ мезанад (дар мобилӣ) */}
-      <div className="flex gap-2 overflow-x-auto pb-1 mb-4">
-        {tabs.map((x) => (
-          <button
-            key={x.id}
-            onClick={() => setTab(x.id)}
-            aria-pressed={tab === x.id}
-            className={`btn text-sm whitespace-nowrap ${
-              tab === x.id
-                ? "bg-brand-600 text-white"
-                : "bg-white border border-slate-200 text-slate-700"
-            }`}
-          >
-            <Ic icon={x.icon} />
-            {x.label}
-            {x.id === "topups" && pendingTopups > 0 && (
-              <span
-                aria-label={`${pendingTopups} ${t("topupWaitReview")}`}
-                className="ml-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black tabular-nums"
-              >
-                {pendingTopups}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      {/* 🧭 Табҳо — скроллшаванда, snap, градиенти рост/чап,
+          таби фаъол худкор ба марказ мебарад, номҳо ҲЕҶ ГОҲ натарканад */}
+      <TabBar items={tabs} value={tab} onChange={setTab} ariaLabel="Бахшҳои панел" />
 
       {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
       {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
@@ -227,6 +200,7 @@ export default function Admin() {
       {tab === "reviews" && <Reviews />}
       {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}
       {tab === "fireloot" && <Fireloot />}
+      {tab === "alu" && <Alu />}
       {tab === "leakstudio" && <Leakstudio />}
       {tab === "regions" && <Regions />}
       {tab === "penalty" && <PenaltyAdmin />}

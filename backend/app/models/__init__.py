@@ -385,6 +385,14 @@ class Order(Base):
         String(64), default="", server_default=text("''"), nullable=True
     )
     quantity: Mapped[int] = mapped_column(Integer, default=1)
+    # 🔢 Қисмҳои расида барои миқдори зиёда («N бор равонкун», 09.12.2026):
+    #    quantity=3 → се дархости алоҳида бо id-и ягона (`ALU-<id>-2`,
+    #    `order-<id>-2`), зеро providerҳо (ALU / FireLoot) параметри
+    #    quantity НАДОРАНД. Фармоиш танҳо ҳангоми `parts_done == quantity`
+    #    ба `delivered` мегузарад; қисми ноком → баргардони танҳо он қисм.
+    parts_done: Mapped[int] = mapped_column(
+        Integer, default=0, server_default=text("0")
+    )
 
     # Пул
     amount_tjs: Mapped[float] = mapped_column(Numeric(12, 2))

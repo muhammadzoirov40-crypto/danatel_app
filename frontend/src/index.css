@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ══════════════════════════════════════════════════════════════
+   📐 РӮЙХАТИ МУВОФИҚКУНАНДАИ ЭКРАН (талаби соҳиб 09.12.2026)
+   · 320px → 14px · 390px → ~16.8px · ≥400px → 17px
+   · ҲАМАИ rem/em дар сомона аз ин ҷо scale мешаванд;
+     px-и кӯҳна дар CSS-и дигар дастнахӯрд мемонад.
+   ══════════════════════════════════════════════════════════════ */
+html {
+  font-size: clamp(14px, 4.3vw, 17px);
+}
+
 :root {
   color-scheme: light;
   /* 🌙 Тугмаи мавзӯ (44×44) */
@@ -1185,6 +1195,15 @@ html[data-anim="off"] .cc-panel {
    собиқ `paybar-open`), тоза кардан худкор (effect cleanup/unmount). */
 body.order-open nav[data-bottomnav] {
   display: none !important;
+}
+
+/* 📉 08.12.2026 (талаби соҳиб «scroli poyonro nest kun ziyotixay»):
+   корти «Фармоиши шумо» кушода аст → навори поёнӣ ҳам пинҳон аст
+   (`body.order-open` дар боло) → 84px-и `pb-[calc(84px+…)]`-и `<main>`
+   (ҷои он навор) дигар лозим НЕСТ ва дар поёни саҳифа фосилаи холӣ
+   мемонад. Дар browse навори пардохт ҳанӯз ҳаст → padding мемонад. */
+body.order-form main {
+  padding-bottom: 0 !important;
 }
 
 /* ============ 📱 Профил (MegaFon dark) — overrideҳои маҳаллӣ ============ */
@@ -3326,6 +3345,21 @@ html[data-anim="off"] .pen-target {
     box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
     opacity: 0.7;
   }
+}
+
+/* 🔴 Нишонаи ОФЛАЙН (талаби соҳиб 05.12.2026: онлайн/офлайн дар сар) */
+.admin-live.admin-live--off {
+  border-color: rgba(244, 63, 94, 0.35);
+  background: rgba(244, 63, 94, 0.12);
+  color: #be123c;
+}
+.dark .admin-live.admin-live--off {
+  color: #fda4af;
+}
+.admin-live--off .admin-live-dot {
+  background: #f43f5e;
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.2);
+  animation: none;
 }
 
 /* 🍞 Огоҳиномаи зинда */

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Globe2, Loader2, Package } from "lucide-react";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
+import { Toggle } from "../../components/admin/Primitives";
 
 interface Row {
   id?: number;
@@ -14,6 +15,7 @@ interface GameOption {
   name: string;
 }
 
+/** 🎨 ТАНҲО UI: як Toggle-и ягона + сатри якхела; onToggle ҲАМОН. */
 function ToggleRow({
   name,
   label,
@@ -28,41 +30,38 @@ function ToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <div
+      className="ad-row"
       onClick={onToggle}
-      disabled={saving}
-      role="switch"
-      aria-checked={enabled}
+      role="button"
+      tabIndex={0}
       aria-label={`${label}: ${enabled ? "фаъол" : "хомӯш"}`}
-      className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-3 py-2.5
-                  text-left text-sm font-bold transition active:scale-[0.99]
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400
-                  disabled:opacity-60 ${
-                    enabled
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                      : "border-slate-200 bg-white text-slate-400"
-                  }`}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onToggle();
+        }
+      }}
+      style={{ cursor: "pointer" }}
     >
-      <span className="min-w-0 truncate">{label || name}</span>
-      {/* 🎚️ Слайдер: чап = ХОМӮШ, рост = ФАЪОЛ */}
-      <span
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-          enabled ? "bg-emerald-600" : "bg-slate-300"
-        }`}
-        aria-hidden
-      >
-        <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-            enabled ? "left-[22px]" : "left-0.5"
-          }`}
-        >
-          {saving && (
-            <Loader2 className="absolute inset-0 m-auto w-3 h-3 animate-spin text-emerald-600" />
-          )}
+      <span className="ad-row__lead" aria-hidden="true">
+        {saving ? <Loader2 size={18} className="animate-spin" /> : <Package size={18} strokeWidth={2} />}
+      </span>
+      <span className="ad-row__main">
+        <span className="ad-row__title">{label || name}</span>
+      </span>
+      <span className="ad-row__trail">
+        {/* 🎚️ ON = сабз, OFF = slate — як хел дар ҲАМА экранҳо (пеналти нест) */}
+        <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <Toggle
+            checked={enabled}
+            onChange={onToggle}
+            disabled={saving}
+            label={`${label}: ${enabled ? "фаъол" : "хомӯш"}`}
+          />
         </span>
       </span>
-    </button>
+    </div>
   );
 }
 

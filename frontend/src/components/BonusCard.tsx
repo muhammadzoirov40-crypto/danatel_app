@@ -57,25 +57,46 @@ export default function BonusCard({ variant = "full" }: Props) {
   const [bonus, setBonus] = useState(0);
   const [threshold, setThreshold] = useState(100);
   const [percent, setPercent] = useState(10);
+  const [pending, setPending] = useState(0); // «В интизорӣ» (pending + awaiting_receipt, НА spent)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
     if (!getToken()) { setLoading(false); setError(false); setDayTotal(0); setBonus(0); return; }
     setLoading(true); setError(false);
-    const fetchOnce = async () => { const c = new AbortController(); const timer = window.setTimeout(() => c.abort(), 10000); try { return await api.bonusProgress(c.signal); } finally { window.clearTimeout(timer); } };
+    const fetchOnce = async () => { const c = new AbortController(); const timer = window.setTimeout(() => c.abort(), 10000); try { return await api.bonusOverview(); } finally { window.clearTimeout(timer); } };
     try {
       let d: BonusProgress;
       try { d = (await fetchOnce()) as unknown as BonusProgress; } catch (e) { console.error("[BonusCard] retry", e); d = (await fetchOnce()) as unknown as BonusProgress; }
-      const total = Number(d.dayTotal ?? d.day_total ?? d.toppedUp ?? d.topped_up ?? (Number(d.dayTotalDiram ?? 0) / SM_PER));
+      const total = Number((d as any).todayTotal ?? d.dayTotal ?? d.day_total ?? d.toppedUp ?? d.topped_up ?? (Number(d.dayTotalDiram ?? 0) / SM_PER));
       setDayTotal(Number.isFinite(total) ? Math.max(0, total) : 0);
-      setBonus(Number.isFinite(Number(d.bonus ?? d.totalBonus ?? d.total_bonus ?? 0)) ? Math.max(0, Number(d.bonus ?? d.totalBonus ?? d.total_bonus ?? 0)) : 0);
-      setThreshold(Number.isFinite(Number(d.threshold ?? d.threshold_diram ?? d.bonus_threshold_diram ?? 100)) ? Number(d.threshold ?? (Number(d.threshold_diram ?? d.bonus_threshold_diram ?? 10000) / SM_PER)) : 100);
+      setBonus(Number.isFinite(Number((d as any).bonusEarnedToday ?? d.bonus ?? d.totalBonus ?? d.total_bonus ?? 0)) ? Math.max(0, Number((d as any).bonusEarnedToday ?? d.bonus ?? d.totalBonus ?? d.total_bonus ?? 0)) : 0);
+      setPending(Number.isFinite(Number((d as any).pendingTotal ?? (d as any).pending_total ?? 0)) ? Math.max(0, Number((d as any).pendingTotal ?? (d as any).pending_total ?? 0)) : 0);
+      const tiers0 = (d as any).tiers;
+      const th0 = Array.isArray(tiers0) && tiers0[0] ? Number(tiers0[0].reach ?? tiers0[0].threshold_amount) : NaN;
+      setThreshold(Number.isFinite(th0) ? th0
+        : (Number.isFinite(Number((d as any).threshold ?? (d as any).threshold_diram ?? (d as any).bonus_threshold_diram ?? 100)) ? Number((d as any).threshold ?? ((Number((d as any).threshold_diram ?? (d as any).bonus_threshold_diram ?? 10000)) / SM_PER)) : 100));
       setPercent(Number.isFinite(Number(d.percent ?? d.bonus_percent ?? 10)) ? Number(d.percent ?? d.bonus_percent ?? 10) : 10);
-    } catch (err) { console.error("[BonusCard] GET /api/bonus/progress failed", err); setError(true); } finally { setLoading(false); }
+    } catch (err) { console.error("[BonusCard] GET /api/bonus/overview failed", err); setError(true); } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { void load(); }, [load, user]);
+
+  // 🔄 навсозии зинда: бозгашт ба фон + пас аз пуркунии муваффақ (бе тағифи logic)
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === "visible") void load(); };
+    const onRefresh = () => void load();
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", onRefresh);
+    window.addEventListener("donatshop:bonus-refresh", onRefresh);
+    window.addEventListener("donatshop:topup-success", onRefresh);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", onRefresh);
+      window.removeEventListener("donatshop:bonus-refresh", onRefresh);
+      window.removeEventListener("donatshop:topup-success", onRefresh);
+    };
+  }, [load]);
 
   const openTopup = () => window.dispatchEvent(new CustomEvent("donatshop:open-topup", { detail: { amount: dayTotal } }));
 
@@ -100,6 +121,8 @@ export default function BonusCard({ variant = "full" }: Props) {
           <div className="min-w-0 text-right"><div className="text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">Бонус</div><div className={`mt-0.5 whitespace-nowrap tabular-nums font-extrabold text-[clamp(20px,6.4vw,24px)] ${zero ? "text-[#0f8a52]/60 dark:text-green-400/60" : "text-[#0f8a52] dark:text-green-400"}`}>+{formatSm(bonus)} sm</div></div>
         </div>
       </div>
+
+      {pending > 0 && <div className="text-center text-[11.5px] font-bold text-[#9a7b1f] dark:text-amber-300" aria-live="polite">В интизорӣ: {formatSm(pending)} sm</div>}
 
       <div className="text-center text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">{caption}</div>
 

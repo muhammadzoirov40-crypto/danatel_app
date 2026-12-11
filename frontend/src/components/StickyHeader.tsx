@@ -22,13 +22,29 @@ import BackButton from "./BackButton";
 export default function StickyHeader({
   title,
   heading = true,
+  always = false,
 }: {
   title: string;
   heading?: boolean;
+  /**
+   * `always` (09.12.2026, талаби соҳиб «иконка назад … paydo kun»):
+   *   · сар ДАР ҲАМАИ андозаҳо нишон дода мешавад (на танҳо мобилӣ);
+   *   · `sticky` ба ҷои `fixed` → дар симуляторҳо/контейнерҳое, ки
+   *     `position: fixed`-ро мешикананд, ҲАМЕША дар боло мемонад;
+   *   · дар десктоп `md:top-16` → дар зери Navbar-и часпак (4rem).
+   * Пешфарз `false` → ҳамон рӯзҳои кӯҳна: `fixed` + `md:hidden`.
+   */
+  always?: boolean;
 }) {
   const Tag: "h1" | "p" = heading ? "h1" : "p";
   return (
-    <div className="fixed inset-x-0 top-0 z-30 md:hidden">
+    <div
+      className={
+        always
+          ? "sticky top-0 z-30 md:top-16"
+          : "fixed inset-x-0 top-0 z-30 md:hidden"
+      }
+    >
       <div className="sticky-header border-b border-slate-200/80 bg-white/90 shadow-[0_6px_18px_-12px_rgba(15,23,42,0.45)] backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2.5 px-3 sm:px-4">
           <BackButton iconOnly />

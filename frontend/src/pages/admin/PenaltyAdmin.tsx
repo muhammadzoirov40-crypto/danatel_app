@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { api } from "../../api/client";
-import { Toggle } from "../../components/ui/micro";
+import { ADMIN_ICONS } from "../../components/admin/icons";
+import {
+  Button,
+  Field,
+  Input,
+  OkNote,
+  SectionCard,
+  Toggle,
+} from "../../components/admin/Primitives";
 
 export default function PenaltyAdmin() {
   const [loading, setLoading] = useState(true);
@@ -49,65 +57,183 @@ export default function PenaltyAdmin() {
   }
 
   if (loading) {
-    return <div className="flex items-center gap-2 py-10 text-slate-500"><Loader2 className="animate-spin" /> Боргирӣ...</div>;
+    return (
+      <div className="flex items-center gap-2 py-10 text-sm text-[var(--ad-muted)]">
+        <Loader2 size={16} className="animate-spin" aria-hidden="true" /> Боргирӣ...
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-4 max-w-3xl">
-      <h2 className="text-lg font-extrabold text-slate-800">⚽ Танзимоти Пеналти</h2>
-      {err && <div className="rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700">{err}</div>}
-      {ok && <div className="rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">Сабт шуд</div>}
-      {data && (
-        <>
-          <div className="flex items-center gap-2 text-sm font-bold">
-            <Toggle checked={!!data.enabled} label="Фаъол" onChange={(v) => setField("enabled", v)} />
-            Фаъол
+    <div className="max-w-3xl space-y-4">
+      <SectionCard icon={ADMIN_ICONS.penalty} title="Танзимоти Пеналти">
+        {err && (
+          <div
+            className="card mb-3 p-3 text-sm"
+            style={{
+              background: "var(--ad-danger-soft)",
+              borderColor: "transparent",
+              color: "var(--ad-danger)",
+            }}
+          >
+            {err}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Мин. шарт</label>
-              <input className="input w-full" value={data.min_bet} onChange={(e) => setField("min_bet", e.target.value)} />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Макс. шарт</label>
-              <input className="input w-full" value={data.max_bet} onChange={(e) => setField("max_bet", e.target.value)} />
-            </div>
+        )}
+        {ok && (
+          <div className="mb-3">
+            <OkNote>Сабт шуд</OkNote>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Коэфф. (shoot)</label>
-              <input className="input w-full" value={data.modes?.shoot ?? "2.00"} onChange={(e) => setData((d: any) => ({ ...d, modes: { ...(d.modes || {}), shoot: e.target.value } }))} />
+        )}
+
+        {data && (
+          <>
+            {/* Фаъол — Toggle якхела дар ҳамаи экранҳо (сабз = ON) */}
+            <div className="card mb-3 flex items-center justify-between gap-3 p-3">
+              <span className="text-sm font-semibold">Фаъол</span>
+              <Toggle
+                checked={!!data.enabled}
+                label="Фаъол"
+                onChange={(v) => setField("enabled", v)}
+              />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Коэфф. (defend)</label>
-              <input className="input w-full" value={data.modes?.defend ?? "2.00"} onChange={(e) => setData((d: any) => ({ ...d, modes: { ...(d.modes || {}), defend: e.target.value } }))} />
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Мин. шарт">
+                <Input
+                  className="w-full"
+                  value={data.min_bet}
+                  onChange={(e) => setField("min_bet", e.target.value)}
+                />
+              </Field>
+              <Field label="Макс. шарт">
+                <Input
+                  className="w-full"
+                  value={data.max_bet}
+                  onChange={(e) => setField("max_bet", e.target.value)}
+                />
+              </Field>
             </div>
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-bold text-slate-700">Ҷадвали душворӣ (tiers)</p>
-            <p className="text-xs text-slate-500 mb-2">win_prob аз 0 то 1. coefficient холӣ гузоштан мумкин (null) → кэффициенти modes истифода мешавад.</p>
-            {Array.isArray(data.tiers) && data.tiers.map((t: any, i: number) => (
-              <div key={i} className="mb-2 rounded-xl border border-slate-200 p-3 grid grid-cols-2 md:grid-cols-4 gap-2">
-                <input className="input text-sm" placeholder="min_bet" value={t.min_bet} onChange={(e) => {
-                  const tiers = [...data.tiers]; tiers[i] = { ...tiers[i], min_bet: e.target.value }; setField("tiers", tiers);
-                }} />
-                <input className="input text-sm" placeholder="max_bet" value={t.max_bet} onChange={(e) => {
-                  const tiers = [...data.tiers]; tiers[i] = { ...tiers[i], max_bet: e.target.value }; setField("tiers", tiers);
-                }} />
-                <input className="input text-sm" placeholder="win_prob (0..1)" value={String(t.win_prob)} onChange={(e) => {
-                  const tiers = [...data.tiers]; tiers[i] = { ...tiers[i], win_prob: Number(e.target.value) || 0 }; setField("tiers", tiers);
-                }} />
-                <input className="input text-sm" placeholder="coef or empty" value={t.coefficient ?? ""} onChange={(e) => {
-                  const tiers = [...data.tiers]; tiers[i] = { ...tiers[i], coefficient: e.target.value === "" ? null : e.target.value }; setField("tiers", tiers);
-                }} />
-              </div>
-            ))}
-          </div>
-          <button type="button" disabled={saving} onClick={save} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-            {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />} Сабт кардан
-          </button>
-        </>
-      )}
+
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Field label="Коэфф. (shoot)">
+                <Input
+                  className="w-full"
+                  value={data.modes?.shoot ?? "2.00"}
+                  onChange={(e) =>
+                    setData((d: any) => ({
+                      ...d,
+                      modes: { ...(d.modes || {}), shoot: e.target.value },
+                    }))
+                  }
+                />
+              </Field>
+              <Field label="Коэфф. (defend)">
+                <Input
+                  className="w-full"
+                  value={data.modes?.defend ?? "2.00"}
+                  onChange={(e) =>
+                    setData((d: any) => ({
+                      ...d,
+                      modes: { ...(d.modes || {}), defend: e.target.value },
+                    }))
+                  }
+                />
+              </Field>
+            </div>
+
+            {/* Ҷадвали душворӣ → картҳои хурд бо сарлавҳаҳои сутунҳо */}
+            <div className="mt-5">
+              <p className="mb-1 text-sm font-semibold" style={{ color: "var(--ad-text)" }}>
+                Ҷадвали душворӣ (tiers)
+              </p>
+              <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
+                win_prob аз 0 то 1. coefficient холӣ гузоштан мумкин (null) → кэффициенти
+                modes истифода мешавад.
+              </p>
+
+              {Array.isArray(data.tiers) &&
+                data.tiers.map((t: any, i: number) => (
+                  <div key={i} className="card mb-3 p-3">
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                      <div className="ad-kv">
+                        <span className="ad-kv__label">Min</span>
+                        <Input
+                          className="w-full tabular-nums"
+                          placeholder="min_bet"
+                          value={t.min_bet}
+                          onChange={(e) => {
+                            const tiers = [...data.tiers];
+                            tiers[i] = { ...tiers[i], min_bet: e.target.value };
+                            setField("tiers", tiers);
+                          }}
+                        />
+                      </div>
+                      <div className="ad-kv">
+                        <span className="ad-kv__label">Max</span>
+                        <Input
+                          className="w-full tabular-nums"
+                          placeholder="max_bet"
+                          value={t.max_bet}
+                          onChange={(e) => {
+                            const tiers = [...data.tiers];
+                            tiers[i] = { ...tiers[i], max_bet: e.target.value };
+                            setField("tiers", tiers);
+                          }}
+                        />
+                      </div>
+                      <div className="ad-kv">
+                        <span className="ad-kv__label">Win prob</span>
+                        <Input
+                          className="w-full tabular-nums"
+                          placeholder="win_prob (0..1)"
+                          value={String(t.win_prob)}
+                          onChange={(e) => {
+                            const tiers = [...data.tiers];
+                            tiers[i] = {
+                              ...tiers[i],
+                              win_prob: Number(e.target.value) || 0,
+                            };
+                            setField("tiers", tiers);
+                          }}
+                        />
+                      </div>
+                      <div className="ad-kv">
+                        <span className="ad-kv__label">Коэффициент</span>
+                        <Input
+                          className="w-full tabular-nums"
+                          placeholder="coef or empty"
+                          value={t.coefficient ?? ""}
+                          onChange={(e) => {
+                            const tiers = [...data.tiers];
+                            tiers[i] = {
+                              ...tiers[i],
+                              coefficient: e.target.value === "" ? null : e.target.value,
+                            };
+                            setField("tiers", tiers);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+
+            {/* ✅ Тугмаи тасдиқ sticky дар поёни формаи танзимот */}
+            <div className="ad-sticky-save">
+              <Button
+                type="button"
+                variant="primary"
+                icon={Save}
+                loading={saving}
+                disabled={saving}
+                onClick={save}
+              >
+                Сабт кардан
+              </Button>
+            </div>
+          </>
+        )}
+      </SectionCard>
     </div>
   );
 }

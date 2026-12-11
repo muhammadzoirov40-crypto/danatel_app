@@ -1,0 +1,710 @@
+/* ═══════════════════════════════════════════════════════════════════
+   CHECKOUT — rem-based / fluid  (талаби соҳиб 09.12.2026)
+   ───────────────────────────────────────────────────────────────────
+   · РӮЙХАТ: `html { font-size: clamp(14px, 4.3vw, 17px) }` (index.css)
+   · ҲАМАИ андозаҳо дар `rem` · танҳо сим (1-2px) ва соя дар `px`
+   · Media queries дар `em` (1em = 16px-и ибтидоии браузер)
+   · Тач-таргет ≥ 2.75rem (44px) · `min-width: 0` дар фарзандони flex
+   · Рангҳо / радиус / фосила / идоракунӣ → CSS variables
+   · Dark mode: `prefers-color-scheme` + `data-theme` / `html.dark`
+   · Бе emoji · `prefers-reduced-motion` эҳтиром мешавад
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 0. TOKENS ──────────────────────────────────────────────────── */
+:root {
+  --radius: 1.25rem;          /* корт */
+  --radius-input: 0.9rem;     /* input */
+  --radius-btn: 1rem;         /* тугма */
+  --gap: 1rem;                /* фосила байни кортҳо */
+  --pad: 1rem;                /* padding-и дохили корт */
+  --touch: 2.75rem;           /* 44px — ҳадди ақали тач-таргет */
+  --primary: #0a5ce6;
+  --primary-2: #0847b8;
+  --col: 27rem;               /* паҳнии максималии сутун */
+
+  --ck-ink: #0f172a;
+  --ck-ink-2: #334155;
+  --ck-muted: #6b7280;
+  --ck-line: #e2e8f0;
+  --ck-card: #ffffff;
+  --ck-card-2: #f8fafc;
+  --ck-input-bg: #f7f8fc;
+  --ck-input-line: #e4e7f2;
+  --ck-pid-bg: #ffffff;
+  --ck-pid-border: #c4b5fd;
+  --ck-ok-bg: #ecfdf3;
+  --ck-ok-border: #bbf7d0;
+  --ck-ok-ink: #14532d;
+  --ck-ok-badge: #15803d;
+  --ck-bad-bg: #fef2f2;
+  --ck-bad-border: #fecaca;
+  --ck-bad-ink: #991b1b;
+  --ck-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -22px rgba(15, 23, 42, .55);
+  --ck-font: Inter, system-ui, "Noto Sans", sans-serif;
+}
+
+/* Торик: 1) аз рӯи танзими система (таҳо он вақте ки соҳиб танзим накардааст) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ck-ink: #f1f5f9;
+    --ck-ink-2: #cbd5e1;
+    --ck-muted: #94a3b8;
+    --ck-line: #334155;
+    --ck-card: #0f172a;
+    --ck-card-2: #16203a;
+    --ck-input-bg: #131a2b;
+    --ck-input-line: #2b3550;
+    --ck-pid-bg: #0b1220;
+    --ck-pid-border: #7c6ce0;
+    --ck-ok-bg: rgba(16, 165, 107, .14);
+    --ck-ok-border: rgba(34, 197, 94, .38);
+    --ck-ok-ink: #86efac;
+    --ck-ok-badge: #16a34a;
+    --ck-bad-bg: rgba(239, 68, 68, .14);
+    --ck-bad-border: rgba(248, 113, 113, .38);
+    --ck-bad-ink: #fca5a5;
+    --ck-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 12px 28px -22px rgba(0, 0, 0, .95);
+  }
+}
+/* 2) аз рӯи `data-theme` / класси `dark` (равиши асосии сайт) */
+:root[data-theme="dark"],
+html.dark {
+  --ck-ink: #f1f5f9;
+  --ck-ink-2: #cbd5e1;
+  --ck-muted: #94a3b8;
+  --ck-line: #334155;
+  --ck-card: #0f172a;
+  --ck-card-2: #16203a;
+  --ck-input-bg: #131a2b;
+  --ck-input-line: #2b3550;
+  --ck-pid-bg: #0b1220;
+  --ck-pid-border: #7c6ce0;
+  --ck-ok-bg: rgba(16, 165, 107, .14);
+  --ck-ok-border: rgba(34, 197, 94, .38);
+  --ck-ok-ink: #86efac;
+  --ck-ok-badge: #16a34a;
+  --ck-bad-bg: rgba(239, 68, 68, .14);
+  --ck-bad-border: rgba(248, 113, 113, .38);
+  --ck-bad-ink: #fca5a5;
+  --ck-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 12px 28px -22px rgba(0, 0, 0, .95);
+}
+
+/* Сутуни асосӣ: 100% бо максимум 27rem, дар марказ (десктоп = сутуни мобилӣ) */
+.ck-col {
+  width: 100%;
+  max-width: var(--col);
+  margin-inline: auto;
+  min-width: 0;
+}
+
+/* ── 1. PRODUCT CARD ────────────────────────────────────────────── */
+.ck-ph {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-width: 0;
+  margin-bottom: var(--gap);
+  padding: var(--pad);
+  background: var(--ck-card);
+  border-radius: var(--radius);
+  box-shadow: var(--ck-shadow);
+}
+.ck-ph-img {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: 0 0 auto;
+  border-radius: 1rem;
+  object-fit: cover;
+  background: var(--ck-card-2);
+}
+.ck-ph-fallback {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: 0 0 auto;
+  border-radius: 1rem;
+  display: grid;
+  place-items: center;
+  background: var(--ck-card-2);
+  color: var(--primary);
+}
+.ck-ph-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.ck-ph-name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ck-ink);
+  overflow-wrap: anywhere;
+}
+.ck-ph-game { margin: 0; font-size: 0.8rem; color: var(--ck-muted); }
+.ck-ph-sub { margin: 0; font-size: 0.75rem; color: #94a3b8; }
+.ck-ph-bonus {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #16a34a;
+  font-variant-numeric: tabular-nums;
+}
+/* 🔢 Миқдор зиёда: «110 алмос» × 3 → «330 алмос» (талаби соҳиб) */
+.ck-ph-mult {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.ck-ph-mult-x {
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+:root[data-theme="dark"] .ck-ph-mult-x,
+html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
+.ck-ph-empty {
+  margin-bottom: var(--gap);
+  padding: var(--pad);
+  border: 1px dashed var(--ck-line);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  color: var(--ck-muted);
+}
+
+/* ── 2. PLAYER ID CARD ──────────────────────────────────────────── */
+.ck-pid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-bottom: var(--gap);
+}
+.ck-pid-box {
+  position: relative;
+  min-width: 0;
+  padding: var(--pad);
+  background: var(--ck-pid-bg);
+  border: 1.5px dashed var(--ck-pid-border);
+  border-radius: var(--radius);
+  box-shadow: var(--ck-shadow);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+/* 09.12.2026 — талаби соҳиб: «ҳалқаи кабуди дуюми майдон нест кун».
+   Пеш: focus → корти dashed САХТИ кабуд мешуд → ДУ ҳалқаи кабуд
+   (корти берунӣ + худи майдон). Ҳоло корт ҲАМЕША dashed-и мулоим мемонад
+   ва ягона ҳалқаи кабуд танҳо дар input мемонад (standard focus). */
+.ck-pid-box:focus-within {
+  box-shadow: var(--ck-shadow);
+}
+
+/* Сарлавҳаи дар дохили корт (бе uppercase, бе letter-spacing) */
+.ck-pid-top {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ck-pid-top-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ck-ink-2);
+}
+/* Нуқтаи сурхи «ҳатмӣ» */
+.ck-pid-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+/* Як сатр: [ input … ✕ ] [paste] [search] */
+.ck-pid-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.ck-pid-field {
+  position: relative;
+  /* basis 0 → ДАР ЯК САТР мемонад; танҳо дар <21.25em ба 100% мекӯчад */
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ck-pid-input {
+  width: 100%;
+  min-width: 0;
+  height: 3.25rem;
+  /* Охири рост: 📋 (часпондан) ҳамеша; ✕ (тоза) ҳангоми пурра будан */
+  padding: 0 3.125rem 0 0.875rem;
+  font-family: var(--ck-font);
+  /* 1.25rem (17.5–21.25px) ҲАМЕША ≥16px → iOS зум-и клавиатура НАМЕКУНАД.
+     `!important` барои мағлуб кардани `input { font-size:16px !important }`
+     дар ios.css (сатри 151). */
+  font-size: 1.25rem !important;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ck-ink);
+  background: var(--ck-input-bg);
+  border: 2px solid var(--ck-input-line);
+  border-radius: var(--radius-input);
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ck-pid-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(10, 92, 230, .14);
+}
+.ck-pid-input::placeholder {
+  font-family: var(--ck-font);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ck-muted);
+  opacity: 1;
+}
+.ck-pid-box--clear .ck-pid-input { padding-right: 6rem; }
+
+.ck-pid-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.ck-pid-btn,
+.ck-pid-clear {
+  width: var(--touch);
+  height: var(--touch);
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--ck-line);
+  background: var(--ck-card-2);
+  color: var(--ck-ink-2);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, transform .15s ease,
+    border-color .15s ease, opacity .15s ease;
+}
+.ck-pid-btn:active { transform: scale(.96); }
+.ck-pid-btn:focus-visible,
+.ck-pid-clear:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }.ck-pid-search {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgba(10, 92, 230, .7);
+}
+.ck-pid-search:disabled {
+  background: var(--ck-line);
+  border-color: transparent;
+  color: var(--ck-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+.ck-pid-search.is-on:disabled { opacity: .85; cursor: progress; }
+/* Иконкаҳои ДАР ОХИРИ input — ҳама дар як сатр бо матн:
+   [  Масалан: 123456789 ......... ✕ 📋 ]  [🔍] */
+.ck-pid-clear,
+.ck-pid-paste {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ck-muted);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.ck-pid-paste { right: 0.375rem; }
+.ck-pid-clear { right: 3.25rem; }
+.ck-pid-clear:hover,
+.ck-pid-paste:hover { background: rgba(15, 23, 42, .08); }
+:root[data-theme="dark"] .ck-pid-clear:hover,
+html.dark .ck-pid-clear:hover,
+:root[data-theme="dark"] .ck-pid-paste:hover,
+html.dark .ck-pid-paste:hover { background: rgba(255, 255, 255, .1); }
+
+/* Ёрӣ: «Танҳо рақамҳо» 0.75rem хокистарӣ, бе highlight */
+.ck-pid-helper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-family: var(--ck-font);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ck-muted);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ck-pid-hint { color: var(--ck-muted); }
+.ck-pid-helper:empty { display: none; }
+
+.ck-pid-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5625rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  animation: ck-pid-saved-in .22s ease-out;
+}
+@keyframes ck-pid-saved-in {
+  from { opacity: 0; transform: translateY(-0.1875rem); }
+  to { opacity: 1; transform: none; }
+}
+:root[data-theme="dark"] .ck-pid-saved,
+html.dark .ck-pid-saved { background: rgba(34, 197, 94, .18); color: #86efac; }
+
+.ck-pid-result { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.ck-pid-result:empty { display: none; }
+
+/* ── 3. NATIҶАҲОИ САНҶИШ ───────────────────────────────────────── */
+.ck-res {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.6875rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 1rem;
+  font-family: var(--ck-font);
+  font-size: 0.8438rem;
+  line-height: 1.35;
+  animation: ck-res-in .2s ease-out both;
+}
+@keyframes ck-res-in {
+  from { opacity: 0; transform: translateY(0.375rem); }
+  to { opacity: 1; transform: none; }
+}
+.ck-res-found, .ck-res-ok {
+  background: var(--ck-ok-bg);
+  border-color: var(--ck-ok-border);
+  color: var(--ck-ok-ink);
+}
+.ck-res-bad {
+  background: var(--ck-bad-bg);
+  border-color: var(--ck-bad-border);
+  color: var(--ck-bad-ink);
+}
+.ck-res-ic { flex: 0 0 auto; }
+.ck-res-ic--warn { color: #b45309; }
+:root[data-theme="dark"] .ck-res-ic--warn,
+html.dark .ck-res-ic--warn { color: #fbbf24; }
+.ck-res-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.ck-res-nick {
+  font-family: var(--ck-font);
+  font-weight: 700;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ck-res-id {
+  font-size: 0.75rem;
+  opacity: .8;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ck-res-badge {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.6875rem;
+  border-radius: 999px;
+  background: var(--ck-ok-badge);
+  color: #fff;
+  font-size: 0.7188rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.ck-res-retry {
+  margin-left: auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--ck-font);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  padding: 0 0.125rem;
+}
+
+/* Спиннер-и санҷиш — ҷои тугмаи «Санҷидан» (бардошта шуд 09.12.2026) */
+.ck-res-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.375rem 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--ck-muted);
+}
+.ck-res-loading svg { width: 1.125rem; height: 1.125rem; }
+
+/* ── 4. НАРХ / ҲАМАГӢ ──────────────────────────────────────────── */
+.ck-price { font-variant-numeric: tabular-nums; min-width: 0; }
+.ck-price-divider { height: 1px; background: var(--ck-line); margin: var(--gap) 0 0.25rem; }
+.ck-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4375rem 0;
+  min-width: 0;
+}
+.ck-price-label { font-size: 0.875rem; color: var(--ck-muted); }
+.ck-price-row--total .ck-price-label { font-size: 0.95rem; font-weight: 600; color: var(--ck-ink-2); }
+.ck-price-val {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ck-ink);
+  white-space: nowrap;
+}
+.ck-price-total {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.ck-cur { font-size: 0.8125rem; font-weight: 600; opacity: .75; }
+.ck-qty-x {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+:root[data-theme="dark"] .ck-qty-x,
+html.dark .ck-qty-x { background: #1e3a8a; color: #dbeafe; }
+
+/* ── 5. МИҚДОР ─────────────────────────────────────────────────── */
+.ck-qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.5rem 0.625rem 0.5rem 0.875rem;
+  border: 1px solid var(--ck-line);
+  border-radius: 1.125rem;
+  background: var(--ck-card-2);
+}
+.ck-qty-row-label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ck-ink);
+  white-space: nowrap;
+}
+.ck-qty-row .ck-qty { border: 0; background: transparent; padding: 0; gap: 0.25rem; }
+.ck-qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--ck-line);
+  border-radius: 999px;
+  background: var(--ck-card);
+}
+.ck-qty-btn {
+  width: var(--touch);
+  height: var(--touch);
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ck-line);
+  border-radius: 50%;
+  background: var(--ck-card);
+  color: var(--ck-ink);
+  font-family: var(--ck-font);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.ck-qty-btn:hover:not(:disabled) { background: #eff6ff; border-color: #bfdbfe; }
+.ck-qty-btn:active:not(:disabled) { transform: scale(.94); }
+.ck-qty-btn:disabled { opacity: .4; cursor: not-allowed; }
+.ck-qty-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ck-qty-n {
+  min-width: 2ch;
+  text-align: center;
+  font-family: var(--ck-font);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ck-ink);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="dark"] .ck-qty-btn:hover:not(:disabled),
+html.dark .ck-qty-btn:hover:not(:disabled) { background: #1e293b; border-color: #475569; }
+
+/* ── 6. ТУГМАИ ПАРДОХТ ─────────────────────────────────────────── */
+.ck-confirm {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  min-width: 0;
+  margin: var(--gap) calc(var(--pad) * -1) calc(var(--pad) * -1);
+  padding: 0.75rem var(--pad) calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  background: var(--ck-card);            /* фони сафед, БЕ fade-и gradient */
+  border-top: 1px solid var(--ck-line);
+  box-shadow: 0 -0.75rem 1.875rem -1.125rem rgba(15, 23, 42, .35);
+}
+.ck-confirm-btn {
+  width: 100%;
+  min-width: 0;
+  height: 3.25rem;
+  padding: 0 1rem;
+  border: none;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  color: #fff;
+  font-family: var(--ck-font);
+  font-size: 1rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5625rem;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  box-shadow: 0 1rem 2.125rem -1rem rgba(10, 92, 230, .75);
+  transition: transform .15s ease, opacity .15s ease, filter .15s ease;
+}
+.ck-confirm-btn:active { transform: scale(.98); }
+.ck-confirm-btn:disabled {
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  /* Ҳолати хомӯш: хокистарии кабуд-мулоим */
+  background: linear-gradient(135deg, #93a7c9, #7f93b5);
+  opacity: .9;
+}
+:root[data-theme="dark"] .ck-confirm-btn:disabled,
+html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155, #263349); }
+.ck-confirm-btn.is-done {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  box-shadow: 0 1rem 2.125rem -1rem rgba(22, 163, 74, .7);
+}
+.ck-confirm-hint {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-family: var(--ck-font);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ck-muted);
+}
+.ck-confirm-hint:empty { display: none; }
+
+/* Тапи мобилӣ: таъхири 300ms ва highlight-и кабуди iOS/Android хориҷ →
+   тугмаҳои − / + ФАВРАН ҷавоб медиҳанд (талаби соҳиб 09.12.2026). */
+.ck-qty-btn,
+.ck-pid-btn,
+.ck-pid-clear,
+.ck-pid-paste,
+.ck-confirm-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── 7. ИКОНКАҲО (аз CSS, на аз width/height-и SVG) ────────────── */
+.ck-pid-btn svg,
+.ck-pid-clear svg,
+.ck-pid-paste svg,
+.ck-qty-btn svg { width: 1.1875rem; height: 1.1875rem; }
+.ck-confirm-btn svg { width: 1.125rem; height: 1.125rem; }
+.ck-res-ic svg { width: 1.125rem; height: 1.125rem; }
+
+/* ── 8. FOCUS — ЯГОНА ҳалқаи мулоим (талаби соҳиб 09.12.2026) ──────
+   ios.css:154 дар сомона ҳамаи `input`-ҳоро бо
+   `outline: 4px … !important; outline-offset: 2px` мегирад → дар қуттии
+   Player ID ДУ ҳалқа (сим + glow + outline-и 4px бо фосила) пайдо мешуд.
+   Ин ҷо дар дохили checkout ТАНҲО як нишона мемонад:
+   · input  → симии кабуд + glow-и мулоим (outline хомӯш);
+   · корти dashed → симии сахти кабуд (бе glow-и дуюм);
+   · тугмаҳо → outline-и 2px бо offset-и 2px. */
+.ck-pid-input:focus-visible,
+.ck-pid-input:focus {
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+.ck-pid-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(10, 92, 230, .16);
+}
+.ck-pid-btn:focus-visible,
+.ck-pid-clear:focus-visible,
+.ck-pid-paste:focus-visible,
+.ck-qty-btn:focus-visible,
+.ck-confirm-btn:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 2px !important;
+}
+
+/* ── 8. RESPONSIVE ─────────────────────────────────────────────── */
+/* < 21.25em (340px): input сатри аввал, тугмаҳо сатри дуюм */
+@media (max-width: 21.25em) {
+  .ck-pid-field { flex: 1 0 100%; }
+  .ck-pid-actions { flex: 1 0 100%; justify-content: flex-start; }
+}
+/* Экранҳои خеле хурд: padding-и канорӣ камтар */
+@media (max-width: 20em) {
+  .ck-price-total { font-size: 1.5625rem; }
+  .ck-qty-row { padding-left: 0.625rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-confirm-btn, .ck-pid-input, .ck-pid-btn, .ck-pid-clear, .ck-pid-paste,
+  .ck-qty-btn, .ck-pid-box { transition: none; }
+  .ck-confirm-btn:active, .ck-pid-btn:active, .ck-qty-btn:active:not(:disabled) {
+    transform: none;
+  }
+  .ck-res, .ck-pid-saved { animation: none; }
+}

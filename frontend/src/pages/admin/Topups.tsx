@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import type { LiveEvent } from "../../hooks/useAdminLive";
-import { CircleCheck, ExternalLink, Loader2, RefreshCw, Undo2, X } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import { formatSm } from "../../utils/money";
 import type { AdminTopup } from "../../types";
+import {
+  Button,
+  Chips,
+  EmptyState,
+  ErrorState,
+  SkeletonRows,
+  StatusBadge,
+} from "../../components/admin/Primitives";
+import { ADMIN_ICONS } from "../../components/admin/icons";
 
 type Filter = "" | "pending" | "approved" | "reverted" | "rejected";
 
@@ -16,15 +25,6 @@ const STATUS_LABEL: Record<AdminTopup["status"], string> = {
   rejected: "topupRejected",
   reverted: "topupReverted",
   expired: "topupExpiredShort",
-};
-
-const STATUS_CLS: Record<AdminTopup["status"], string> = {
-  awaiting_receipt: "bg-sky-100 text-sky-800",
-  pending: "bg-amber-100 text-amber-800",
-  approved: "bg-emerald-100 text-emerald-800",
-  rejected: "bg-rose-100 text-rose-800",
-  reverted: "bg-violet-100 text-violet-800",
-  expired: "bg-slate-200 text-slate-600",
 };
 
 /**
@@ -124,127 +124,134 @@ export default function Topups({
 
   return (
     <div>
-      {/* Сарлавҳа + филтрҳо + навсозӣ */}
-      <div className="flex items-center gap-2 flex-wrap mb-4">
-        {filters.map((f) => (
-          <button
-            key={f.id || "all"}
-            onClick={() => setFilter(f.id)}
-            aria-pressed={filter === f.id}
-            className={`btn text-xs whitespace-nowrap ${
-              filter === f.id
-                ? "bg-brand-600 text-white"
-                : "bg-white border border-slate-200 text-slate-700"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
+      {/* Филтрҳои вазъият — чипҳои мечаппа + навсозӣ */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <Chips
+            items={filters}
+            value={filter}
+            onChange={setFilter}
+            ariaLabel="Филтри вазъият"
+          />
+        </div>
         <button
           onClick={() => void load()}
-          className="btn text-xs bg-white border border-slate-200 text-slate-700 ml-auto"
+          className="ad-btn-icon shrink-0"
           aria-label={t("refresh") || "↻"}
+          title={t("refresh")}
         >
-          <Ic icon={RefreshCw} className={loading ? "animate-spin" : ""} />
+          <Ic
+            icon={RefreshCw}
+            size="md"
+            className={loading ? "animate-spin" : ""}
+          />
         </button>
       </div>
 
       {err && (
-        <div
-          role="alert"
-          className="mb-3 rounded-xl bg-rose-50 border border-rose-200 p-2.5 text-xs font-bold text-rose-700"
-        >
-          {err}
+        <div role="alert" className="mb-3">
+          <ErrorState message={err} onRetry={() => void load()} />
         </div>
       )}
 
       {loading && rows.length === 0 ? (
-        <div className="grid place-items-center py-14 text-slate-400">
-          <Ic icon={Loader2} size="lg" className="animate-spin" />
-        </div>
+        <SkeletonRows count={4} />
       ) : rows.length === 0 ? (
-        <div className="card p-8 text-center text-sm text-slate-500">
-          {t("topupNoRequests")}
-        </div>
+        <EmptyState title={t("topupNoRequests")} />
       ) : (
         <div className="space-y-2">
           {rows.map((r) => (
-            <div
-              key={r.id}
-              className="card p-3.5 flex flex-wrap items-center gap-3 justify-between"
-            >
-              <div className="min-w-0">
-                <div className="font-bold text-sm text-slate-900 tabular-nums">
-                  #{r.id} · {formatSm(r.amount_tjs)}
+            <div key={r.id} className="card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  {/* Маблағ — калон, сахт, ранги асосӣ */}
+                  <div className="flex items-baseline gap-1.5">
+                    <span
+                      className="text-xs font-semibold"
+                      style={{ color: "var(--ad-muted)" }}
+                    >
+                      #{r.id}
+                    </span>
+                    <span
+                      className="text-lg font-bold tabular-nums"
+                      style={{ color: "var(--ad-primary)" }}
+                    >
+                      {formatSm(r.amount_tjs)}
+                    </span>
+                  </div>
+                  <div
+                    className="mt-1 truncate text-xs"
+                    style={{ color: "var(--ad-muted)" }}
+                  >
+                    {r.user_name ||
+                      r.user_phone ||
+                      (r.user_id ? `#${r.user_id}` : "—")}
+                  </div>
+                  <div
+                    className="mt-0.5 text-xs"
+                    style={{ color: "var(--ad-muted)" }}
+                  >
+                    {new Date(r.created_at).toLocaleString(
+                      lang === "ru" ? "ru-RU" : "tj-TJ",
+                    )}
+                  </div>
                 </div>
-                <div className="text-xs text-slate-500 truncate">
-                  {r.user_name || r.user_phone || (r.user_id ? `#${r.user_id}` : "—")}
-                  {" · "}
-                  {new Date(r.created_at).toLocaleString(
-                    lang === "ru" ? "ru-RU" : "tj-TJ",
-                  )}
-                </div>
+
+                <StatusBadge
+                  status={r.status}
+                  label={t(STATUS_LABEL[r.status])}
+                />
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_CLS[r.status]}`}
-                >
-                  {t(STATUS_LABEL[r.status])}
-                </span>
-
+              {/* Амалҳо: чек · қабул · рад · возвратка */}
+              <div className="mt-3 flex flex-wrap gap-2">
                 {r.receipt_file && (
-                  <button
+                  <Button
+                    variant="secondary"
+                    icon={ADMIN_ICONS.receipt}
                     onClick={() => void viewReceipt(r.receipt_file!)}
-                    className="btn text-xs bg-slate-100 text-slate-700"
                     aria-label={t("topupReceipt")}
                   >
-                    <Ic icon={ExternalLink} />
                     {t("receiptPhoto")}
-                  </button>
+                  </Button>
                 )}
 
                 {r.status === "pending" && (
                   <>
-                    <button
-                      onClick={() => void decide(r.id, true)}
+                    <Button
+                      variant="primary"
+                      icon={ADMIN_ICONS.accept}
+                      loading={busy === r.id}
                       disabled={busy !== null}
-                      className="btn text-xs bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                      onClick={() => void decide(r.id, true)}
                       aria-label={t("approve")}
                     >
-                      {busy === r.id ? (
-                        <Ic icon={Loader2} className="animate-spin" />
-                      ) : (
-                        <Ic icon={CircleCheck} />
-                      )}
                       {t("approve")}
-                    </button>
-                    <button
-                      onClick={() => void decide(r.id, false)}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      icon={ADMIN_ICONS.reject}
+                      loading={busy === r.id}
                       disabled={busy !== null}
-                      className="btn text-xs bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50"
+                      onClick={() => void decide(r.id, false)}
                       aria-label={t("reject")}
                     >
-                      <Ic icon={X} />
                       {t("reject")}
-                    </button>
+                    </Button>
                   </>
                 )}
 
                 {r.status === "approved" && (
-                  <button
-                    onClick={() => void revert(r.id)}
+                  <Button
+                    variant="danger"
+                    icon={ADMIN_ICONS.revert}
+                    loading={busy === r.id}
                     disabled={busy !== null}
-                    className="btn text-xs bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-50"
+                    onClick={() => void revert(r.id)}
                     aria-label={t("topupRevert")}
                   >
-                    {busy === r.id ? (
-                      <Ic icon={Loader2} className="animate-spin" />
-                    ) : (
-                      <Ic icon={Undo2} />
-                    )}
                     {t("topupRevert")}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>

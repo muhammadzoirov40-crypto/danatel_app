@@ -16,7 +16,6 @@ import {
   Package,
   Pencil,
   Plus,
-  Search,
   Smartphone,
   Tag,
   Trash2,
@@ -42,6 +41,18 @@ import { Ic } from "../../components/Icons";
 import { copyText } from "../../utils/clipboard";
 import UserPrices from "./UserPrices";
 import { Collapse } from "../../components/Collapse";
+import { SearchInput } from "../../components/admin/Primitives";
+
+/** 👤 Ҳарфи аввали ном барои аватар (инициал). */
+function initials(raw: string): string {
+  const s = (raw || "").trim();
+  if (!s) return "?";
+  const parts = s.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return s.slice(0, 2).toUpperCase();
+}
 
 /**
  * 👥 Идоракунии баланси корбарон.
@@ -279,21 +290,18 @@ export default function Users({
 
       {/* Ҷустуҷӯ + умумӣ */}
       <div className="card p-3 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[180px]">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-            <Ic icon={Search} />
-          </span>
-          <input
-            className="input !py-2 !pl-9 text-sm"
-            placeholder={`${t("search")}…`}
-            aria-label={t("search")}
+        <div className="flex-1 min-w-[180px]">
+          {/* 🔍 икона ДАР дохили padding — ҳеҷ гоҳ ба матн бархӯрд намерасад */}
+          <SearchInput
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={setSearch}
+            placeholder={`${t("search")}…`}
+            ariaLabel={t("search")}
           />
         </div>
-        <div className="text-xs text-slate-500">
-          {t("users")}: <b>{filtered.length}</b> / {users.length}
-        </div>
+        <span className="ad-pill ad-pill--blue">
+          {t("users")}: {filtered.length} / {users.length}
+        </span>
       </div>
 
       <div className="card overflow-hidden">
@@ -323,15 +331,26 @@ export default function Users({
                   className="admin-card-head"
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
-                    <Ic icon={User} size="xs" className="shrink-0 text-brand-600" />
+                    {/* 👤 Аватари доира бо инициал (ҳеҷ emoji) */}
+                    <span
+                      className="grid shrink-0 place-items-center rounded-full font-bold"
+                      style={{
+                        width: 32,
+                        height: 32,
+                        background: "var(--ad-primary-soft)",
+                        color: "var(--ad-primary)",
+                        fontSize: 12,
+                      }}
+                      aria-hidden="true"
+                    >
+                      {initials(u.full_name || u.username || `#${u.id}`)}
+                    </span>
                     <b className="truncate text-sm">
                       {u.full_name || u.username || `#${u.id}`}
                     </b>
-                    <span className="badge shrink-0 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {u.orders_count} харид
-                    </span>
+                    <span className="ad-pill shrink-0">{u.orders_count} харид</span>
                     {(u.total_bonus ?? 0) > 0 && (
-                      <span className="badge shrink-0 bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                      <span className="ad-pill ad-pill--amber shrink-0">
                         +{formatSm(u.total_bonus)} sm
                       </span>
                     )}

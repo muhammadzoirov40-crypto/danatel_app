@@ -3,6 +3,8 @@ import { clearChunkReloadFlag, registerChunkErrorHandler } from "./utils/retryIm
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import "./styles/admin-tokens.css";
+import "./styles/checkout.css";
 import "./ios.css";
 
 registerChunkErrorHandler();

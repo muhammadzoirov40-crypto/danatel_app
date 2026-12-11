@@ -1,13 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { Flame, Loader2, RefreshCw, Search, TriangleAlert, Wallet } from "lucide-react";
+import { Search, Star } from "lucide-react";
 import { api, ApiError } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import type { FirelootBalance, FirelootItem } from "../../types";
 import { formatSm } from "../../utils/money";
+import { ADMIN_ICONS } from "../../components/admin/icons";
+import {
+  EmptyState,
+  ErrorState,
+  IconButton,
+  OkNote,
+  SearchInput,
+  SectionCard,
+  Skeleton,
+  SkeletonRows,
+  StatusBadge,
+} from "../../components/admin/Primitives";
 
 /**
- * 🔥 FireLoot — ҳамон чизе, ки дар шарикии FireLoot мебинед:
+ * FireLoot — ҳамон чизе, ки дар шарикии FireLoot мебинед:
  *   • Баланси ҳисоб ($) — воқеӣ аз API
  *   • Каталоги воқеӣ: ҳамаи бозиҳо/минтақаҳо бо нархи $
  *   • Нархи шумо (sm) + таъинот «sm / $» — аз рӯи sku пайваст
@@ -22,7 +34,7 @@ export default function Fireloot() {
   const [err, setErr] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [synced, setSynced] = useState<string | null>(null);
-  // 🗂 Филтрҳо
+  // Филтрҳо
   const [game, setGame] = useState("");
   const [region, setRegion] = useState("");
   const [q, setQ] = useState("");
@@ -47,14 +59,14 @@ export default function Fireloot() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** 🎮 Бозиҳои каталог (аз худи маълумот) */
+  /** Бозиҳои каталог (аз худи маълумот) */
   const games = useMemo(() => {
     const m = new Map<string, number>();
     for (const it of items) m.set(it.game, (m.get(it.game) ?? 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
 
-  /** 🌍 Минтақаҳои бозии интихобшуда */
+  /** Минтақаҳои бозии интихобшуда */
   const regions = useMemo(() => {
     const m = new Map<string, number>();
     for (const it of items) {
@@ -64,7 +76,7 @@ export default function Fireloot() {
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [items, game]);
 
-  /** 📚 Сатрҳои нишондодашуда */
+  /** Сатрҳои нишондодашуда */
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
     return items.filter(
@@ -75,7 +87,7 @@ export default function Fireloot() {
     );
   }, [items, game, region, q]);
 
-  /** 🔄 Ҳамоҳангсозии фаврӣ (минтақаҳои нав аз каталог) */
+  /** Ҳамоҳангсозии фаврӣ (минтақаҳои нав аз каталог) */
   const sync = async () => {
     setSyncing(true);
     setSynced(null);
@@ -95,86 +107,86 @@ export default function Fireloot() {
   const matched = items.filter((i) => i.tjs != null).length;
 
   return (
-    <div className="space-y-5">
-      {/* 💰 Баланси FireLoot — воқеӣ аз API */}
-      <div className="card p-5">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="font-bold inline-flex items-center gap-2">
-            <Ic icon={Wallet} />
-            {t("flBalance")}
-          </h2>
-          <button onClick={sync} disabled={syncing || loading} className="btn text-sm">
-            {syncing ? (
-              <Ic icon={Loader2} className="animate-spin" />
-            ) : (
-              <Ic icon={RefreshCw} />
-            )}
-            {t("flSync")}
-          </button>
-        </div>
+    <div className="space-y-4">
+      {err && <ErrorState message={err} onRetry={() => void load()} />}
 
+      {/* Баланси FireLoot — воқеӣ аз API */}
+      <SectionCard
+        icon={ADMIN_ICONS.balance}
+        title={t("flBalance")}
+        action={
+          <IconButton
+            icon={ADMIN_ICONS.sync}
+            label={t("flSync")}
+            onClick={sync}
+            disabled={syncing || loading}
+          />
+        }
+      >
         {loading && !bal ? (
-          <div className="mt-3 text-sm text-slate-500 inline-flex items-center gap-2">
-            <Ic icon={Loader2} className="animate-spin" /> {t("loading")}
-          </div>
+          <Skeleton className="h-24" />
         ) : bal ? (
-          <div className="mt-3 flex items-end gap-4 flex-wrap">
-            <span className="text-3xl font-extrabold text-emerald-600">
-              ${Number(bal.balance ?? 0).toLocaleString("en-US")}
-            </span>
-            <span className="text-sm text-slate-500 pb-1">{bal.currency}</span>
-            <span
-              className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
-                bal.telegram_active
-                  ? "bg-emerald-100 text-emerald-700"
-                  : "bg-slate-100 text-slate-500"
-              }`}
-            >
-              Telegram:{" "}
-              {bal.telegram_active ? t("flTgActive") : t("flTgInactive")}
-            </span>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-              ⭐ {Number(bal.stars_balance ?? 0).toLocaleString("en-US")}
-            </span>
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="ad-stat">
+                <div className="ad-stat__label">{t("flBalance")}</div>
+                <div
+                  className="ad-stat__value text-xl font-bold tabular-nums"
+                  style={{ color: "var(--ad-success)" }}
+                >
+                  ${Number(bal.balance ?? 0).toLocaleString("en-US")}
+                </div>
+                <div className="ad-stat__sub">{bal.currency}</div>
+              </div>
+              <div className="ad-stat">
+                <div className="ad-stat__value text-xl font-bold tabular-nums">
+                  <Ic
+                    icon={Star}
+                    size="sm"
+                    className="mr-1.5 inline-block align-middle text-amber-500"
+                  />
+                  {Number(bal.stars_balance ?? 0).toLocaleString("en-US")}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge
+                tone={bal.telegram_active ? "success" : "neutral"}
+                label={`Telegram: ${
+                  bal.telegram_active ? t("flTgActive") : t("flTgInactive")
+                }`}
+              />
+            </div>
           </div>
         ) : null}
 
         {synced && (
-          <div className="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm text-emerald-700">
-            {t("flSynced")} {synced}
+          <div className="mt-3">
+            <OkNote>
+              {t("flSynced")} {synced}
+            </OkNote>
           </div>
         )}
-        {err && (
-          <div className="mt-3 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-sm text-rose-700 inline-flex items-center gap-2">
-            <Ic icon={TriangleAlert} /> {err}
-          </div>
-        )}
-      </div>
+      </SectionCard>
 
-      {/* 📚 Каталоги воқеӣ + нархи шумо */}
-      <div className="card p-5">
-        <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-          <h2 className="font-bold inline-flex items-center gap-2">
-            <Ic icon={Flame} />
-            {t("flCatalog")}
-          </h2>
-          <div className="flex gap-2 flex-wrap text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-              {items.length} {t("statProducts")}
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold">
-              {matched} {t("flYours")}
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">
-              {manual} {t("flManual")}
-            </span>
-          </div>
+      {/* Каталоги воқеӣ + нархи шумо */}
+      <SectionCard icon={ADMIN_ICONS.fireloot} title={t("flCatalog")}>
+        <div className="mb-4 flex flex-wrap gap-2">
+          <span className="ad-pill">
+            {items.length} {t("statProducts")}
+          </span>
+          <span className="ad-pill ad-pill--green">
+            {matched} {t("flYours")}
+          </span>
+          <span className="ad-pill ad-pill--amber">
+            {manual} {t("flManual")}
+          </span>
         </div>
 
         {/* Филтрҳо */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <select
-            className="input text-sm"
+            className="input"
             value={game}
             onChange={(e) => {
               setGame(e.target.value);
@@ -190,7 +202,7 @@ export default function Fireloot() {
             ))}
           </select>
           <select
-            className="input text-sm"
+            className="input"
             value={region}
             onChange={(e) => setRegion(e.target.value)}
             aria-label={t("region")}
@@ -202,65 +214,80 @@ export default function Fireloot() {
               </option>
             ))}
           </select>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-              <Ic icon={Search} />
-            </span>
-            <input
-              className="input text-sm pl-9"
-              placeholder={t("search")}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
+          <SearchInput
+            value={q}
+            onChange={setQ}
+            placeholder={t("search")}
+            ariaLabel={t("search")}
+          />
         </div>
 
         {loading ? (
-          <div className="py-10 text-center text-slate-500 inline-flex items-center gap-2 justify-center w-full">
-            <Ic icon={Loader2} className="animate-spin" /> {t("loading")}
+          <div className="mt-4">
+            <SkeletonRows count={6} />
           </div>
         ) : rows.length === 0 ? (
-          <div className="py-10 text-center text-slate-500">{t("notFound")}</div>
+          <div className="mt-4">
+            <EmptyState title={t("notFound")} />
+          </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="mt-4 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="text-left px-3 py-2 font-semibold">{t("product")}</th>
-                  <th className="text-left px-3 py-2 font-semibold">{t("region")}</th>
-                  <th className="text-right px-3 py-2 font-semibold">$</th>
-                  <th className="text-right px-3 py-2 font-semibold">
+                <tr
+                  className="border-b text-left"
+                  style={{ borderColor: "var(--ad-border)", color: "var(--ad-muted)" }}
+                >
+                  <th className="px-3 py-2 text-xs font-semibold">{t("product")}</th>
+                  <th className="px-3 py-2 text-xs font-semibold">{t("region")}</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold">$</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold">
                     sm · {t("flYours")}
                   </th>
-                  <th className="text-right px-3 py-2 font-semibold">{t("flRate")}</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold">
+                    {t("flRate")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((it) => (
                   <tr
                     key={it.sku}
-                    className={`border-b border-slate-100 ${
-                      it.tjs == null ? "text-slate-400" : ""
-                    }`}
+                    className="border-b"
+                    style={{
+                      borderColor: "var(--ad-border)",
+                      color: it.tjs == null ? "var(--ad-muted)" : undefined,
+                    }}
                   >
-                    <td className="px-3 py-2">
-                      <div className="font-medium text-slate-800">{it.name}</div>
-                      <div className="text-xs text-slate-400">
+                    <td className="px-3 py-2 align-top">
+                      <div
+                        className="break-words font-medium"
+                        style={{ color: "var(--ad-text)" }}
+                      >
+                        {it.name}
+                      </div>
+                      <div
+                        className="break-words text-xs"
+                        style={{ color: "var(--ad-muted)" }}
+                      >
                         {it.game} · {it.category} · {it.sku}
                       </div>
                     </td>
-                    <td className="px-3 py-2 text-xs">{it.region}</td>
+                    <td className="px-3 py-2 align-top text-xs">{it.region}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       ${it.usd.toFixed(3)}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums font-semibold">
+                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
                       {it.tjs != null ? (
                         formatSm(it.tjs)
                       ) : (
                         <span className="text-xs font-normal">{t("flNoMatch")}</span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-slate-500">
+                    <td
+                      className="px-3 py-2 text-right tabular-nums"
+                      style={{ color: "var(--ad-muted)" }}
+                    >
                       {it.rate != null ? it.rate.toFixed(2) : "—"}
                     </td>
                   </tr>
@@ -269,7 +296,7 @@ export default function Fireloot() {
             </table>
           </div>
         )}
-      </div>
+      </SectionCard>
     </div>
   );
 }

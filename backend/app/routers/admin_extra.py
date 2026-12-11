@@ -21,10 +21,10 @@
 """
 from __future__ import annotations
 
-from datetime import datetime
-from decimal import Decimal
+from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import delete as sa_delete, func, select
 from sqlalchemy.orm import Session
@@ -34,7 +34,9 @@ from app.models import Game, Order, OrderStatus, Product, User
 from app.routers.auth import _weak_password  # ҳамон сиёсати пароли қайд
 from app.schemas import GameOut
 from app.security import bump_token_version, hash_password, require_admin
+from app.ratelimit import enforce
 from app.services import coins, regions as region_settings
+from app.services.delivery import _alu, _alu_configured
 
 router = APIRouter(
     prefix="/api/admin",
@@ -56,13 +58,15 @@ class RegionToggle(BaseModel):
 
 @router.get("/regions/games")
 def admin_region_games(db: Session = Depends(get_db)):
-    """♻️ Ҳамаи бозиҳое, ки dropdown-и минтақа доранд (соҳиб 20.11.2026)."""
-    from app.routers.lookup import SLUG_SKU_PREFIXES
-    names = {g.slug: (g.name_tj or g.slug) for g in db.query(Game).all()}
-    return [
-        {"slug": s, "name": names.get(s, s)}
-        for s in SLUG_SKU_PREFIXES
-    ]
+    """♻️ Ҳамаи бозиҳои ФАЪОЛ барои dropdown-и админ.
+    Соҳиб 05.12.2026: қаблан танҳо 8 (SLUG_SKU_PREFIXES) буд → ҳамаи 165."""
+    games = (
+        db.query(Game)
+        .filter(Game.is_active)
+        .order_by(Game.sort_order, Game.slug)
+        .all()
+    )
+    return [{"slug": g.slug, "name": g.name_tj or g.slug} for g in games]
 
 
 class GroupToggle(BaseModel):
@@ -319,6 +323,380 @@ def stats_profit(db: Session = Depends(get_db)):
         costed_orders=int(cnt),
         uncosted_revenue_tjs=float(uncosted),
         costed_products=int(costed_products),
+    )
+
+
+# =====================================================================
+# 💠 ALU (aluu.in) — ФОИДА/ЗАРАР + Нархи зинда ($) + курси доллар
+# =====================================================================
+
+
+@router.get("/alu/summary")
+def alu_summary(db: Session = Depends(get_db)):
+    """📊 Ҳисоби фоида/зарари ҳамаи бозиҳои ALU (аз DB).
+    Пеш аз fill-alu-costs → cost=0 → фоида баробари фурӯш мешавад
+    (synced_games=0 нишон медиҳад ки ҳанӯз пур нашудааст)."""
+    rows = db.execute(
+        select(
+            Game.slug,
+            Game.name_tj,
+            func.count(Product.id),
+            func.coalesce(func.sum(Product.price_tjs), 0),
+            func.coalesce(func.sum(Product.cost_tjs), 0),
+        )
+        .join(Game, Game.id == Product.game_id)
+        .where(Product.provider == "aluu", Product.is_active)
+        .group_by(Game.slug, Game.name_tj)
+    ).all()
+
+    games: list[dict] = []
+    t_sell = t_cost = 0.0
+    synced = 0
+    for slug, name, n, sell, cost in rows:
+        s = float(sell or 0)
+        c = float(cost or 0)
+        profit = s - c
+        t_sell += s
+        t_cost += c
+        if c > 0:
+            synced += 1
+        games.append(
+            {
+                "slug": slug,
+                "name": name or slug,
+                "products": int(n),
+                "sell_tjs": round(s, 2),
+                "cost_tjs": round(c, 2),
+                "profit_tjs": round(profit, 2),
+                "margin": round(profit / s * 100, 1) if s > 0 else 0.0,
+            }
+        )
+    # 🔴 Зарардорҳо аввал → ФОИДАКОН
+    games.sort(key=lambda g: g["profit_tjs"])
+
+    t_profit = t_sell - t_cost
+    return {
+        "games": games,
+        "totals": {
+            "games": len(games),
+            "products": sum(g["products"] for g in games),
+            "sell_tjs": round(t_sell, 2),
+            "cost_tjs": round(t_cost, 2),
+            "profit_tjs": round(t_profit, 2),
+            "margin": round(t_profit / t_sell * 100, 1) if t_sell > 0 else 0.0,
+        },
+        "synced_games": synced,
+    }
+
+
+@router.get("/alu/prices")
+async def alu_prices(
+    game: str = Query(..., min_length=1, max_length=64, description="slug-и бозӣ"),
+    rate: float = Query(11, gt=0, le=10000, description="Курси USD → TJS"),
+    db: Session = Depends(get_db),
+):
+    """💰 Нархи ЗИНДАИ ALU ($) барои як бозӣ + фоида/зарар (вақти воқеӣ).
+    Асос: GET /api/store/products/{game} (РОЙГОН, бе quota) + мо (price_tjs)."""
+    if not _alu_configured():
+        raise HTTPException(status_code=400, detail="ALU API танзим нашудааст")
+    try:
+        data = await _alu("GET", f"/api/store/products/{game}", timeout=25.0)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=f"ALU дастрас нест ({exc})")
+
+    # маҳсулоти мо (provider=aluu) барои ин бозӣ — аз рӯи sku
+    mine = {
+        (p.sku or ""): p
+        for p in db.scalars(
+            select(Product)
+            .join(Game, Game.id == Product.game_id)
+            .where(
+                Game.slug == game, Product.provider == "aluu", Product.is_active
+            )
+        ).all()
+    }
+
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for it in data.get("data") or []:
+        if not isinstance(it, dict):
+            continue
+        denom = str(it.get("providerDenom") or "")
+        if not denom:
+            continue
+        seen.add(denom)
+        pr = mine.get(denom)
+        alu_usd = float(it.get("price") or 0)
+        cost = round(alu_usd * rate, 2)
+        price = float(pr.price_tjs or 0) if pr else 0.0
+        profit = round(price - cost, 2)
+        rows.append(
+            {
+                "sku": denom,
+                "name": (pr.name_tj if pr else None) or str(it.get("name") or denom),
+                "in_shop": pr is not None,
+                "price_tjs": price,
+                "alu_usd": alu_usd,
+                "cost_tjs": cost,
+                "profit_tjs": profit,
+                "margin": round(profit / price * 100, 1) if price > 0 else 0.0,
+                "stock": str(it.get("stockStatus") or ""),
+            }
+        )
+
+    # маҳсулоти мо, ки дар ALU нест → фурӯхта намешавад (зарар/хатар)
+    for sku, pr in mine.items():
+        if sku in seen:
+            continue
+        rows.append(
+            {
+                "sku": sku,
+                "name": pr.name_tj or sku,
+                "in_shop": True,
+                "price_tjs": float(pr.price_tjs or 0),
+                "alu_usd": None,
+                "cost_tjs": None,
+                "profit_tjs": None,
+                "margin": None,
+                "stock": "not_in_alu",
+            }
+        )
+
+    # фоида аз баланд → пасти; бе нархи ALU → охир
+    rows.sort(
+        key=lambda r: (
+            r["profit_tjs"] is None,
+            -(r["profit_tjs"] or 0),
+        )
+    )
+    sell = sum(r["price_tjs"] for r in rows if r["in_shop"])
+    cost = sum(r["cost_tjs"] or 0 for r in rows)
+    return {
+        "game": game,
+        "rate": rate,
+        "currency": "USD",
+        "rows": rows,
+        "totals": {
+            "sell_tjs": round(sell, 2),
+            "cost_tjs": round(cost, 2),
+            "profit_tjs": round(sell - cost, 2),
+            "margin": round((sell - cost) / sell * 100, 1) if sell else 0.0,
+        },
+    }
+
+
+# =====================================================================
+# 📊 ОМОР — давра (Имрӯз | Ҳафта | Моҳ | Ҳама) + чарт (талаби соҳиб 05.12.2026)
+# =====================================================================
+
+_STATS_PERIODS = ("today", "week", "month", "all")
+_PAID_STATUSES = (OrderStatus.PAID, OrderStatus.DELIVERED)
+
+
+class DailyPoint(BaseModel):
+    """Нуқтаи чарт: «14:00» (имрӯз) ё «05.12» (рӯз)."""
+
+    label: str
+    revenue_tjs: float = 0.0
+    cost_tjs: float = 0.0
+    profit_tjs: float = 0.0
+    orders: int = 0
+
+
+class StatsOverview(BaseModel):
+    period: str
+    profit_tjs: float = 0.0
+    revenue_tjs: float = 0.0
+    cost_tjs: float = 0.0
+    orders: int = 0  # ҲАМАИ фармоишҳои давра
+    paid_orders: int = 0  # пардохтшуда/расондашуда (асоси ҳисоби пул)
+    new_users: int = 0
+    # ⚠️ ТАҚСИМ БЕ 0: 0 фармоиш → 0 (на ZeroDivisionError)
+    avg_profit_per_order_tjs: float = 0.0
+    # 💡 Даромади БЕ нархи харид → фоида БОЛОИБАРӢ мешавад (огоҳинома)
+    uncosted_revenue_tjs: float = 0.0
+    granularity: str = "day"  # "hour" | "day"
+    daily: list[DailyPoint] = []
+
+
+def _period_start(period: str, now: datetime) -> datetime | None:
+    """Оғози давра ДАР САРҲАИ РӮЗ (мутобиқати пул + чарт). None = Ҳама."""
+    day0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if period == "today":
+        return day0
+    if period == "week":
+        return day0 - timedelta(days=6)  # 7 рӯзи тақвимӣ бо имрӯз
+    if period == "month":
+        return day0 - timedelta(days=29)  # 30 рӯзи тақвимӣ бо имрӯз
+    return None
+
+
+def _q(value: Decimal) -> float:
+    """Decimal → 0.01 (HALF_UP). Ҳеҷ гоҳ float дар ҳисоб истифода намешавад."""
+    return float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def _avg_per_order(profit: Decimal, paid_cnt: int) -> Decimal:
+    """Фоидаи 1 фармоиш. ⚠️ ТАҚСИМ БЕ 0: 0 фармоиш → 0 (на ZeroDivisionError)."""
+    if paid_cnt <= 0:
+        return Decimal("0")
+    return profit / Decimal(paid_cnt)
+
+
+def _build_chart(
+    db: Session,
+    chart_start: datetime | None,
+    now: datetime,
+    granularity: str,
+    money_rows: list,
+) -> list[DailyPoint]:
+    """Чарт: сатрҳои холӣ + пур аз маълумот.
+    ✅ Ҳисоб дар Python → SQLite (тест) ва PostgreSQL (прод) як хел кор мекунад."""
+    keys: list[str] = []
+    if granularity == "hour":
+        base = chart_start or now.replace(hour=0, minute=0, second=0, microsecond=0)
+        for h in range(0, now.hour + 1):
+            keys.append(
+                base.replace(hour=h, minute=0, second=0, microsecond=0).strftime("%H:00")
+            )
+    else:
+        d0 = (chart_start or now).replace(hour=0, minute=0, second=0, microsecond=0)
+        d1 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        cur, guard = d0, 0
+        while cur <= d1 and guard < 90:
+            keys.append(cur.strftime("%d.%m"))
+            cur += timedelta(days=1)
+            guard += 1
+
+    # Ҳисобкунакҳои Decimal (бе float)
+    acc: dict[str, dict] = {
+        k: {"rev": Decimal("0"), "cost": Decimal("0"), "orders": 0} for k in keys
+    }
+
+    def _bucket(dt: datetime) -> str:
+        return dt.strftime("%H:00") if granularity == "hour" else dt.strftime("%d.%m")
+
+    # ҳамаи фармоишҳо → шумора дар сатр
+    chart_crit = [Order.created_at >= chart_start] if chart_start is not None else []
+    for (created_at,) in db.execute(select(Order.created_at).where(*chart_crit)).all():
+        k = _bucket(created_at)
+        if k in acc:
+            acc[k]["orders"] = int(acc[k]["orders"]) + 1
+
+    # пул (танҳо фармоишҳои пардохтшуда)
+    for created_at, amount, qty, unit_cost in money_rows:
+        if chart_start is not None and created_at < chart_start:
+            continue
+        k = _bucket(created_at)
+        if k not in acc:
+            continue
+        a = Decimal(str(amount or 0))
+        q = int(qty or 1)
+        if q < 1:
+            q = 1
+        c = Decimal(str(unit_cost or 0)) * Decimal(q)
+        acc[k]["rev"] = Decimal(str(acc[k]["rev"])) + a
+        acc[k]["cost"] = Decimal(str(acc[k]["cost"])) + c
+
+    points: list[DailyPoint] = []
+    for k in keys:
+        rev = Decimal(str(acc[k]["rev"]))
+        cst = Decimal(str(acc[k]["cost"]))
+        points.append(
+            DailyPoint(
+                label=k,
+                revenue_tjs=_q(rev),
+                cost_tjs=_q(cst),
+                profit_tjs=_q(rev - cst),
+                orders=int(acc[k]["orders"]),
+            )
+        )
+    return points
+
+
+@router.get("/stats/overview", response_model=StatsOverview)
+def stats_overview(
+    request: Request,
+    period: str = Query("today", description="today | week | month | all"),
+    db: Session = Depends(get_db),
+):
+    """📊 Омори давра: фоида, даромад, харид, фармоишҳо, корбарони нав,
+    фоидаи 1 фармоиш + чарт. Пул = Decimal (ҳеҷ float дар ҳисоб)."""
+    if period not in _STATS_PERIODS:
+        raise HTTPException(
+            status_code=422,
+            detail="Давра нодуруст. Имкон: today | week | month | all",
+        )
+    # 🚦 Маҳдудсозии дархостҳои админ (талаби техникӣ)
+    enforce(request, "admin_stats", 120, 60)
+
+    now = datetime.utcnow()
+    start = _period_start(period, now)
+    granularity = "hour" if period == "today" else "day"
+
+    # --- 1) Пул: даромад + харид (асос = фармоишҳои пардохтшуда) ---
+    money_crit = [Order.status.in_(_PAID_STATUSES)]
+    if start is not None:
+        money_crit.append(Order.created_at >= start)
+    money_rows = db.execute(
+        select(Order.created_at, Order.amount_tjs, Order.quantity,
+               func.coalesce(Product.cost_tjs, 0))
+        .select_from(Order)
+        .outerjoin(Product, Product.id == Order.product_id)
+        .where(*money_crit)
+    ).all()
+
+    revenue = Decimal("0")
+    cost = Decimal("0")
+    uncosted = Decimal("0")
+    for _dt, amount, qty, unit_cost in money_rows:
+        a = Decimal(str(amount or 0))
+        revenue += a
+        q = int(qty or 1)
+        if q < 1:
+            q = 1
+        uc = Decimal(str(unit_cost or 0))
+        if uc > 0:
+            cost += uc * Decimal(q)
+        else:
+            # маҳсулоти БЕ нархи харид → даромадро ба фоида ҳисоб накунем
+            uncosted += a
+    profit = revenue - cost
+
+    # --- 2) Шумора ---
+    all_crit = [Order.created_at >= start] if start is not None else []
+    orders_cnt = int(
+        db.scalar(select(func.count()).select_from(Order).where(*all_crit)) or 0
+    )
+    paid_cnt = len(money_rows)
+    user_crit = [User.created_at >= start] if start is not None else []
+    new_users = int(
+        db.scalar(select(func.count()).select_from(User).where(*user_crit)) or 0
+    )
+
+    # --- 3) Фоидаи 1 фармоиш — ТАҚСИМ БЕ 0 ---
+    avg = _avg_per_order(profit, paid_cnt)
+
+    # --- 4) Чарт (барои «Ҳама» — 60 рӯзи охир; картҳо = ҳамаи вақт) ---
+    chart_start = start
+    if granularity == "day" and period == "all":
+        chart_start = (
+            now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=59)
+        )
+    daily = _build_chart(db, chart_start, now, granularity, money_rows)
+
+    return StatsOverview(
+        period=period,
+        profit_tjs=_q(profit),
+        revenue_tjs=_q(revenue),
+        cost_tjs=_q(cost),
+        orders=orders_cnt,
+        paid_orders=paid_cnt,
+        new_users=new_users,
+        avg_profit_per_order_tjs=_q(avg),
+        uncosted_revenue_tjs=_q(uncosted),
+        granularity=granularity,
+        daily=daily,
     )
 
 

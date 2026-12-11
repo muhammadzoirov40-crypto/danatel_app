@@ -277,7 +277,14 @@ async def on_text(message: Message):
     # Агар ID талаб карда шудааст
     if "game" in slot and "player_id" not in slot:
         player_id = (message.text or "").strip()
-        if len(player_id) < 2 or not player_id.replace("-", "").isdigit():
+        # ✅ Бозиҳои бо МАТНӢ (GrowID / Minecraft Username / Roblox / @username):
+        #    рақам лозим НЕСТ — ҳарф кофист (04.12.2026)
+        from app.routers.lookup import TEXT_ID_GAMES
+
+        needs_text = str(slot.get("game") or "") in TEXT_ID_GAMES
+        if len(player_id) < 2 or (
+            not needs_text and not player_id.replace("-", "").isdigit()
+        ):
             await message.answer(t("bad_id", lang))
             return
         slot["player_id"] = player_id

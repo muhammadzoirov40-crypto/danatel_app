@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
-import {
-  CircleCheck,
-  CircleX,
-  Clock,
-  Package,
-  Star,
-  Trash2,
-} from "lucide-react";
+import { CheckCircle2, Clock, Package, Star } from "lucide-react";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import type { AdminReviewList } from "../../types";
 import { Ic } from "../../components/Icons";
+import { ADMIN_ICONS } from "../../components/admin/icons";
+import {
+  Button,
+  DangerButton,
+  EmptyState,
+  ErrorState,
+  SkeletonRows,
+  StatCard,
+} from "../../components/admin/Primitives";
 
 /** Рейтинги 5-ситорагӣ бо иконкаҳои касбӣ */
 function Stars({ value }: { value: number }) {
@@ -25,14 +27,18 @@ function Stars({ value }: { value: number }) {
           key={i}
           icon={Star}
           size="xs"
-          className={i <= value ? "text-amber-400 fill-current" : "text-slate-300"}
+          className={
+            i <= value
+              ? "fill-current text-[var(--ad-warning)]"
+              : "text-[var(--ad-off)]"
+          }
         />
       ))}
     </span>
   );
 }
 
-/** 🛡️ Санҷиши отзывҳо — админ тасдиқ / рад / нест мекунад */
+/** Санҷиши отзывҳо — админ тасдиқ / рад / нест мекунад */
 export default function Reviews() {
   const { t } = useApp();
   const [data, setData] = useState<AdminReviewList | null>(null);
@@ -62,53 +68,44 @@ export default function Reviews() {
     }
   }
 
-  if (err) return <div className="card p-5 text-rose-600">{err}</div>;
-  if (!data) return <div className="card p-5 animate-pulse text-slate-400">…</div>;
+  if (err) return <ErrorState message={err} onRetry={load} />;
+  if (!data) return <SkeletonRows count={4} />;
 
   const pending = data.items.filter((r) => !r.is_approved);
   const approved = data.items.filter((r) => r.is_approved);
 
   return (
     <div className="space-y-5">
-      {/* Омор */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <div className="card p-4 text-center">
-          <div className="text-2xl font-black text-amber-500">
-            {data.rating_avg || "—"}
-          </div>
-          <div className="text-xs text-slate-500 inline-flex items-center justify-center gap-1.5">
-            <Ic icon={Star} size="xs" className="text-amber-400 fill-current" />
-            {t("rating")}
-          </div>
-        </div>
-        <div className="card p-4 text-center">
-          <div className="text-2xl font-black">{data.reviews_total}</div>
-          <div className="text-xs text-slate-500 inline-flex items-center justify-center gap-1.5">
-            <Ic icon={CircleCheck} size="xs" />
-            {t("approved")}
-          </div>
-        </div>
-        <div className="card p-4 text-center">
-          <div
-            className={`text-2xl font-black ${data.pending ? "text-amber-500" : ""}`}
-          >
-            {data.pending}
-          </div>
-          <div className="text-xs text-slate-500 inline-flex items-center justify-center gap-1.5">
-            <Ic icon={Clock} size="xs" />
-            {t("pendingReview")}
-          </div>
-        </div>
+      {/* Омор — 3 картҳои баробар */}
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard
+          label={t("rating")}
+          value={String(data.rating_avg || "—")}
+          icon={Star}
+          tone="yellow"
+        />
+        <StatCard
+          label={t("approved")}
+          value={String(data.reviews_total)}
+          icon={CheckCircle2}
+          tone="green"
+        />
+        <StatCard
+          label={t("pendingReview")}
+          value={String(data.pending)}
+          icon={Clock}
+          tone="blue"
+        />
       </div>
 
       {/* Дар интизори тасдиқ */}
       <section>
-        <h3 className="font-bold mb-2 inline-flex items-center gap-2">
-          <Ic icon={Clock} className="text-amber-500" />
+        <h3 className="mb-3 inline-flex items-center gap-2 text-sm font-bold">
+          <Ic icon={ADMIN_ICONS.pending} className="text-[var(--ad-warning)]" />
           {t("pendingReview")}
         </h3>
         {pending.length === 0 ? (
-          <div className="card p-4 text-sm text-slate-500">{t("nothingPending")}</div>
+          <EmptyState icon={Clock} title={t("nothingPending")} />
         ) : (
           <div className="space-y-3">
             {pending.map((r) => (
@@ -128,12 +125,12 @@ export default function Reviews() {
 
       {/* Тасдиқшудаҳо */}
       <section>
-        <h3 className="font-bold mb-2 inline-flex items-center gap-2">
-          <Ic icon={CircleCheck} className="text-emerald-500" />
+        <h3 className="mb-3 inline-flex items-center gap-2 text-sm font-bold">
+          <Ic icon={ADMIN_ICONS.accept} className="text-[var(--ad-success)]" />
           {t("approved")}
         </h3>
         {approved.length === 0 ? (
-          <div className="card p-4 text-sm text-slate-500">{t("nothingApproved")}</div>
+          <EmptyState icon={CheckCircle2} title={t("nothingApproved")} />
         ) : (
           <div className="space-y-3">
             {approved.map((r) => (
@@ -170,53 +167,70 @@ function Row({
   onDelete: () => void;
 }) {
   return (
-    <div className="card p-4">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-bold text-sm">{r.author_name}</span>
-            <Stars value={r.rating} />
-            <span className="text-xs text-slate-400">#{r.id}</span>
-            {r.order_id && (
-              <span className="text-xs text-slate-400 inline-flex items-center gap-1">
-                <Ic icon={Package} size="xs" />
-                #{r.order_id}
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-slate-600 mt-1 whitespace-pre-wrap">{r.text}</p>
-          {r.created_at && (
-            <time className="text-xs text-slate-400">
-              {new Date(r.created_at).toLocaleString()}
-            </time>
-          )}
-        </div>
-
-        <div className="flex gap-2 shrink-0">
-          {onApprove && (
-            <button onClick={onApprove} disabled={busy} className="btn text-xs">
-              <Ic icon={CircleCheck} size="xs" />
-              {t("approve")}
-            </button>
-          )}
-          <button onClick={onReject} disabled={busy} className="btn-ghost text-xs">
-            <Ic icon={CircleX} size="xs" />
-            {t("reject")}
-          </button>
-          <button
-            onClick={() => {
-              // Тасдиқи корбар пеш аз нест кардан (амали бебозгашт)
-              if (window.confirm(`${t("delete")}: #${r.id}?`)) onDelete();
-            }}
-            disabled={busy}
-            aria-label={t("delete")}
-            title={t("delete")}
-            className="btn-ghost text-xs text-rose-600"
-          >
-            <Ic icon={Trash2} size="xs" />
-          </button>
-        </div>
+    <article className="card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">{r.author_name}</span>
+        <Stars value={r.rating} />
+        <span className="text-xs tabular-nums text-[var(--ad-muted)]">#{r.id}</span>
+        {r.order_id && (
+          <span className="inline-flex items-center gap-1 text-xs text-[var(--ad-muted)]">
+            <Ic icon={Package} size="xs" />
+            #{r.order_id}
+          </span>
+        )}
       </div>
-    </div>
+
+      <p className="mt-2 whitespace-pre-wrap text-sm" style={{ color: "var(--ad-text)" }}>
+        {r.text}
+      </p>
+
+      {r.created_at && (
+        <time
+          className="mt-1 block text-xs text-[var(--ad-muted)]"
+          dateTime={r.created_at}
+        >
+          {new Date(r.created_at).toLocaleString()}
+        </time>
+      )}
+
+      {/* Амалҳо: Қабул · Рад · Ҳазф — ҳама ≥44px */}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {onApprove && (
+          <Button
+            variant="primary"
+            icon={ADMIN_ICONS.accept}
+            onClick={onApprove}
+            disabled={busy}
+            type="button"
+            className="flex-1 sm:flex-none"
+          >
+            {t("approve")}
+          </Button>
+        )}
+        <Button
+          variant="danger"
+          icon={ADMIN_ICONS.reject}
+          onClick={onReject}
+          disabled={busy}
+          type="button"
+          className="flex-1 sm:flex-none"
+        >
+          {t("reject")}
+        </Button>
+        <DangerButton
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            // Тасдиқи корбар пеш аз нест кардан (амали бебозгашт)
+            if (window.confirm(`${t("delete")}: #${r.id}?`)) onDelete();
+          }}
+          aria-label={t("delete")}
+          title={t("delete")}
+          className="flex-1 sm:flex-none"
+        >
+          {t("delete")}
+        </DangerButton>
+      </div>
+    </article>
   );
 }

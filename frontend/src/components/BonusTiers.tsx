@@ -1,9 +1,19 @@
 import { useEffect, useState } from "react";
-import { Gift, Loader2, X } from "lucide-react";
+import { Gift, Plus, Save } from "lucide-react";
 import { api } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { formatSm } from "../utils/money";
 import { useToast } from "./ui/micro";
+import { ADMIN_ICONS } from "./admin/icons";
+import {
+  Button,
+  DangerButton,
+  EmptyState,
+  Field,
+  Input,
+  SectionCard,
+  Toggle,
+} from "./admin/Primitives";
 
 interface TierRow {
   id?: number;
@@ -156,112 +166,111 @@ export default function BonusTiers({ live, refreshKey }: BonusTiersProps) {
   };
 
   if (loading) {
-    return <p className="text-center py-12">{t("loading")}</p>;
+    return <p className="py-12 text-center text-sm text-[var(--ad-muted)]">{t("loading")}</p>;
   }
 
   if (rows.length === 0) {
     return (
-      <div className="card p-8 text-center text-slate-400">
-        <Gift className="h-12 w-12 mx-auto mb-4 opacity-50" />
-        <p>{t("bonusEmpty")}</p>
-        <button
-          className="btn btn-primary my-4"
-          onClick={addRow}
-          disabled={!isAdmin}
-        >
-          {t("bonusAddTier")}
-        </button>
-        <p className="text-xs">{t("bonusHint")}</p>
-      </div>
+      <SectionCard icon={ADMIN_ICONS.bonus} title={t("adminBonusTiers")}>
+        <EmptyState icon={Gift} title={t("bonusEmpty")} hint={t("bonusHint")} />
+        <div className="mt-3">
+          <Button
+            type="button"
+            variant="primary"
+            icon={Plus}
+            className="w-full"
+            onClick={addRow}
+            disabled={!isAdmin}
+          >
+            {t("bonusAddTier")}
+          </Button>
+        </div>
+      </SectionCard>
     );
   }
 
   return (
-    <div className="p-4">
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 className="font-bold inline-flex items-center gap-2">
-          <Gift className="text-brand-600" /> {t("adminBonusTiers")}
-        </h2>
-        <span className="text-xs text-slate-500">
-          {rows.length} {rows.length === 1 ? "tier" : "tiers"}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <SectionCard
+      icon={ADMIN_ICONS.bonus}
+      title={t("adminBonusTiers")}
+      count={rows.length}
+      action={
+        <Button
+          type="button"
+          variant="primary"
+          icon={Save}
+          loading={saving}
+          disabled={saving || !canSave()}
+          onClick={save}
+        >
+          {t("save")}
+        </Button>
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((row, i) => (
-          <div
-            key={row.id ?? i}
-            className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3 space-y-3 min-h-[120px]"
-          >
+          <div key={row.id ?? i} className="card min-h-[120px] space-y-3 p-3">
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label text-xs uppercase tracking-wider">{t("bonusThreshold")}</label>
-                <input
-                  className="input"
+              <Field label={t("bonusThreshold")}>
+                <Input
+                  className="w-full"
                   inputMode="decimal"
                   value={row.threshold}
                   onChange={(e) => handleInput(e, i, "threshold")}
                   placeholder={t("bonusThreshold")}
                 />
-              </div>
-              <div>
-                <label className="label text-xs uppercase tracking-wider">{t("bonusAmount")}</label>
-                <input
-                  className="input"
+              </Field>
+              <Field label={t("bonusAmount")}>
+                <Input
+                  className="w-full"
                   inputMode="decimal"
                   value={row.bonus}
                   onChange={(e) => handleInput(e, i, "bonus")}
                   placeholder={t("bonusAmount")}
                 />
-              </div>
+              </Field>
             </div>
-            <div className="flex items-center justify-between">
-              <button
-                role="switch"
-                aria-checked={row.active}
-                onClick={() => toggleActive(i)}
-                className={`flex items-center gap-2 text-sm transition
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400`}
-                >
-                  <span>{row.active ? "Фаъол" : "Хомӯш"}</span>
-                </button>
-              <button
-                onClick={() => del(i)}
-                className="text-rose-600 text-sm min-h-[44px] px-3 py-1.5 rounded"
-                title={t("delete")}
-              >
-                <X className="opacity-70" /> {t("delete")}
-              </button>
-              </div>
-            </div>
-          ))}
-        </div>
 
-        <div className="mt-4 flex flex-col sm:flex-row gap-2">
-          <button
-            className="btn min-h-[44px]"
-            onClick={addRow}
-            disabled={!isAdmin}
-          >
-            <Gift className="shrink-0" /> {t("bonusAddTier")}
-          </button>
-          <button
-            className="btn-primary min-h-[44px]"
-            onClick={save}
-            disabled={saving || !canSave()}
-          >
-            <svg
-              className="inline-block align-middle"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path d="M0 0h24v24H0V0zm0 0h24v24H0V0zm0 0h24v24H0V0zm0 0h24v24H0V0zm0 0h24v24H0V0zm0 0h24v24H0V0zm0 0h24v24H0V0zm0 0h24v24H0V0zm0 0h24v24H0V0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87L15 3.87a4 4 0 0 0-3.5-1.85A4 4 0 0 0 11 8a4 4 0 0 0 1.39 5.35l3.39 3.39a4 4 0 0 0 5.36 0l3.39-3.39A4 4 0 0 0 19 21a4 4 0 0 0 3-3.87z" />
-            </svg> {t("save")}
-          </button>
-        </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <Toggle
+                  checked={row.active}
+                  onChange={() => toggleActive(i)}
+                  label={row.active ? "Фаъол" : "Хомӯш"}
+                />
+                <span
+                  className="text-sm font-semibold"
+                  style={{ color: row.active ? "var(--ad-success)" : "var(--ad-muted)" }}
+                >
+                  {row.active ? "Фаъол" : "Хомӯш"}
+                </span>
+              </span>
+              <DangerButton
+                type="button"
+                onClick={() => del(i)}
+                title={t("delete")}
+                aria-label={t("delete")}
+                className="shrink-0"
+              >
+                {t("delete")}
+              </DangerButton>
+            </div>
+          </div>
+        ))}
       </div>
+
+      <div className="mt-4">
+        <Button
+          type="button"
+          variant="primary"
+          icon={Plus}
+          className="w-full"
+          onClick={addRow}
+          disabled={!isAdmin}
+        >
+          {t("bonusAddTier")}
+        </Button>
+      </div>
+    </SectionCard>
   );
 }

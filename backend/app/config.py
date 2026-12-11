@@ -76,8 +76,17 @@ class Settings(BaseSettings):
     ALU_API_URL: str = "https://aluu.in"
     ALU_API_KEY: str = ""
     ALU_SECRET_KEY: str = ""
-    # 🪝 Вебхуки ниҳоии фармоиш (HTTPS + домени оммавӣ лозим аст)
+    # 🪝 Вебхуки ниҳоии фармоиш (HTTPS + домени оммавӣ лозим аст).
+    #    Бе ин ALU сифоро рад мекунад:
+    #      alu_partner_webhook_url is required (or set a default webhook URL)
+    #    Мисол: ALU_WEBHOOK_URL=https://donatshop.example/api/webhook/alu
     ALU_WEBHOOK_URL: str = ""
+    # 🚫 Агар true (пешфарз) ҳангоми оғози сервер:
+    #      • ALU_API_KEY ворид аст, вале ALU_WEBHOOK_URL холӣ →
+    #        логи CRITICAL + хабар ба админ + Telegram-бот ОҒОЗ НАМЕШАВАД;
+    #      • ҳар фармоиши ALU ҳам бе фиристодан НОКОМ + баргардони пул мешавад.
+    #    Агар дар панели aluu.in «default webhook URL» гузошта бошед → false.
+    ALU_WEBHOOK_REQUIRED: bool = True
 
     # 🪙 PERS COINS (тангаҳои дохилӣ) — ҳамаи рақамҳо аз .env танзим мешаванд
     #    💱 НАРХИ ТАНИМОӢ (танзими соҳиб, 06.11.2026):

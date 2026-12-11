@@ -9,11 +9,15 @@ import type {
   AdminTopup,
   AdminUser,
   BalanceInfo,
+  AluBalance,
+  AluPrices,
+  AluSummary,
   BalanceTx,
   BonusHistoryItem,
   BonusTier,
   BonusProgress,
   BonusToday,
+  BonusOverview,
   CoinsExchange,
   CoinsInfo,
   FirelootBalance,
@@ -27,6 +31,7 @@ import type {
   ProfitStats,
   Review,
   ReviewSummary,
+  StatsOverview,
   Topup,
   TopupPrepare,
   TopupBonusTier,
@@ -250,6 +255,8 @@ export const api = {
     /** 🌍 Минтақаи интихобшуда (CIS / BRAZIL / MLBB RUSSIA …) */
     region?: string;
     language: string;
+    /** 🔢 Миқдор (1..100): ҳамагӣ = НАРХ × МИҚДОР (пешфарз 1) */
+    quantity?: number;
     /** 💳 Усули пардохт: dc_wallet | balance */
     payment_method?: "dc_wallet" | "balance";
     /** 🛡️ Идемпотентность — аз донати такрорӣ */
@@ -482,6 +489,11 @@ export const api = {
   stats: () => request<AdminStats>("/admin/stats"),
   /** 💲 Фоида = даромад − нархи харид (танҳо маҳсулотҳои бо cost_tjs) */
   profitStats: () => request<ProfitStats>("/admin/stats/profit"),
+  /** 📊 Омори давра: today | week | month | all (6 картҳо + чарт) */
+  statsOverview: (period: string) =>
+    request<StatsOverview>(
+      `/admin/stats/overview?period=${encodeURIComponent(period)}`,
+    ),
   /** 🔑 Кодҳои даъват + вазъияти пароли ҳар корбар (пароли аслӣ намешавад) */
   adminUserSecrets: () => request<UserSecret[]>("/admin/users/secrets"),
   /** ❌ Нест кардани корбар — фармоишҳо мемонанд (FK SET NULL) */
@@ -629,6 +641,20 @@ export const api = {
     }),
   // 🔥 FireLoot — баланс, каталоги воқеӣ, ҳамоҳангсозӣ (танҳо админ)
   flBalance: () => request<FirelootBalance>("/admin/fireloot/balance"),
+  aluBalance: () => request<AluBalance>("/admin/alu/balance"),
+  /** 💠 Нархи хариди ALU = ALU $ × курс → cost_tjs (ФОИДАи бозиҳои ALU) */
+  fillAluCosts: (rate: number) =>
+    request<{ updated: number; rate: number; games: number; matched: number; errors: number }>(
+      "/admin/products/fill-alu-costs",
+      { method: "POST", body: JSON.stringify({ rate }) },
+    ),
+  /** 💠 Ҳисоби фоида/зарари ҳамаи бозиҳои ALU (аз DB) */
+  aluSummary: () => request<AluSummary>("/admin/alu/summary"),
+  /** 💠 Нархи зиндаи ALU ($) барои як бозӣ + фоида/зарар */
+  aluPrices: (game: string, rate: number) =>
+    request<AluPrices>(
+      `/admin/alu/prices?game=${encodeURIComponent(game)}&rate=${encodeURIComponent(String(rate))}`,
+    ),
   flCatalog: () => request<FirelootCatalog>("/admin/fireloot/catalog"),
   flSync: () =>
     request<{ created: number; adopted: number; attached: number }>(
@@ -643,6 +669,7 @@ export const api = {
     request<any>("/admin/penalty/settings", { method: "PUT", body: JSON.stringify(payload) }),
   // 🎁 Бонусҳои рӯзона — корбар
   bonusToday: () => request<BonusToday>("/bonus/today"),
+  bonusOverview: () => request<BonusOverview>("/bonus/overview"),
   /** GET /api/bonus/progress — server-computed toppedUp + tiers; 200 for logged-in (0 if no top-ups). */
   bonusProgress: (signal?: AbortSignal) => request<BonusProgress>("/bonus/progress", { signal }),
   bonusHistory: () => request<BonusHistoryItem[]>("/bonus/history"),

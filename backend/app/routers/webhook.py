@@ -174,3 +174,151 @@ async def leakstudio_webhook(request: Request, db: Session = Depends(get_db)):
         await delivery._fail(db, order.id, "ls_cancelled", provider="leakstudio")
     # pending → ҳанӯз расонда нашуд — интизорӣ
     return {"ok": True}
+
+
+# =====================================================================
+# 🎮 ALU (aluu.in) — вебхуки ниҳоии статуси фармоиш (talabi соҳиб №5)
+# =====================================================================
+# URL дар .env:  ALU_WEBHOOK_URL=https://<domain>/api/webhook/alu
+# Имзо: `X-Webhook-Signature: HMAC-SHA256(raw body, ALU_SECRET_KEY)`
+#       (ҳам бо пешванди `sha256=` ва ҳам бе он қабул мешавад).
+#
+#   successful                → расонда   (CAS аз `paid`)
+#   error / failed / cancelled → ноком + БАРГАРДОНИИ ПУЛ (CAS аз `paid`)
+#   pending / processing      → ҳеҷ кор (интизорӣ; poller ҳам мекунад)
+#   Ҳамаи ҳолатҳои дигар      → 2xx то ALU дубра напаёмад.
+_ALU_OK = ("successful", "success", "completed", "delivered")
+_ALU_BAD = ("error", "failed", "cancelled", "canceled", "refunded", "refund")
+_ALU_WAIT = ("pending", "processing", "confirming", "in_progress")
+
+
+def _alu_sig_ok(raw: bytes, sig: str) -> bool:
+    """HMAC-SHA256 бе пардохти ҳассосият (ҳам бо `sha256=`, ҳам бе он)."""
+    secret = (settings.ALU_SECRET_KEY or "").strip()
+    if not secret or not sig:
+        return False
+    digest = hmac.new(secret.encode("utf-8"), raw, hashlib.sha256).hexdigest()
+    sig = sig.strip()
+    return any(hmac.compare_digest(sig, c) for c in (digest, f"sha256={digest}"))
+
+
+def _alu_extract(payload: dict) -> tuple[str, str, str]:
+    """→ (ref, status, message). Ҳам сатри болоӣ, ҳам `data`-и дохилӣ."""
+    blobs: list[dict] = [payload]
+    inner = payload.get("data")
+    if isinstance(inner, dict):
+        blobs.append(inner)
+    order_id = ""
+    status = ""
+    message = ""
+    for blob in blobs:
+        if not order_id:
+            for key in ("partner_orderid", "orderid", "order_id", "external_id"):
+                val = str(blob.get(key) or "").strip()
+                if val:
+                    order_id = val
+                    break
+        if not status:
+            status = str(blob.get("status") or blob.get("state") or "").strip().lower()
+        if not message:
+            message = str(blob.get("message") or blob.get("error") or blob.get("reason") or "").strip()
+    return order_id, status, message
+
+
+def _alu_order_by_ref(db: Session, ref: str) -> Order | None:
+    """Ёфтани фармоиши мо аз `partner_orderid` ё `orderid`-и ALU."""
+    ref = (ref or "").strip()
+    if not ref:
+        return None
+    # 1) fl_ref = «ALU:<ref>» (мо ҳаминро ҳангоми create гузоштем)
+    order = db.scalar(select(Order).where(Order.fl_ref == f"ALU:{ref}"))
+    if order is not None:
+        return order
+    # 2) partner_orderid = «ALU-<id>» ё «ALU-<id>-<part>» → рақами фармоиши мо
+    #    (миқдори зиёда: қисми 2 = `ALU-123-2`)
+    if ref.upper().startswith("ALU-"):
+        rest = ref[4:]
+        oid = rest.split("-", 1)[0]
+        if oid.isdigit():
+            order = db.get(Order, int(oid))
+            if order is not None:
+                return order
+    return None
+
+
+@router.post("/alu")
+async def alu_webhook(request: Request, db: Session = Depends(get_db)):
+    """🔔 Статуси фармоиши ALU → расонидан / баргардони пул (идемпотент)."""
+    ip = request.client.host if request.client else "unknown"
+    # 🚦 120 дархост дар дақиқа барои як IP
+    ratelimit.enforce(request, "alu_webhook", 120, 60, identifier=ip)
+
+    if not settings.ALU_API_KEY:
+        raise HTTPException(status_code=400, detail="ALU_API_KEY нест")
+
+    raw = await request.body()
+    sig = (
+        request.headers.get("X-Webhook-Signature")
+        or request.headers.get("x-webhook-signature")
+        or request.headers.get("X-Signature")
+        or request.headers.get("X-Alu-Signature")
+        or ""
+    ).strip()
+
+    # ---- Санҷиши имзо (талаби №6: ҳамаи хатогӣ дар лог) ----
+    if (settings.ALU_SECRET_KEY or "").strip():
+        if not _alu_sig_ok(raw, sig):
+            logger.warning("ALU webhook: имзо нодуруст (IP=%s)", ip)
+            raise HTTPException(status_code=401, detail="Имзо тасдиқ нашуд")
+    else:
+        logger.warning(
+            "ALU webhook: ALU_SECRET_KEY нест — имзо санҷида нашуд (IP=%s, sig=%s)",
+            ip, "ҳаст" if sig else "не",
+        )
+
+    try:
+        payload = json.loads(raw or b"{}")
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail="JSON нодуруст") from exc
+    if not isinstance(payload, dict):
+        return {"ok": True, "skipped": True}
+
+    ref, status, message = _alu_extract(payload)
+    if not ref:
+        logger.info("ALU webhook: ref ёфт нашуд — нодида гирифтем (IP=%s)", ip)
+        return {"ok": True, "skipped": True}
+
+    order = _alu_order_by_ref(db, ref)
+    if order is None:
+        # Нодида гирифтан бехатар: 2xx → ALU дубра намефиристад
+        logger.info("ALU webhook: фармоиш барои ref=%s ёфт нашуд", ref)
+        return {"ok": True, "skipped": True}
+
+    logger.info(
+        "ALU webhook: фармоиш #%s ← status=%r ref=%s%s",
+        order.id, status, ref, f" ({message})" if message else "",
+    )
+
+    if status in _ALU_OK:
+        # 🔢 Миқдори зиёда: ҳисоби қисм + фиристодани қисми нав
+        await delivery._part_arrived(
+            db,
+            order,
+            ref,
+            provider="ALU",
+            pfx=delivery._ALU_PFX,
+            send_next=lambda: delivery._continue_chain(db, order),
+        )
+    elif status in _ALU_BAD:
+        if message:
+            logger.warning("ALU webhook: фармоиш #%s ноком: %s", order.id, message)
+        await delivery._part_failed(
+            db, order, f"alu_{status}"[:64], provider="aluu"
+        )
+    elif status in _ALU_WAIT:
+        pass  # интизорӣ — poller ҳам мекунад
+    else:
+        logger.warning(
+            "ALU webhook: статуси номаълум барои #%s: %r", order.id, status
+        )
+    return {"ok": True, "order_id": order.id, "status": status}

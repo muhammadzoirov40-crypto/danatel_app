@@ -207,6 +207,8 @@ class GameDetailOut(GameOut):
     regions: list[str] = []
     # 🎮 Бозӣ Zone/Server ID талаб мекунад (MLBB)
     needs_zone: bool = False
+    # ✅ Бозии бо МАТНӢ (GrowID / Username / @username) — на рақам
+    needs_text_id: bool = False
 
 
 # =====================================================================
@@ -217,6 +219,10 @@ class GameDetailOut(GameOut):
 class OrderCreate(BaseModel):
     game_slug: str
     product_id: int
+    # 🔢 Миқдор (20.12.2026): шумораи якхелаҳои маҳсулот.
+    #    Ҳамагӣ = НАРХИ ЯК ЭЛЕМЕНТ × Миқдор. Пешфарз 1, маҳдуд 1..100
+    #    (ҳамон маҳдудоти leakstudio / фронт).
+    quantity: int = Field(default=1, ge=1, le=100)
     player_id: str = Field(min_length=2, max_length=64)
     # 🏷️ Ник-и снепшот: дар фармоиш ҳамчун ники ID-и интихобшуда гузошта мешавад.
     player_nickname: str | None = Field(default=None, max_length=64)

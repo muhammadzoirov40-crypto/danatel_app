@@ -271,6 +271,13 @@ async def create_order(
     #    тасдиқи пардохт (dc-push/чек) БЕ ТАҒЙИРИ МАНТИҚ кор мекунанд.
     price = effective_price(db, user, product)
 
+    # 🔢 Миқдор (20.12.2026 — талаби соҳиб: «сумма = нарх × миқдор»):
+    #    ҳамагӣ = НАРХИ ЯК ЭЛЕМЕНТ × Миқдор. Маҳдуд 1..100 (дубра бо
+    #    schema гирифта мешавад — ин ҷо ҳам ях мезанем, то ҳеҷ роҳи
+    #    дигар (бот / скрипт) нодаҳад).
+    quantity = max(1, min(100, int(payload.quantity or 1)))
+    total = price * quantity
+
     # ---------- 💰 ПАРДОХТ АЗ БАЛАНС ----------
     if method == PaymentMethod.BALANCE:
         return await _pay_from_balance(
@@ -282,6 +289,7 @@ async def create_order(
             player_nickname=player_nickname,
             region=(payload.region or "").strip()[:64],
             price=price,
+            quantity=quantity,
             lang=lang,
             client_token=payload.client_token,
         )
@@ -296,7 +304,8 @@ async def create_order(
         player_id=player_id,
         player_nickname=player_nickname,
         region=(payload.region or "").strip()[:64],
-        amount_tjs=float(price),
+        amount_tjs=float(total),
+        quantity=quantity,
         language=lang,
         payment_method=PaymentMethod.DC,
         status=OrderStatus.PENDING,
@@ -309,7 +318,7 @@ async def create_order(
     db.refresh(order)
 
     # Линки пардохти берунӣ (бо маблағ) — ҳамон усули боти Telegram
-    link = _payment_link(float(price))
+    link = _payment_link(float(total))
 
     if link:
         # ✅ Линки воқеии pay.dc.tj танзим аст → ҳамон «линк + чек».
@@ -320,7 +329,7 @@ async def create_order(
         try:
             inv = await dc_service.create_invoice(
                 order_id=order.id,
-                amount_tjs=float(price),
+                amount_tjs=float(total),
                 description=f"{game.get_name('tj')} - {product.get_name('tj')}",
                 lang=lang,
                 redirect_url=f"{settings.FRONTEND_URL}/order/{order.id}",
@@ -363,7 +372,7 @@ async def create_order(
             game=game.get_name("tj"),
             product=product.get_name("tj"),
             player_id=player_id,
-            amount=float(price),
+            amount=float(total),
             buyer=telegram_service.user_label(user),
         )
     except Exception:  # noqa: BLE001
@@ -390,6 +399,7 @@ async def _pay_from_balance(
     player_nickname: str | None,
     region: str,
     price: Decimal,
+    quantity: int,
     lang: str,
     client_token: str | None,
 ) -> PaymentInitOut:
@@ -417,10 +427,12 @@ async def _pay_from_balance(
             )
 
     # 🛡️ Санҷиши пешакӣ барои паёми возеҳ (дар ҳолати нокомӣ → ROLLBACK)
+    # 🔢 Миқдор (20.12.2026): санҷиш ва буриш БА ҲАМАГӢ = як × миқдор.
+    total = price * quantity
     bal_now = Decimal(str(user.balance or 0))
     if bal_now <= 0:
         raise HTTPException(status_code=400, detail=_bal_msg(lang, zero=True))
-    if bal_now < price:
+    if bal_now < total:
         raise HTTPException(status_code=400, detail=_bal_msg(lang))
 
     try:
@@ -432,7 +444,8 @@ async def _pay_from_balance(
             player_id=player_id,
             player_nickname=player_nickname,
             region=region,
-            amount_tjs=float(price),
+            amount_tjs=float(total),
+            quantity=quantity,
             language=lang,
             payment_method=PaymentMethod.BALANCE,
             status=OrderStatus.PENDING,
@@ -446,7 +459,7 @@ async def _pay_from_balance(
         wallet.debit_balance(
             db,
             user_id=user.id,
-            amount=price,
+            amount=total,
             reason=f"Донат: {game.get_name('tj')} — {product.get_name('tj')} (#{order.id})",
             order_id=order.id,
         )
@@ -478,7 +491,7 @@ async def _pay_from_balance(
             game=game.get_name("tj"),
             product=product.get_name("tj"),
             player_id=player_id,
-            amount=float(price),
+            amount=float(total),
             buyer=telegram_service.user_label(user),
         )
     except Exception:  # noqa: BLE001

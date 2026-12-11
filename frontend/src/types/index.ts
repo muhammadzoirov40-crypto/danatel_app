@@ -44,6 +44,64 @@ export interface FirelootBalance {
   stars_balance: string | null;
 }
 
+/** 💠 Баланси ҳисоби ALU (aluu.in) — воқеӣ аз API партнёрӣ */
+export interface AluBalance {
+  balance: string | number | null;
+  currency: string;
+}
+
+/** 💠 Як бозӣ дар ҷадвали фоида/зарари ALU */
+export interface AluSummaryGame {
+  slug: string;
+  name: string;
+  products: number;
+  sell_tjs: number;
+  cost_tjs: number;
+  profit_tjs: number;
+  margin: number;
+}
+
+/** 💠 Ҳисоби умумии фоида/зарари бозиҳои ALU (аз DB, пас аз fill-alu-costs) */
+export interface AluSummary {
+  games: AluSummaryGame[];
+  totals: {
+    games: number;
+    products: number;
+    sell_tjs: number;
+    cost_tjs: number;
+    profit_tjs: number;
+    margin: number;
+  };
+  synced_games: number;
+}
+
+/** 💠 Як маҳсулот: нархи ALU ($) vs мо (TJS) = фоида/зарар */
+export interface AluPriceRow {
+  sku: string;
+  name: string;
+  in_shop: boolean;
+  price_tjs: number;
+  alu_usd: number | null;
+  cost_tjs: number | null;
+  profit_tjs: number | null;
+  margin: number | null;
+  stock: string;
+}
+
+/** 💠 Нархи зиндаи ALU ($) барои як бозӣ + фоида/зарар */
+export interface AluPrices {
+  game: string;
+  rate: number;
+  currency: string;
+  rows: AluPriceRow[];
+  totals: {
+    sell_tjs: number;
+    cost_tjs: number;
+    profit_tjs: number;
+    margin: number;
+  };
+}
+
 /** Як элементи каталоги воқеӣ + нархи мо (пайваст аз рӯи sku) */
 export interface FirelootItem {
   sku: string;
@@ -106,6 +164,8 @@ export interface Game {
   regions?: string[];
   /** 🎮 Бозӣ Zone/Server ID талаб мекунад (MLBB) */
   needs_zone?: boolean;
+  /** ✅ Бозии бо МАТНӢ (GrowID / Minecraft Username / Roblox / @username) — на рақам */
+  needs_text_id?: boolean;
   /** 🔴 Соҳиб 03.12.2026 — фаъол/хомӯш. `false` → бозӣ аз сайт пинҳон. */
   is_active?: boolean;
   /**
@@ -587,6 +647,30 @@ export interface ProfitStats {
   costed_products: number;
 }
 
+/** 📊 Нуқтаи чарт: «14:00» (имрӯз) ё «05.12» (рӯз) */
+export interface DailyPoint {
+  label: string;
+  revenue_tjs: number;
+  cost_tjs: number;
+  profit_tjs: number;
+  orders: number;
+}
+
+/** 📊 Омори давра — Имрӯз | Ҳафта | Моҳ | Ҳама */
+export interface StatsOverview {
+  period: string;
+  profit_tjs: number;
+  revenue_tjs: number;
+  cost_tjs: number;
+  orders: number;
+  paid_orders: number;
+  new_users: number;
+  avg_profit_per_order_tjs: number;
+  uncosted_revenue_tjs: number;
+  granularity: "hour" | "day";
+  daily: DailyPoint[];
+}
+
 /** 🔑 Коди даъват + вазъияти пароли корбар (админ; пароли аслӣ НОМУМКИН) */
 export interface UserSecret {
   id: number;
@@ -703,4 +787,30 @@ export interface LoginBlock {
   endpoint: string;
   retry_after: number;
   created_at: string;
+}
+
+/** 🎁 Омори бонуси рӯзонаи харид — GET /api/bonus/overview */
+export interface BonusOverviewTier {
+  id: number;
+  /** reach = threshold_amount (app); ҳеҷ reach_amount нест */
+  reach: number | string;
+  threshold_amount: number | string;
+  bonus: number | string;
+  bonus_amount: number | string;
+  reached: boolean;
+  granted: boolean;
+  claimed: boolean;
+  remaining: number | string;
+}
+export interface BonusOverview {
+  todayTotal: number | string;
+  today_total?: number | string;
+  spent_today?: number | string;
+  tiers: BonusOverviewTier[];
+  nextTier: BonusOverviewTier | null;
+  next_tier?: BonusOverviewTier | null;
+  bonusEarnedToday: number | string;
+  bonus_earned_today?: number | string;
+  resets_at: string;
+  kind: string; // "bonus" (на "daily_bonus")
 }

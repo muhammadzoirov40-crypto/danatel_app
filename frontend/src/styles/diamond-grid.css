@@ -1,0 +1,135 @@
+/* 💎 Diamond package grid — VISUAL ONLY. No emoji. Dark even on light page. */
+
+/* whole packages block: same navy regardless of page theme */
+.diamond-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* 2 columns >=360px */
+  gap: 12px;
+  align-items: stretch; /* equal height */
+  color: #ffffff;
+}
+
+@media (max-width: 359.98px) {
+  .diamond-grid {
+    grid-template-columns: 1fr; /* 1 column <360px */
+  }
+}
+
+.diamond-card {
+  position: relative;
+  display: flex;
+  align-items: center; /* icon | text, centered vertically */
+  gap: 12px;
+  width: 100%;
+  min-height: 88px; /* touch >=44 */
+  min-width: 44px;
+  padding: 12px 14px;
+  text-align: left;
+
+  /* dark navy gradient (matches icon bg #1C1830) */
+  background: linear-gradient(135deg, #1c1830, #232048);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  box-shadow: 0 6px 20px rgba(20, 16, 50, 0.25);
+
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diamond-card:active {
+  transform: scale(0.97);
+}
+.diamond-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.diamond-card:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+/* selected: 2px purple + glow + check; padding -1px (no shift) */
+.diamond-card--selected {
+  border: 2px solid #a78bfa;
+  padding: 11px 13px;
+  box-shadow:
+    0 6px 20px rgba(20, 16, 50, 0.25),
+    0 0 0 4px rgba(167, 139, 250, 0.25);
+}
+.diamond-card__check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #a78bfa;
+  color: #1c1830;
+  box-shadow: 0 2px 6px rgba(167, 139, 250, 0.45);
+}
+
+/* 💎 EXACT square 64x64, contain, radius16, shrink:0, bg matches card */
+.diamond-card__icon {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #1c1830; /* icon bg == card color → no visible rectangle */
+  color: #a78bfa; /* Lucide Gem fallback */
+}
+.diamond-card__icon img {
+  width: 64px;
+  height: 64px; /* exact square */
+  object-fit: contain; /* never fill / never squash */
+  border-radius: 16px;
+  display: block;
+  flex-shrink: 0;
+}
+
+/* text column */
+.diamond-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.diamond-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #ffffff; /* contrast >= 4.5:1 */
+  white-space: nowrap; /* "2398 Алмаз" one line */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.diamond-card__price {
+  font-size: clamp(16px, 4.6vw, 20px); /* shrink so "395.00 с." fits one line */
+  font-weight: 700;
+  line-height: 1.1;
+  color: #a78bfa;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* price + "с." ONE line, never wraps */
+  max-width: 100%;
+}
+.diamond-card__cur {
+  color: #a78bfa;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diamond-card { transition: none; }
+  .diamond-card:active { transform: none; }
+}

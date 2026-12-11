@@ -109,9 +109,13 @@ export default function GameDetail() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-5 sm:pb-8 md:pt-8">
-      {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026: «hama vaqt») */}
-      <StickyHeader title={game.name} />
+    <>
+      {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026 «hama vaqt»).
+          09.12.2026: `always` → ДАР ҲАМАИ андозаҳо (десктоп/планшет ҳам ←)
+          + `sticky` (дар симуляторҳое, ки `fixed`-ро мешикананд, ҳамеша дида
+          мешавад). Аз дохили контейнер БАРДОШТА ШУД → паҳнии пурра. */}
+      <StickyHeader title={game.name} always />
+      <div className="mx-auto max-w-6xl px-3 sm:px-4 pt-[calc(1rem_+_env(safe-area-inset-top,0px))] pb-5 sm:pb-8">
       {/* ============ САРПӯШИ БОЗӢ (COVER) ============ */}
       <div
         className="relative rounded-3xl overflow-hidden shadow-[0_22px_50px_-25px_rgba(37,99,235,0.7)] mb-4"
@@ -194,6 +198,7 @@ export default function GameDetail() {
           />
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

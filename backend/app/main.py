@@ -191,11 +191,43 @@ async def on_startup() -> None:
 
         asyncio.create_task(delivery.poller_loop())
 
+    # 🪝 Талаби соҳиб №3: пеш аз оғози бот конфиги ALU санҷида мешавад.
+    #    ALU_WEBHOOK_URL холӣ → ALU сифоро рад мекунад
+    #    («alu_partner_webhook_url is required») → бот ОҒОЗ НАМЕШАВАД.
+    alu_blockers: list[str] = []
+    try:
+        from app.services import delivery as _delivery
+        from app.services import telegram_service as _tg
+
+        alu_blockers, alu_warnings = _delivery.alu_startup_check()
+        for w in alu_warnings:
+            logger.warning("⚠️ ALU: %s", w)
+        for b in alu_blockers:
+            logger.critical("❌ ALU: %s", b)
+        if alu_blockers:
+            try:
+                await _tg.notify_admin(
+                    "❌ ALU танзим нашудааст — сифатҳои ALU (Roblox ва ғайра) "
+                    "кор намекунанд:\n\n"
+                    + "\n".join(f"• {b}" for b in alu_blockers)
+                    + "\n\nБот то танзими ALU_WEBHOOK_URL дар .env оғоз намешавад."
+                )
+            except Exception:  # noqa: BLE001
+                logger.warning("ALU: хабар ба админ ноком шуд", exc_info=True)
+    except Exception:  # noqa: BLE001
+        logger.warning("ALU: санҷиши конфиг ноком шуд", exc_info=True)
+
     # Оғози Telegram Bot дар ҳолати алоҳида
     if os.getenv("DISABLE_TELEGRAM", "0") != "1":
-        from app.bot.bot import run_bot
+        if alu_blockers:
+            logger.critical(
+                "🚫 Telegram bot ОҒОЗ НАКУРД (talabi №3): %s",
+                " | ".join(alu_blockers),
+            )
+        else:
+            from app.bot.bot import run_bot
 
-        asyncio.create_task(run_bot())
+            asyncio.create_task(run_bot())
 
     # 📡 Realtime (WebSocket + PG NOTIFY): thread-и LISTEN барои
     #    огоҳиномаи зиндаи мизоҷ (SQLite/тест → худаш хомӯш мемонад)

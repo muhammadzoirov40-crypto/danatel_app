@@ -14,6 +14,7 @@ from app.schemas import (AdminCoinsGrant,AdminOrderUpdate,AdminStats,AdminTopupO
 from app.security import require_admin
 from app.routers.lookup import SLUG_SKU_PREFIXES, _fireloot
 from app.services import coins, leakstudio, realtime, telegram_service, topups, wallet
+from app.services.delivery import _alu, _alu_configured
 from app.services.catalog_sync import _amount_of
 from app.services.daily_bonus import safe_grant_daily_bonus
 
@@ -347,6 +348,32 @@ async def fireloot_balance():
         "currency": data.get("currency") or "USD",
         "telegram_active": bool(data.get("telegram_active")),
         "stars_balance": data.get("stars_balance"),
+    }
+
+
+# =============================================================
+# 💠 ALU (aluu.in) — баланс
+# =============================================================
+
+
+@router.get("/alu/balance")
+async def alu_balance():
+    """💰 Баланси ҳисоби ALU (aluu.in) — воқеӣ аз API партнёрӣ."""
+    if not _alu_configured():
+        raise HTTPException(status_code=400, detail="ALU API танзим нашудааст")
+    try:
+        data = await _alu("GET", "/api/v.1/balance", timeout=30.0)
+    except Exception as exc:  # noqa: BLE001
+        # мисали 403 → «alu_IP_WHITELIST_REQUIRED» (IP-и сервер дар aluu.in whitelist нест)
+        raise HTTPException(
+            status_code=502, detail=f"ALU дастрас нест ({exc})"
+        )
+    # Шакли ҷавоб: {"success":true,"data":{"wallet_balance":10.765,"currency":"USD"}}
+    inner = data.get("data") if isinstance(data.get("data"), dict) else data
+    bal = inner.get("wallet_balance", inner.get("balance"))
+    return {
+        "balance": bal,
+        "currency": inner.get("currency") or "USD",
     }
 
 

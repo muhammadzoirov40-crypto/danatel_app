@@ -20,12 +20,14 @@ import logging
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import (
     BalanceTransactionKind,
+    BalanceRequest,
+    BalanceRequestStatus,
     BonusTier,
     DailyBonusClaim,
     Order,
@@ -136,7 +138,10 @@ def check_and_grant_daily_bonus(
     user = _load_user_for_update(db, user_id)
 
     # 2️⃣ Ҷамъи хариди имрӯза (танҳо "paid", дар диапазони рӯз)
-    spent = db.scalar(
+    # Ҷамъи хариди имрӯза (Order "paid") БАРОБАР бо топ-апи баланси имрӯза
+    # (balance_requests "approved"). Ҳолатҳои pending/awaiting/rejected/
+    # reverted/expired БАШМОР намешаванд. Рӯз = Asia/Dushanbe. Нарх натағифта.
+    order_spent = db.scalar(
         select(func.coalesce(func.sum(Order.amount_tjs), 0)).where(
             Order.user_id == user_id,
             Order.status == OrderStatus.PAID,
@@ -144,7 +149,25 @@ def check_and_grant_daily_bonus(
             Order.created_at <= end_utc,
         )
     )
-    spent_today = _to_decimal(spent or 0)
+    # топ-апи approved имрӯза: created_at Ё decided_at (approved_at) дар рӯз
+    topup_spent = db.scalar(
+        select(func.coalesce(func.sum(BalanceRequest.amount_tjs), 0)).where(
+            BalanceRequest.user_id == user_id,
+            BalanceRequest.status == BalanceRequestStatus.APPROVED,
+            or_(
+                and_(
+                    BalanceRequest.created_at >= start_utc,
+                    BalanceRequest.created_at <= end_utc,
+                ),
+                and_(
+                    BalanceRequest.decided_at.isnot(None),
+                    BalanceRequest.decided_at >= start_utc,
+                    BalanceRequest.decided_at <= end_utc,
+                ),
+            ),
+        )
+    )
+    spent_today = _to_decimal(order_spent or 0) + _to_decimal(topup_spent or 0)
 
     # 3️⃣ Сатҳҳои актив (аз хурд → калон)
     tiers = list(

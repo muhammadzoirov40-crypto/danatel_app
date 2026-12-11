@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import Game, Order, OrderStatus, Product, User
-from app.routers.lookup import DEFAULT_REGION, GAMES_NEED_ZONE, regions_for_slug
+from app.routers.lookup import DEFAULT_REGION, GAMES_NEED_ZONE, TEXT_ID_GAMES, regions_for_slug
 from app.schemas import GameDetailOut, GameOut, ProductOut, PublicStats
 from app.security import get_current_user_optional
 from app.services.user_prices import overrides_for, price_of
@@ -248,6 +248,8 @@ async def game_detail(
         products=products,
         regions=regions,
         needs_zone=game.slug in GAMES_NEED_ZONE,
+        # ✅ Бозии бо МАТНӢ (GrowID / Username / @username) → клавиатураи матнӣ
+        needs_text_id=game.slug in TEXT_ID_GAMES,
         # 📊 Ҳамон маълумоти промо мисли рӯйхат (минтақаи пешфарз + нархи шахсӣ)
         min_price_tjs=_min_price(game, ov),
         products_count=len(

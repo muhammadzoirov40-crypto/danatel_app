@@ -1,0 +1,739 @@
+/**
+ * 🎨 ТОКЕНҲОИ ДИЗАЙН — Панели идора (Admin Design System)
+ * ═══════════════════════════════════════════════════════════
+ * Танҳо БАРОИ /admin. Ҳамаи қоидаҳо дар дохили `.admin-panel`
+ * ҷойгир шудаанд → саҳифаҳои корбар ТАҒИР НАМЕШАВАНД.
+ *
+ * Принсипҳо:
+ *   • Рангҳо = CSS переменнаҳо (ёфтан/иваз кардан дар як ҷо)
+ *   • Radius: карт 20px · кнопка/input 14px · chip/badge 999px
+ *   • Spacing: 4 / 8 / 12 / 16 / 24
+ *   • Типографика: body ≥14px · caption 12px · input 16px (iOS zoom) · title 18px
+ *   • Ҳамаи touch-target ≥ 44px · transition 150ms ease · active scale .98
+ *   • Ранг ТАНҲО бо матн+икона (на танҳо ранг) — дастрасӣ
+ */
+
+:root {
+  /* ── Рангҳо ─────────────────────────────────────────── */
+  --ad-primary: #007aff;
+  --ad-primary-strong: #0062cc;
+  --ad-primary-soft: rgba(0, 122, 255, 0.1);
+
+  --ad-success: #16a34a;
+  --ad-success-soft: rgba(22, 163, 74, 0.12);
+
+  --ad-warning: #f59e0b;
+  --ad-warning-soft: rgba(245, 158, 11, 0.14);
+
+  --ad-danger: #ef4444;
+  --ad-danger-soft: rgba(239, 68, 68, 0.12);
+
+  --ad-info: #6366f1;
+  --ad-info-soft: rgba(99, 102, 241, 0.12);
+
+  --ad-text: #0f172a;
+  --ad-muted: #64748b;
+  --ad-surface: #ffffff;
+  --ad-border: #e2e8f0;
+  --ad-canvas: #f1f5f9;
+  --ad-off: #cbd5e1; /* тугмаи OFF */
+  --ad-press: rgba(15, 23, 42, 0.05);
+
+  /* ── Radius ─────────────────────────────────────────── */
+  --ad-r-card: 20px;
+  --ad-r-ctrl: 14px;
+  --ad-r-pill: 999px;
+
+  /* ── Spacing scale ──────────────────────────────────── */
+  --ad-s1: 4px;
+  --ad-s2: 8px;
+  --ad-s3: 12px;
+  --ad-s4: 16px;
+  --ad-s5: 24px;
+
+  /* ── Соя ────────────────────────────────────────────── */
+  --ad-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  --ad-shadow-pop: 0 8px 24px rgba(15, 23, 42, 0.1);
+
+  /* ── Типографика ────────────────────────────────────── */
+  --ad-fs-caption: 12px;
+  --ad-fs-label: 13px;
+  --ad-fs-body: 14px;
+  --ad-fs-input: 16px; /* ≥16px = бе зуми iOS */
+  --ad-fs-title: 18px;
+
+  /* ── Унсурҳо ────────────────────────────────────────── */
+  --ad-h-tab: 44px;
+  --ad-h-ctrl: 48px;
+  --ad-tap: 44px;
+  --ad-t: 150ms ease;
+}
+
+/* ── Режими торик ───────────────────────────────────────── */
+:root[data-theme="dark"] .admin-panel,
+.admin-panel.dark {
+  --ad-primary: #38bdf8;
+  --ad-primary-strong: #0ea5e9;
+  --ad-primary-soft: rgba(56, 189, 248, 0.14);
+
+  --ad-success: #4ade80;
+  --ad-success-soft: rgba(74, 222, 128, 0.14);
+
+  --ad-warning: #fbbf24;
+  --ad-warning-soft: rgba(251, 191, 36, 0.16);
+
+  --ad-danger: #f87171;
+  --ad-danger-soft: rgba(248, 113, 113, 0.16);
+
+  --ad-info: #818cf8;
+  --ad-info-soft: rgba(129, 140, 248, 0.16);
+
+  --ad-text: #f1f5f9;
+  --ad-muted: #94a3b8;
+  --ad-surface: #1e293b;
+  --ad-border: #334155;
+  --ad-canvas: #0f172a;
+  --ad-off: #475569;
+  --ad-press: rgba(255, 255, 255, 0.06);
+
+  --ad-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --ad-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   КОРРЕНТ (scoping ба /admin танҳо)
+   ═══════════════════════════════════════════════════════════ */
+.admin-panel {
+  color: var(--ad-text);
+  font-size: var(--ad-fs-body);
+}
+
+/* ── 6. Кортҳо: якхела дар ҳамаи экранҳо ─────────────── */
+.admin-panel .card {
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-r-card);
+  box-shadow: var(--ad-shadow);
+  color: var(--ad-text);
+}
+.admin-panel .card:hover {
+  border-color: var(--ad-border);
+}
+
+/* ── Тугмаҳо ───────────────────────────────────────────── */
+.admin-panel .btn {
+  min-height: var(--ad-tap);
+  border-radius: var(--ad-r-ctrl);
+  font-size: var(--ad-fs-body);
+  font-weight: 600;
+  gap: var(--ad-s2);
+  transition:
+    transform var(--ad-t),
+    background-color var(--ad-t),
+    border-color var(--ad-t),
+    box-shadow var(--ad-t);
+}
+.admin-panel .btn:active {
+  transform: scale(0.98);
+}
+.admin-panel .btn-primary {
+  background: var(--ad-primary);
+  border-radius: var(--ad-r-ctrl);
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.24);
+}
+.admin-panel .btn-primary:hover {
+  background: var(--ad-primary-strong);
+}
+.admin-panel .btn-ghost,
+.admin-panel .btn:not(.btn-primary):not(.btn-danger) {
+  background: var(--ad-primary-soft);
+  border: 1px solid transparent;
+  color: var(--ad-primary);
+}
+.admin-panel .btn-danger {
+  background: var(--ad-danger-soft);
+  color: var(--ad-danger);
+  border-radius: var(--ad-r-ctrl);
+}
+.admin-panel .btn-danger:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+/* ── 3. Input / Select / Label ─────────────────────────── */
+.admin-panel .input,
+.admin-panel select.input {
+  min-height: var(--ad-h-ctrl);
+  height: var(--ad-h-ctrl);
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-r-ctrl);
+  padding: 0 var(--ad-s4);
+  font-size: var(--ad-fs-input); /* 16px — iOS бе зум */
+  color: var(--ad-text);
+  transition:
+    border-color var(--ad-t),
+    box-shadow var(--ad-t);
+}
+.admin-panel .input::placeholder {
+  color: var(--ad-muted);
+}
+.admin-panel .input:focus {
+  border-color: var(--ad-primary);
+  box-shadow: 0 0 0 3px var(--ad-primary-soft);
+  outline: none;
+}
+.admin-panel select.input {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+/* 5. Барчасбҳои форма — НЕ мисли пеш (на хурд + US uppercase) */
+.admin-panel .label {
+  display: block;
+  font-size: var(--ad-fs-label); /* 13px */
+  font-weight: 500;
+  text-transform: none; /* ← НО uppercase */
+  letter-spacing: 0;
+  color: var(--ad-muted);
+  margin-bottom: var(--ad-s2);
+  line-height: 1.4;
+}
+
+/* ── 4. Тугмаи тағйирдиҳанда (Toggle) — якхела ҳамаҷо ── */
+.ad-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 28px;
+  min-width: 48px;
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--ad-r-pill);
+  background: var(--ad-off);
+  cursor: pointer;
+  transition: background-color var(--ad-t);
+}
+.ad-toggle[aria-checked="true"] {
+  background: var(--ad-success);
+}
+.ad-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ad-toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform var(--ad-t);
+}
+.ad-toggle[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-toggle,
+  .ad-toggle::after {
+    transition: none;
+  }
+}
+
+/* ── 5. Барчасби вазъият (StatusBadge): икона + матн ──── */
+.ad-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--ad-r-pill);
+  font-size: var(--ad-fs-caption);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.ad-badge svg {
+  flex: 0 0 auto;
+}
+.ad-badge--warning {
+  background: var(--ad-warning-soft);
+  color: #b45309;
+}
+.ad-badge--info {
+  background: var(--ad-primary-soft);
+  color: var(--ad-primary-strong);
+}
+.ad-badge--success {
+  background: var(--ad-success-soft);
+  color: var(--ad-success);
+}
+.ad-badge--danger {
+  background: var(--ad-danger-soft);
+  color: var(--ad-danger);
+}
+.ad-badge--indigo {
+  background: var(--ad-info-soft);
+  color: var(--ad-info);
+}
+.ad-badge--neutral {
+  background: var(--ad-canvas);
+  color: var(--ad-muted);
+}
+:root[data-theme="dark"] .admin-panel .ad-badge--warning { color: #fbbf24; }
+:root[data-theme="dark"] .admin-panel .ad-badge--info { color: #7dd3fc; }
+
+/* ── Chipҳои филтр (ҳама / интизорӣ / …) ─────────────── */
+.ad-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--ad-r-pill);
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  color: var(--ad-muted);
+  font-size: var(--ad-fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ad-t),
+    color var(--ad-t),
+    border-color var(--ad-t),
+    transform var(--ad-t);
+}
+.ad-chip:active {
+  transform: scale(0.98);
+}
+.ad-chip[aria-pressed="true"],
+.ad-chip.is-active {
+  background: var(--ad-primary);
+  border-color: var(--ad-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ── Тугмаи тасдиқи sticky дар поёни формаи танзимот ──── */
+.ad-sticky-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: var(--ad-s4);
+  padding: var(--ad-s3) 0 max(var(--ad-s3), env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--ad-surface) 70%, transparent);
+}
+.ad-sticky-save .btn,
+.ad-sticky-save button {
+  width: 100%;
+}
+
+/* Матни кумаккунанда дар зери филд (на UPPERCASE-и хурд) */
+.ad-field__hint {
+  margin-top: var(--ad-s1);
+  font-size: var(--ad-fs-caption);
+  color: var(--ad-muted);
+  line-height: 1.4;
+}
+
+/* ── 5/6. Сарлавҳаҳо якхела: semibold (18px дар title-ҳо) ─ */
+.admin-panel :is(h1, h2, h3, h4) {
+  font-weight: 600;
+}
+
+/* ── 1. TabBar (навигатсияи боло) ──────────────────────── */
+.ad-tabbar {
+  position: relative;
+  margin: 0 calc(var(--ad-s4) * -1) var(--ad-s4);
+}
+.ad-tabbar__scroll {
+  display: flex;
+  gap: var(--ad-s2);
+  padding: 2px var(--ad-s4) var(--ad-s2);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ad-tabbar__scroll::-webkit-scrollbar {
+  display: none;
+}
+.ad-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: var(--ad-h-tab);
+  padding: 0 15px;
+  border-radius: var(--ad-r-pill);
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  color: var(--ad-text);
+  font-size: var(--ad-fs-body);
+  font-weight: 500;
+  white-space: nowrap; /* ← омехта НАШАВАД */
+  scroll-snap-align: center;
+  transition:
+    background-color var(--ad-t),
+    color var(--ad-t),
+    border-color var(--ad-t),
+    transform var(--ad-t);
+}
+.ad-tab:active {
+  transform: scale(0.98);
+}
+.ad-tab[aria-pressed="true"] {
+  background: var(--ad-primary);
+  border-color: var(--ad-primary);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28);
+}
+.ad-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: var(--ad-r-pill);
+  background: var(--ad-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ad-tab[aria-pressed="true"] .ad-tab__count {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Градиенти мӯътамад дар рост (ва чап, вақте скролл шудааст) */
+.ad-tabbar__fade {
+  position: absolute;
+  top: 0;
+  bottom: 8px;
+  width: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--ad-t);
+}
+.ad-tabbar__fade--right {
+  right: 0;
+  background: linear-gradient(to left, var(--ad-canvas), transparent);
+}
+.ad-tabbar__fade--left {
+  left: 0;
+  background: linear-gradient(to right, var(--ad-canvas), transparent);
+}
+.ad-tabbar__fade.is-on {
+  opacity: 1;
+}
+
+/* ── 2. StatCard ───────────────────────────────────────── */
+.ad-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ad-s2);
+  padding: var(--ad-s4);
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-r-card);
+  box-shadow: var(--ad-shadow);
+  min-width: 0;
+}
+.ad-stat__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ad-r-pill);
+  flex: 0 0 auto;
+}
+.ad-stat__value {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ad-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere; /* 9. рақамҳои дароз натарасанд */
+}
+.ad-stat__label {
+  font-size: var(--ad-fs-label);
+  color: var(--ad-muted);
+  line-height: 1.3;
+}
+.ad-stat__sub {
+  font-size: var(--ad-fs-caption);
+  color: var(--ad-muted);
+  opacity: 0.85;
+}
+.ad-stat--green { background: linear-gradient(180deg, rgba(22,163,74,.06), transparent), var(--ad-surface); }
+.ad-stat--red { background: linear-gradient(180deg, rgba(239,68,68,.06), transparent), var(--ad-surface); }
+.ad-stat--blue { background: linear-gradient(180deg, rgba(0,122,255,.06), transparent), var(--ad-surface); }
+.ad-stat--orange { background: linear-gradient(180deg, rgba(245,158,11,.07), transparent), var(--ad-surface); }
+
+/* ── 8. SectionCard: икона + сарлавҳа + санҷиқа ───────── */
+.ad-section {
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-r-card);
+  box-shadow: var(--ad-shadow);
+  overflow: hidden;
+}
+.ad-section__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ad-s3);
+  padding: var(--ad-s4);
+}
+.ad-section__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--ad-primary-soft);
+  color: var(--ad-primary);
+  flex: 0 0 auto;
+}
+.ad-section__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--ad-fs-title);
+  font-weight: 600;
+  color: var(--ad-text);
+  line-height: 1.3;
+}
+.ad-section__body {
+  padding: 0 var(--ad-s4) var(--ad-s4);
+}
+.ad-section__body--flush {
+  padding: 0;
+}
+.ad-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--ad-r-pill);
+  background: var(--ad-canvas);
+  color: var(--ad-muted);
+  font-size: var(--ad-fs-caption);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+.ad-pill--green { background: var(--ad-success-soft); color: var(--ad-success); }
+.ad-pill--red { background: var(--ad-danger-soft); color: var(--ad-danger); }
+.ad-pill--amber { background: var(--ad-warning-soft); color: #b45309; }
+.ad-pill--blue { background: var(--ad-primary-soft); color: var(--ad-primary-strong); }
+
+/* ── 9. ListRow ────────────────────────────────────────── */
+.ad-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ad-s3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--ad-s3) var(--ad-s4);
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--ad-border);
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--ad-t);
+}
+.ad-row:first-child {
+  border-top: none;
+}
+.ad-row:hover {
+  background: var(--ad-press);
+}
+.ad-row__lead {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--ad-canvas);
+  color: var(--ad-muted);
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.ad-row__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ad-row__title {
+  font-size: var(--ad-fs-body);
+  font-weight: 600;
+  color: var(--ad-text);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-row__sub {
+  font-size: var(--ad-fs-caption);
+  color: var(--ad-muted);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-row__trail {
+  display: flex;
+  align-items: center;
+  gap: var(--ad-s2);
+  flex: 0 0 auto;
+  color: var(--ad-muted);
+}
+
+/* ── 3b. Ҷустуҷӯ: икона ДАР дохили padding ───────────── */
+.ad-search {
+  position: relative;
+}
+.ad-search__icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--ad-muted);
+  pointer-events: none;
+}
+.ad-search .input {
+  padding-left: 42px; /* 14 + 18 + 10 — икона ҳеҷ гоҳ матнро намепӯшонад */
+}
+
+/* ── 7. Ҳазф: ТУГМА (на матни сурхи оддӣ) ───────────── */
+.ad-btn-danger-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ad-tap);
+  padding: 0 14px;
+  border-radius: var(--ad-r-ctrl);
+  background: var(--ad-danger-soft);
+  border: 1px solid transparent;
+  color: var(--ad-danger);
+  font-size: var(--ad-fs-body);
+  font-weight: 600;
+  transition:
+    background-color var(--ad-t),
+    transform var(--ad-t);
+}
+.ad-btn-danger-soft:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+.ad-btn-danger-soft:active {
+  transform: scale(0.98);
+}
+
+/* Тугмаи иконавӣ 44×44 */
+.ad-btn-icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--ad-tap);
+  height: var(--ad-tap);
+  min-width: var(--ad-tap);
+  border-radius: var(--ad-r-ctrl);
+  background: var(--ad-primary-soft);
+  color: var(--ad-primary);
+  border: none;
+  transition:
+    background-color var(--ad-t),
+    transform var(--ad-t);
+}
+.ad-btn-icon:hover {
+  background: rgba(0, 122, 255, 0.18);
+}
+.ad-btn-icon:active {
+  transform: scale(0.98);
+}
+
+/* ── Ҷадвалҳои хурд (Пеналти / Бонус) ────────────────── */
+.ad-kv {
+  display: grid;
+  gap: var(--ad-s2);
+}
+.ad-kv__label {
+  font-size: var(--ad-fs-caption);
+  font-weight: 600;
+  color: var(--ad-muted);
+  text-transform: none;
+}
+
+/* ── Ҳолатҳо: холӣ / боркунӣ ─────────────────────────── */
+.ad-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ad-s2);
+  padding: var(--ad-s5) var(--ad-s4);
+  text-align: center;
+  background: var(--ad-surface);
+  border: 1px dashed var(--ad-border);
+  border-radius: var(--ad-r-card);
+  color: var(--ad-muted);
+}
+.ad-skel {
+  background: linear-gradient(
+    90deg,
+    var(--ad-canvas) 25%,
+    rgba(148, 163, 184, 0.25) 50%,
+    var(--ad-canvas) 75%
+  );
+  background-size: 200% 100%;
+  animation: ad-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--ad-r-ctrl);
+}
+@keyframes ad-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-skel {
+    animation: none;
+  }
+}
+
+/* ── �ойи safe-area ────────────────────────────────────── */
+.admin-panel {
+  padding-left: max(0px, env(safe-area-inset-left, 0px));
+  padding-right: max(0px, env(safe-area-inset-right, 0px));
+}
+
+/* ── Танҳо дар экранҳои хурд: ҷойи бештари safe-area ── */
+@media (max-width: 430px) {
+  .ad-tabbar__scroll {
+    padding-bottom: var(--ad-s2);
+  }
+}
+
+/* ── Дастгирии prefers-reduced-motion ─────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .admin-panel *,
+  .admin-panel *::before,
+  .admin-panel *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

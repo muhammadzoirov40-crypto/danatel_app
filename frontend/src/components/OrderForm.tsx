@@ -5,9 +5,7 @@ import {
   Check,
   CircleCheck,
   ClipboardList,
-  ClipboardPaste,
   Coins,
-  CreditCard,
   Flame,
   Gem,
   Globe,
@@ -16,12 +14,11 @@ import {
   Loader2,
   Lock,
   Package,
-  Search,
   Star,
   ThumbsUp,
   Ticket,
   TriangleAlert,
-  Wallet,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Game, Product, PlayerLookupResponse } from "../types";
@@ -29,6 +26,9 @@ import { api, ApiError } from "../api/client";
 import { useApp } from "../context/AppContext";
 import BankPicker from "./BankPicker";
 import { Ic } from "./Icons";
+import { PlayerIdInput, PriceSummary, ConfirmButton } from "./checkout";
+import PackList from "./PackList";
+import { sanitizePlayerName, onlyDigits } from "../utils/playerName";
 
 interface Props {
   game: Game;
@@ -279,6 +279,43 @@ function typeKey(unit: string, name: string): string {
   return "other";
 }
 
+/** 🏷️ Лейбли бахш БА 4 ЗАБОН (талаби соҳиб 05.12.2026: «bo 4 zabon navis»).
+ *    Калимоҳои канонӣ аз `typeKey`; агар тарҷума набошад → худи калима. */
+const TYPE_LABELS: Record<string, Record<string, string>> = {
+  tj: {
+    scratchers: "Скретчерҳо", voucher: "Ваучер", pass: "Пропуск",
+    tickets: "Билетҳо", cash: "Пул", diamonds: "Алмосҳо", gems: "Гаҷҳо",
+    shots: "Тирҳо", spin: "Чарх", coins: "Тангҳо", uc: "UC",
+    days: "Рӯзҳо", rewards: "Ҷоизаҳо", likes: "Лайкҳо",
+    bundle: "Бастаҳо", other: "Дигар",
+  },
+  ru: {
+    scratchers: "Скретчеры", voucher: "Ваучер", pass: "Пропуск",
+    tickets: "Билеты", cash: "Наличные", diamonds: "Алмазы", gems: "Кристаллы",
+    shots: "Выстрелы", spin: "Вращения", coins: "Монеты", uc: "UC",
+    days: "Дни", rewards: "Награды", likes: "Лайки",
+    bundle: "Наборы", other: "Другое",
+  },
+  en: {
+    scratchers: "Scratchers", voucher: "Voucher", pass: "Pass",
+    tickets: "Tickets", cash: "Cash", diamonds: "Diamonds", gems: "Gems",
+    shots: "Shots", spin: "Spins", coins: "Coins", uc: "UC",
+    days: "Days", rewards: "Rewards", likes: "Likes",
+    bundle: "Bundles", other: "Other",
+  },
+  uz: {
+    scratchers: "Skretcherlar", voucher: "Voucher", pass: "Propusk",
+    tickets: "Chiptalar", cash: "Naqd", diamonds: "Olmoslar", gems: "Gems",
+    shots: "Otilar", spin: "Aylantirish", coins: "Tangalar", uc: "UC",
+    days: "Kunlar", rewards: "Mukofotlar", likes: "Likellar",
+    bundle: "To'plamlar", other: "Boshqa",
+  },
+};
+
+function typeLabel(ty: string, lang: string): string {
+  return TYPE_LABELS[lang]?.[ty] ?? ty;
+}
+
 /** Иконкаи БАХШ — танҳо вақте ки эмодзи/расми воқеӣ нест (талаби соҳиб:
  *    «иконкаи бахш»: Cash→Banknote, Coins→Coins, Scratchers→Ticket …).
  *    Калимаҳо аз `typeKey` канонӣ ҳастанд → мувофиқати дақиқ. */
@@ -390,7 +427,13 @@ function groupOf(p: Product): GroupKey {
   }
   const n = p.name.toLowerCase();
   if (n.includes("лайк") || /\blikes?\b/i.test(n)) return "likes";
-  if (Number(p.amount || 0) > 0) return n.includes("diamond") ? "diamonds" : "currency";
+  // ✅ Номи махсус → бахш, БЕИЧОИ amount (соҳиб 05.12.2026: «diamond алоҳида,
+  //    cash алоҳида»). acecraft ҳамааш amount=0 буд → ҳамааш TO'PLAMLAR мешуд.
+  if (n.includes("diamond") || n.includes("алмос") || n.includes("алмаз") || n.includes("💎"))
+    return "diamonds";
+  if (n.includes("cash") || n.includes("м-каш") || n.includes("мкаш") || n.includes("💵"))
+    return "currency";
+  if (Number(p.amount || 0) > 0) return "currency";
   if (n.includes("voucher")) return "vouchers";
   if (n.includes("pass") || n.includes("level")) return "passes";
   return "packs";
@@ -435,8 +478,11 @@ const PUBG_UC_TIERS: Record<number, string> = {
    famly, shefo-games, tokogame) гирифта, дар `public/images/{game}/`.
    Мутобиқат АЗ НОМИ воқеии маҳсулот + `amount` (284/284 ном дар
    4 забон якхела санҷида шуд → аз рӯи забон хатогӣ намешавад).
-   Ҷои расм вуҷуд надорад (0.99 Deal, Honor Point) → иконкаи ҳозира
-   (фолбэки рост) — расми бегона ҷо НАМЕШАВАД. */
+   Ҷои расм вуҷуд надорад (Honor Point) → иконкаи ҳозира
+   (фолбэки рост) — расми бегона ҷо НАМЕШАВАД.
+   09.12.2026: танҳо як истисно — «Blood Strike 0.99 Deal», ки дар ҳамаи
+   манбаъҳои санҷидашуда фурӯхта намешавад → расми бастаи Blood Strike
+   (bonoxs CDN) ҷои фолбэк гузошта шуд. */
 const BS_GOLD_TIERS: Record<number, string> = {
   51: "gold-51", 100: "gold-100", 300: "gold-300", 500: "gold-500",
   1000: "gold-1000", 2000: "gold-2000", 5000: "gold-5000",
@@ -488,7 +534,12 @@ function productArt(game: Game, p: Product): string | null {
   // ?v= → cache-bust: сервер /images/* = max-age 7 рӯз медиҳад, соҳиб дар
   // телефони худ расми кӯҳнаро то 7 рӯз мебинад. 18.11.2026: фонҳои тирфа
   // аз расмҳои маҳсулот бардошта шуд → ҳангоми тағйири расм v = БАЛАНД кунед.
-  const img = (dir: string, key: string) => `/images/${dir}/${key}.webp?v=20261119`;
+  // 09.12.2026: 15 иконкаи Free Fire + 11 иконкаи Blood Strike бо 512×512
+  // иваз шуд (танҳо `ff` ва `bs`), дигар бозиҳо ҲЕҘ НАБУД → v-и онҳо дастнок.
+  const img = (dir: string, key: string) =>
+    `/images/${dir}/${key}.webp?v=${
+      dir === "ff" || dir === "bs" ? "20261209" : "20261119"
+    }`;
   /** Мутобиқати номдор → расм (тартиби сатрҳо муҳим: «Plus» пеш аз оддӣ) */
   const named = (dir: string, map: [RegExp, string][]): string | null => {
     for (const [re, key] of map) if (re.test(name)) return img(dir, key);
@@ -565,7 +616,10 @@ function productArt(game: Game, p: Product): string | null {
         [/strike pass elite/i, "pass-elite"],
         [/strike pass premium/i, "pass-premium"],
         [/level up pass/i, "pass-levelup"],
-        // «0.99 Deal» → расм дар ҳеҷ манобеъ ёфт нашуд → фолбэк
+        // 09.12.2026: «0.99 Deal» дар bonoxs/donatov ФУРӮХТА НАМЕШАВАД →
+        // расми бастаи махсуси Blood Strike («Eternal Safe», 512×512) аз
+        // CDN-и bonoxs гирифта шуд, то корт фолбэк (куби кабуд) набошад.
+        [/0\.99\s*deal/i, "deal-099"],
       ]);
     }
     case "mobile-legends": {
@@ -692,8 +746,15 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     setInnerSelected(p);
     onSelected?.(p);
   };
-  const [method, setMethod] = useState<"dc" | "balance">("dc");
+  /* Талаби соҳиб (скриншотҳо [1][2] + «Ҳарду кортро пурра нест кун»):
+     кортҳои интихоби усули пардохт (DC Wallet / Баланс) АЗ ФОРМА ҲАЗФ
+     ШУДАНД → пардохт ҳамеша «аз баланс» аст; тугмаи пардохт ҳамон мемонад.
+     Агар соҳиб бихоҳад, кардҳо барқарор карда мешаванд (JSX-и кӯҳна дар
+     git таърихи алоҳида дорад). */
+  const [method] = useState<"dc" | "balance">("balance");
   const [loading, setLoading] = useState(false);
+  // ✅ 09.12.2026 (талаби соҳиб): тугма пас аз муваффақият → «Фармоиш қабул шуд ✓»
+  const [paid, setPaid] = useState(false);
   const [error, setError] = useState("");
   // 🔍 Логини ник
   const [nickLookup, setNickLookup] = useState<PlayerLookupResponse | null>(null);
@@ -721,6 +782,36 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   const [payStep, setPayStep] = useState<"browse" | "form">("browse");
   const payCardRef = useRef<HTMLElement | null>(null);
 
+  // ✅ 08.12.2026 (талаби соҳиб «in jamkardani id … neshon did»): вақте ID
+  //    навишта/часпонда мешавад (вай дар localStorage захира мешавад) →
+  //    нишондиҳандаи «Сабт шуд» 3 сония нишон дода мешавад.
+  const [pidSaved, setPidSaved] = useState(false);
+  const pidSavedTimer = useRef<number | null>(null);
+  const flashPidSaved = (v: string) => {
+    if (!v.trim()) return;
+    setPidSaved(true);
+    if (pidSavedTimer.current) window.clearTimeout(pidSavedTimer.current);
+    pidSavedTimer.current = window.setTimeout(() => setPidSaved(false), 3000);
+  };
+  useEffect(
+    () => () => {
+      if (pidSavedTimer.current) window.clearTimeout(pidSavedTimer.current);
+    },
+    [],
+  );
+
+  // 🔢 МИҚДОР дар рӯйхати маҳсулот (талаби соҳиб 20.12.2026):
+  //    «сумма = нарх × миқдор». Ҳар як маҳсулот миқдори худи дорад
+  //    (пешфарз 1), маҳдуд 1..100 — ҳамон маҳдуди backend/leakstudio.
+  const [qtyMap, setQtyMap] = useState<Record<number, number>>({});
+  const qtyOf = (id: number): number => qtyMap[id] ?? 1;
+  const setQtyFor = (id: number, v: number): void => {
+    const n = Math.round(v);
+    // ✅ 09.12.2026 (талаби соҳиб): ҳадди аз 1 то 10 (қаблан 100)
+    const next = Number.isFinite(n) ? Math.max(1, Math.min(10, n)) : 1;
+    setQtyMap((m) => (m[id] === next ? m : { ...m, [id]: next }));
+  };
+
   // 🙈 10.11.2026 (талаби соҳиб, давр1 — FAB аз болои навор мебаромад:
   //    «vaqteki pardoxt paydo shavad in nest shavad»; давр2 — «vaqte ki
   //    yagon chiro intixob nakardaast inro nishon nadihad … tanho in paydo
@@ -734,6 +825,17 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     document.body.classList.toggle("order-open", orderOpen);
     return () => document.body.classList.remove("order-open");
   }, [orderOpen]);
+
+  // 📉 08.12.2026 (талаби соҳиб «scroli poyonro nest kun ziyotixay»): вақте
+  //    корти «Фармоиши шумо» кушода аст → навори поёнӣ пинҳон аст
+  //    (`body.order-open`) → 84px ҷои холӣ дар поён (ҷои nav) ЛОЗИМ НЕСТ.
+  //    Дар browse (навори пардохт) padding мемонад, то навори
+  //    `fixed bottom-3` охирин кортро напӯшад.
+  const orderFormOpen = !!selected && payStep === "form";
+  useEffect(() => {
+    document.body.classList.toggle("order-form", orderFormOpen);
+    return () => document.body.classList.remove("order-form");
+  }, [orderFormOpen]);
 
   // 🗂 Табҳои категорияҳо (талаби соҳиб10.11.2026 «va dar injo ... categoriya
   //    boshad:1 almosho2 vaycherho3 propustho»): дар мобилӣ гурӯҳҳо ҳамчун
@@ -817,7 +919,14 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   }, [removedDupes, game.slug]);
 
   const price = selected ? Number(selected.price_tjs) : 0;
-  const canUseBalance = !!user && balance >= price && price > 0;
+  // 🔢 Миқдор + ҲАМАГӢ (20.12.2026): ҳамагӣ = НАРХ × МИҚДОР.
+  //    Ҳама санҷишҳи баланс, «Ҳамагӣ», банк ва фармоиш БА ҲАМАГӢ мераванд.
+  const qty = selected ? qtyOf(selected.id) : 1;
+  const total = price * qty;
+  const canUseBalance = !!user && balance >= total && total > 0;
+  // ✅ Танҳо UI: тугмаи пардохт то Player ID дуруст (ҳамон санҷиши `submit`)
+  //    ва усул интихобшуда кушода мешавад. Ҳеҷ тағйири validation нест.
+  const pidValid = game.requires_player_id === false || playerId.trim().length >= 2;
 
   /** 🗂 Гурӯҳбандии воқеӣ аз номи маҳсулот (на логикаи сахткӯҳ) */
   const groups: Record<GroupKey, Product[]> = {
@@ -840,11 +949,10 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   };
   for (const key of Object.keys(groups) as GroupKey[]) {
     const items = groups[key];
-    // 🏷️ Гурӯҳи БАХШ танҳо дар бахшҳои асъор/алмос (Cash · Coins · UC ·
-    //    Scratchers), он ҷо бахшҳо воқеӣ ҳастанд. Дар «бастаҳо» бахш аз
-    //    номҳо бароварда мешавад (bundle/other) → гурӯҳбандӣ беҳуда шах мешавад.
+    // 🏷️ Гурӯҳи БАХШ барои ҲАМАИ бахшҳо (05.12.2026 — бо чипҳо мувофиқ):
+    //    вақте ки >1 бахш ҳаст, маҳсулотҳои ҳамон бахш пай-пай мемонанд.
     let tmin: Record<string, number> | null = null;
-    if (key === "currency" || key === "diamonds") {
+    {
       const ts = new Set(items.map((p) => parseProduct(p).type));
       if (ts.size > 1) {
         tmin = {};
@@ -909,6 +1017,15 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     return z ? `${id} (${z})` : id;
   })();
 
+  // ✅ 09.12.2026 (талаби соҳиб): тугмаи пардохт ТАНҲО пас аз ЁФТ ШУДАНИ
+  //    бозигар кушода мешавад (ва «Аввал Player ID-ро санҷед» нишон дода мешавад).
+  //    `uid`-ро ҳам месанҷем, то натиҷаи Кӯҳна барои ID-и нав истифода нашавад.
+  //    Бозии бе ID (`requires_player_id=false`) → ҳамеша «ёфт шуд».
+  const pidFound =
+    game.requires_player_id === false ||
+    (!!nickLookup?.found &&
+      (!nickLookup.uid || nickLookup.uid === uidValue));
+
   /** 📞 Пурсидани ник (барои тугмаи «Санҷидан» + дебаунс). */
   const runLookup = async (uid: string) => {
     if (uid.length < 3) {
@@ -952,10 +1069,14 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     //    дубора дархост накӯшем (дархости такрорӣ). Ref-ро clear-effect мегирад.
     if (autoRegionRef.current) return;
 
-    // Zone-бозиҳо (MLBB): мин 7 рақам; боқия: мин 8 (ҳамон backend)
+    // Zone-бозиҳо (MLBB): мин 7 рақам; боқия: мин 8 (ҳамон backend).
+    // ✅ 04.12.2026: бозиҳои бо МАТНӢ (GrowID / Username / @username) —
+    //    рақам лозим нест, танҳо 3 ҳарф кофист.
     const minDigits = game.needs_zone ? 7 : 8;
-    const digits = uid.replace(/\D/g, "");
-    if (uid.length >= 3 && digits.length >= minDigits) {
+    const okId = game.needs_text_id
+      ? uid.length >= 3
+      : uid.replace(/\D/g, "").length >= minDigits;
+    if (uid.length >= 3 && okId) {
       debounceRef.current = setTimeout(() => runLookup(uid), 700);
     } else {
       setNickLookup(null);
@@ -964,7 +1085,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uidValue, game.slug, game.needs_zone, region]);
+  }, [uidValue, game.slug, game.needs_zone, game.needs_text_id, region]);
 
   // 🌍 Минтақа иваз шуд → бастаи кӯҳна аз рӯйхат нопадид мешавад,
   //    пас интихоб ва натиҷаи санҷиш низ бояд пок шавад (нархи кӯҳна нодуруст мешуд!)
@@ -999,12 +1120,16 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
         player_nickname: nickname.trim() || undefined,
         region: region.trim(),
         language: lang,
+        // 🔢 Миқдор: ҳамагӣ = НАРХ × МИҚДОР (дар backend ҳамон тавр ҳисоб)
+        quantity: qty,
         payment_method: method === "balance" ? "balance" : "dc_wallet",
         client_token: clientToken,
       });
       // 💰 Баланс кам шуд → навсозӣ кунед
       if (method === "balance") await refreshUser();
-      onCreated(res.order_id, res.payment_url);
+      // ✅ «Фармоиш қабул шуд ✓» → каме нишон дода, баъд ҷои кор (талаби соҳиб)
+      setPaid(true);
+      window.setTimeout(() => onCreated(res.order_id, res.payment_url), 900);
       return true;
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t("error"));
@@ -1015,8 +1140,11 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   };
 
   const submit = async () => {
+    if (paid) return; // такрори клик пас аз «Фармоиш қабул шуд ✓»
     setError("");
-    if (!playerId.trim() || playerId.trim().length < 2) {
+    // ✅ 04.12.2026: бозии бе ID (`requires_player_id=false`) → майдон пинҳон, санҷиш нест.
+    //    `!== false` → агар API-и кӯҳна undefined фиристад, майдон ҲАМЕША пайдо мешавад.
+    if (game.requires_player_id !== false && (!playerId.trim() || playerId.trim().length < 2)) {
       setError(t("invalidId"));
       return;
     }
@@ -1035,7 +1163,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
         setError(t("loginForBalance"));
         return;
       }
-      if (balance < price) {
+      if (balance < total) {
         setError(t("insufficientBalance"));
         return;
       }
@@ -1122,17 +1250,22 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
           {SECTION_META.map(({ key, titleKey, icon }) => {
             const items = groups[key];
             if (!items.length) return null;
-            /* 🏷️ Бахшҳои маҳсулот — чипҳо ТАНҲО дар бахшҳои асъор/алмос
-               (Cash · Coins · UC · Scratchers · Golden shots), он ҷо бахш аз
-               асъори воқеӣ бароварда мешавад. Дар «бастаҳо/вучерҳо» бахш аз
-               ном бароварда мешавад (bundle/other) → чипҳои беҳуда не. */
+            /* 🏷️ Бахшҳои маҳсулот — чипҳо барои ҲАМАИ бахшҳо
+               (талаби соҳиб 05.12.2026: «misli inho bo guruho … hamai bozihoro»),
+               танҳо вақте ки >1 бахш ҳаст. Пеш танҳо currency/diamonds буд. */
             const types = [...new Set(items.map((p) => parseProduct(p).type))];
-            const showChips =
-              (key === "currency" || key === "diamonds") && types.length > 1;
-            const shown =
-              showChips && activeType && types.includes(activeType)
-                ? items.filter((p) => parseProduct(p).type === activeType)
-                : items;
+            const showChips = types.length > 1;
+            /* ✅ 05.12.2026 (соҳиб: «Чипи аввал = фаъол (default)») — ҳамеша
+               як чип фаъол: аввалин чип = default → ҳеҷ чип «холӣ» намемонад.
+               `activeType` = "" ё аз бахши дигар омада → types[0]. */
+            const effType = showChips
+              ? types.includes(activeType)
+                ? activeType
+                : types[0]
+              : "";
+            const shown = effType
+              ? items.filter((p) => parseProduct(p).type === effType)
+              : items;
             return (
               <section
                 key={key}
@@ -1180,36 +1313,17 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                             <span>{t("likesDailyNote")}</span>
                           </p>
                         )}
-                {/* 🏷️ Чипҳои бахш (талаби соҳиб 04.12.2026): Cash · Coins ·
-                    Scratchers … — танҳо ҳангоми >1 бахш; «Ҳама» = бе филтр */}
+                {/* 🏷️ Чипҳои бахш (талаби соҳиб 05.12.2026): «Ҳама» НЕСТ —
+                    «ҳама даркор нест … танҳо категорияҳо монанд». Бозгашт ба
+                    ҳама = клик бар чипи фаъол (toggle → "" → ҳама маҳсулот). */}
                 {showChips && (
                   <div
                     role="tablist"
                     aria-label={t("categories")}
                     className="mb-3 flex gap-2 overflow-x-auto pb-1"
                   >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={!activeType}
-                      onClick={() => setActiveType("")}
-                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5
-                        text-xs font-extrabold transition-all active:scale-95
-                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
-                          !activeType
-                            ? "border-brand-600 bg-brand-600 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.5)]"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                        }`}
-                    >
-                      {t("all")}
-                      <span
-                        className={`text-[10px] font-bold ${!activeType ? "text-white/85" : "text-slate-400"}`}
-                      >
-                        {items.length}
-                      </span>
-                    </button>
                     {types.map((ty) => {
-                      const on = activeType === ty;
+                      const on = effType === ty;
                       const cnt = items.filter(
                         (p) => parseProduct(p).type === ty,
                       ).length;
@@ -1219,7 +1333,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                           type="button"
                           role="tab"
                           aria-selected={on}
-                          onClick={() => setActiveType(on ? "" : ty)}
+                          onClick={() => setActiveType(ty)}
                           className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5
                             text-xs font-extrabold transition-all active:scale-95
                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
@@ -1229,7 +1343,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                             }`}
                         >
                           <Ic icon={typeIcon(ty)} size="xs" />
-                          <span className="capitalize">{ty}</span>
+                          <span className="capitalize">{typeLabel(ty, lang)}</span>
                           <span
                             className={`text-[10px] font-bold ${on ? "text-white/85" : "text-slate-400"}`}
                           >
@@ -1243,13 +1357,10 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                 {/* 20.11.2026 (соҳиб «dar 1 row nishon dihad»): ду лайк
                     ёнбаш дар як сатр, дигар бахшҳо — мисли пешин.
                     24.11.2026: сеткаи 8px (gap 16px) барои кортҳои ЛАЙКҲО */}
-                <div
-                  className={`grid ${
-                    key === "likes"
-                      ? "grid-cols-2 gap-4"
-                      : "grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-2.5 md:grid-cols-4"
-                  } mb-6`}
-                >
+                {/* 📦 Танҳо ЛАЙКҲО → тархи алоҳидаи тасдиқшуда (24.11.2026).
+                    Бақияи бахшҳо → <PackList> дар поён (ҲАМАИ бозиҳо). */}
+                {key === "likes" && (
+                <div className="grid grid-cols-2 gap-4 mb-6">
                   {shown.map((p) => {
                     const active = selected?.id === p.id;
                     const view = packView(p, game, t);
@@ -1263,6 +1374,10 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                       dia === null && art && game.slug === "free-fire" ? ffPassDia(p) : null;
                     const pill = dia ?? passDia;
                     return (
+                      // Қуттиҳо БЕ stepper (таҳрири соҳиб08.12.2026:
+                      // «- n + tanha … dar haminjo … az onjoi ho nest kun»):
+                      // `− N +` аз рӯйхати маҳсулот БАРДОШТА шуд ва танҳо ДАР
+                      // корти «Фармоиши шумо» пеш аз пардохт мемонад.
                       <button
                         key={p.id}
                         onClick={() => setSelected(p)}
@@ -1430,6 +1545,68 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                     );
                   })}
                 </div>
+                )}
+
+                {/* 📦 Рӯйхати бастаҳо — як компоненти УМУМИ барои ҳар бозӣ
+                    (талаби соҳиб 09.12.2026): Free Fire ва ҳар саҳифаи дигар
+                    ҲАМОН <PackList> мегиранд — танҳо маълумот ва расмҳо
+                    фарқ мекунанд. Нарх/маълумот ДАСТНАХӮРД (тағйир нест). */}
+                {key !== "likes" && (
+                  <PackList
+                    className="mb-6"
+                    inset
+                    label={t(titleKey)}
+                    outOfStockLabel={t("outOfStock")}
+                    selectedId={selected?.id ?? null}
+                    onSelect={(it) => {
+                      const p = shown.find((x) => x.id === it.id);
+                      if (p) setSelected(p);
+                    }}
+                    items={shown.map((p) => {
+                      const view = packView(p, game, t);
+                      const art = productArt(game, p);
+                      // 💎 Ҷамъи алмази узвият — ТАНҲО FF (бақияи бозиҳо
+                      //    номи «Weekly…» доранд → баҷои 450 ғалат намешавад)
+                      const dia =
+                        art && game.slug === "free-fire" ? ffVoucherDia(p) : null;
+                      // 💎 Пропуск: чанд алмос медиҳад (6→120 … 30→350)
+                      const passDia =
+                        dia === null && art && game.slug === "free-fire"
+                          ? ffPassDia(p)
+                          : null;
+                      const pill = dia ?? passDia;
+                      return {
+                        id: p.id,
+                        name: view.text,
+                        price: p.price_tjs ?? 0,
+                        currency: t("currency"),
+                        icon: art,
+                        iconAlt: view.text,
+                        iconFallback: view.emoji ? (
+                          <span aria-hidden="true">{view.emoji}</span>
+                        ) : view.diamond ? (
+                          <DiamondArt />
+                        ) : (
+                          <Ic icon={view.icon} size="sm" />
+                        ),
+                        badge: p.is_popular ? t("popular") : null,
+                        pill:
+                          pill !== null ? (
+                            <span className="pk-pill-in">
+                              <DiamondArt />
+                              <span className="pk-pill-num">
+                                {pill.toLocaleString("tj-TJ")}
+                              </span>
+                            </span>
+                          ) : null,
+                        bonus: view.bonus
+                          ? `+${view.bonus.toLocaleString("tj-TJ")} ${t("bonus")}`
+                          : null,
+                        sub: view.sub ?? null,
+                      };
+                    })}
+                  />
+                )}
               </section>
             );
           })}
@@ -1445,7 +1622,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
             танҳо max-[767px] = мобилӣ). */}
         <aside
           ref={payCardRef}
-          className={`lg:sticky lg:top-[72px] min-w-0${
+          className={`ck-col lg:sticky lg:top-[72px] min-w-0${
             selected && payStep === "form" ? "" : " max-[767px]:hidden"
           }`}
         >
@@ -1464,276 +1641,242 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
               </h3>
             </div>
 
-            {/* Маҳсулоти интихобшуда */}
+            {/* Маҳсулоти интихобшуда — product header: 64px + ном + «Free Fire»,
+                БЕ tinted-box (талаби соҳиб). Бе emoji — fallback = иконка. */}
             {selected && selView ? (
-              <div
-                className="rounded-2xl border border-brand-200 bg-brand-50 p-3.5 flex items-center gap-3"
-                title={selected.name}
-              >
-                {/* 🖼️ Ҳамон расми воқеии маҳсулот (талаби соҳиб 11.11.2026
-                    «injoro kame zobo tar kun») — бо кортҳои бахш мутобиқат */}
+              <div className="ck-ph" title={selected.name}>
                 {productArt(game, selected) ? (
                   <img
                     src={productArt(game, selected) as string}
                     alt=""
                     aria-hidden
-                    className="h-10 w-12 shrink-0 rounded-xl object-contain"
+                    className="ck-ph-img"
                   />
-                ) : selView.emoji ? (
-                  <span
-                    aria-hidden
-                    className="h-10 w-12 shrink-0 rounded-xl text-[24px] leading-none flex items-center justify-center"
-                  >
-                    {selView.emoji}
-                  </span>
                 ) : (
-                  <span className="w-10 h-10 shrink-0 rounded-xl bg-white border border-brand-100 flex items-center justify-center">
-                    <Ic icon={selView.icon} className="text-brand-600" />
+                  <span className="ck-ph-fallback" aria-hidden>
+                    <Ic icon={selView.icon} />
                   </span>
                 )}
-                <div className="min-w-0 flex-1">
-                  <p className="font-extrabold text-slate-800 text-sm truncate tabular-nums">
-                    {selView.text}
-                  </p>
+                <div className="ck-ph-text">
+                  <p className="ck-ph-name">{selView.text}</p>
+                  <p className="ck-ph-game">{game.name}</p>
+                  {selView.sub && <p className="ck-ph-sub">{selView.sub}</p>}
                   {selView.bonus ? (
-                    <p className="text-[11px] font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
+                    <p className="ck-ph-bonus">
                       +{selView.bonus.toLocaleString("tj-TJ")} {t("bonus")}
                     </p>
                   ) : null}
-                  {selView.sub && (
-                    <p className="text-[11px] font-medium text-slate-400">{selView.sub}</p>
-                  )}
-                  {/* Номи пурра танҳо барои скринридер/тултип — дар сатр
-                      НАМЕОМАД («572 алмос» + «FF 572 Diamonds» такрорӣ буд,
-                      «зобо» кардан лозим) */}
+                  {/* 🔢 МИҚДОР ЗИЁДА (талаби соҳиб 09.12.2026: «2 бор = 220
+                      алмос, 4 = 440 …»): «110 алмос» × 3 → «330 алмос».
+                      Танҳо визуалӣ — ҳисоб/таҳвил дар backend
+                      (`total = price × quantity`, `quantity` ба provider). */}
+                  {qty > 1 && (() => {
+                    const nm = (selView?.text || selected.name || "").trim();
+                    const m = /^(\d[\d\s.,\u00A0]*)\s*(.*)$/.exec(nm);
+                    const unit = m ? Number(m[1].replace(/[^\d]/g, "")) : 0;
+                    const shown =
+                      unit && m
+                        ? `${(unit * qty).toLocaleString("tj-TJ")} ${m[2]}`.trim()
+                        : `${qty} × ${nm}`;
+                    return (
+                      <p className="ck-ph-mult">
+                        <span className="ck-ph-mult-x">× {qty}</span>
+                        <span className="ck-ph-mult-total">{shown}</span>
+                      </p>
+                    );
+                  })()}
+                  {/* Номи пурра танҳо барои скринридер/тултип */}
                   <span className="sr-only">{selected.name}</span>
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-400">
-                {t("chooseAmountHint")}
-              </div>
+              <div className="ck-ph-empty">{t("chooseAmountHint")}</div>
             )}
 
-            {/* 🆔 Player ID — соҳиб 21.11.2026: ID дар корти «Фармоиши шумо» */}
+            {/* 🆔 Player ID — соҳиб 21.11.2026: ID дар корти «Фармоиши шумо»
+                ✅ 04.12.2026: бозии бе ID (`requires_player_id=false`) → майдон пинҳон */}
+            {game.requires_player_id !== false && (
             <div className="mb-4">
-              <label className="label">
-                {game.player_id_label || t("playerId")} <span className="text-rose-500">*</span>
-              </label>
-              <div className="flex gap-2">
-                <input
-                  className="input font-mono flex-1 min-w-0"
-                  inputMode="numeric"
-                  placeholder={t("enterPlayerId")}
-                  value={playerId}
-                  onChange={(e) => {
-                    setPlayerId(e.target.value);
-                    try { window.localStorage.setItem(pidKey, e.target.value); } catch { /* бехатар */ }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && uidValue.length >= 3) runLookup(uidValue);
-                  }}
-                />
-                {/* 📋 «Вставить» — гузоридани ID аз clipboard (соҳиб 20.11.2026) */}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const text = (await navigator.clipboard.readText()).trim();
-                      if (text) {
-                        setPlayerId(text);
-                        try { window.localStorage.setItem(pidKey, text); } catch { /* бехатар */ }
+              <PlayerIdInput
+                value={playerId}
+                saved={pidSaved}
+                savedLabel={t("pidSaved")}
+                onChange={(v) => {
+                  setPlayerId(v);
+                  try { window.localStorage.setItem(pidKey, v); } catch { /* бехатар */ }
+                  flashPidSaved(v);
+                }}
+                inputMode={game.needs_text_id ? "text" : "numeric"}
+                onPaste={async () => {
+                  try {
+                    const raw = (await navigator.clipboard.readText()).trim();
+                    // Рақамӣ → танҳо рақамҳои clipboard; матнӣ (`needs_text_id`)
+                    // → матни пурра
+                    const text = game.needs_text_id ? raw : onlyDigits(raw);
+                    if (text) {
+                      setPlayerId(text);
+                      try { window.localStorage.setItem(pidKey, text); } catch { /* бехатар */ }
+                      flashPidSaved(text);
+                    }
+                  } catch {
+                    // clipboard дастрас нест / иҷозат дода нашуд → хатогӣ
+                    // НАМЕДИҲЕМ, танҳо input-ро интихоб мекунем (талаби соҳиб)
+                    document.querySelector<HTMLInputElement>(".ck-pid-input")?.focus();
+                  }
+                }}
+                onSearch={() => runLookup(uidValue)}
+                searchDisabled={uidValue.length < 3}
+                loading={nickLoading}
+                label={t("playerId")}
+                // 09.12.2026: бозии МАТНӢ (GrowID/Username/@username) →
+                // ёрӣ набояд «Танҳо рақамҳо» гӯяд — хато сар мезад.
+                helperText={t(
+                  game.needs_text_id ? "pidHelperText" : "pidHelper",
+                )}
+                placeholder={
+                  game.needs_text_id ? t("pidPlaceholderText") : t("pidPlaceholder")
+                }
+                result={
+                  <>
+                    {/* ✅ Ёфт шуд — корти сабз: ✓ + номи тозашуда + ID
+                        + badge-и регион. Агар ном пас аз тозакунӣ беҳуда
+                        шавад → иконкаи ҳушдор + матн, вале ID ва регион
+                        ҲАМЧУНОН нишон дода мешаванд. */}
+                    {nickLookup?.found && (() => {
+                      const nm = sanitizePlayerName(nickLookup.nickname);
+                      const rid = playerId.trim();
+                      return (
+                        <div className="ck-res ck-res-found">
+                          <Ic
+                            icon={nm ? CircleCheck : TriangleAlert}
+                            className={`ck-res-ic${nm ? "" : " ck-res-ic--warn"}`}
+                          />
+                          <span className="ck-res-main">
+                            <span className="ck-res-nick" title={nm || t("playerNameHidden")}>
+                              {nm || t("playerNameHidden")}
+                            </span>
+                            {rid && <span className="ck-res-id">{rid}</span>}
+                          </span>
+                          {nickLookup.region && (
+                            <span className="ck-res-badge">{nickLookup.region}</span>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    {/* ❌ Ёфт нашуд — корти сурх бо ✕ + матни ягона.
+                        «Zone лозим» / «регион мувофиқ нест» / «лимит» →
+                        ҳамчун зерсатр (муҳим аст, такрорӣ нест). */}
+                    {nickLookup?.found === false && !nickLoading && playerId.trim().length >= 3 && (() => {
+                      const msg = (nickLookup.message || "").trim();
+                      const ok = /дуруст|✓/.test(msg);
+                      const generic = !msg || /ёфт нашуд|не найден|topilmadi/i.test(msg);
+                      if (ok) {
+                        return (
+                          <div className="ck-res ck-res-ok">
+                            <Ic icon={CircleCheck} className="ck-res-ic" />
+                            <span className="ck-res-main">
+                              <span className="ck-res-nick" title={msg}>{msg}</span>
+                            </span>
+                          </div>
+                        );
                       }
-                    } catch { /* clipboard дастрас нест — бехатар */ }
-                  }}
-                  aria-label={t("paste")}
-                  title={t("paste")}
-                  className="shrink-0 px-3 rounded-xl border border-slate-200 bg-white text-slate-600
-                             text-sm font-semibold hover:bg-slate-50 transition flex items-center gap-1.5"
-                >
-                  <Ic icon={ClipboardPaste} />
-                  <span className="max-[420px]:hidden">{t("paste")}</span>
-                </button>
-                <button
-                  type="button"
-
-                  aria-label={t("check")}
-                  title={t("check")}
-                  onClick={() => runLookup(uidValue)}
-                  disabled={nickLoading || uidValue.length < 3}
-                  className="shrink-0 px-3.5 rounded-xl bg-brand-600 text-white text-sm font-semibold
-                             hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed
-                             transition flex items-center gap-1.5"
-                >
-                  {nickLoading ? (
-                    <Ic icon={Loader2} className="animate-spin" />
-                  ) : (
-                    <>
-                      <Ic icon={Search} />
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* 🎮 Зона/Server ID — талаби воқеии MLBB (FireLoot ҳам мепурсад) */}
-              {game.needs_zone && (
-                <div className="mt-3">
-                  <label className="label" htmlFor="zone-input">
-                    {t("zoneId")} <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    id="zone-input"
-                    className="input font-mono"
-                    inputMode="numeric"
-                    placeholder={t("zonePh")}
-                    value={zone}
-                    onChange={(e) => setZone(e.target.value)}
-                  />
-                </div>
-              )}
-
-              {/* Натиҷаи логини ник */}
-              {nickLookup?.found && nickLookup.nickname && (
-                <div className="mt-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-2xl flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center">
-                    <Ic icon={CircleCheck} size="xs" className="text-emerald-600" />
-                  </span>
-                  <span className="font-mono font-semibold">{nickLookup.nickname}</span>
-                  {nickLookup.region && (
-                    <span className="text-emerald-500 text-xs">({nickLookup.region})</span>
-                  )}
-                </div>
-              )}
-              {nickLookup?.found === false && !nickLoading && playerId.trim().length >= 3 && (() => {
-                // "ID дуруст ✓" → сабз (мусбат) | "Zone лозим" ё "ID ёфт нашуд" → амбер
-                const ok = /дуруст|✓/.test(nickLookup.message || "");
-                const cls = ok
-                  ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                  : "text-amber-700 bg-amber-50 border-amber-200";
-                return (
-                  <div className={`mt-2 text-sm border px-3.5 py-2.5 rounded-2xl flex items-center gap-2 ${cls}`}>
-                    <Ic icon={ok ? CircleCheck : TriangleAlert} />
-                    <span>{nickLookup.message || t("nicknameNotFound")}</span>
+                      return (
+                        <div className="ck-res ck-res-bad">
+                          <Ic icon={X} className="ck-res-ic" />
+                          <span className="ck-res-main">
+                            <span className="ck-res-nick">{t("playerNotFound")}</span>
+                            {!generic && <span className="ck-res-id" title={msg}>{msg}</span>}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </>
+                }
+              >
+                {/* 🎮 Зона/Server ID — талаби воқеии MLBB (FireLoot ҳам мепурсад) */}
+                {game.needs_zone && (
+                  <div className="mt-3">
+                    <label className="label" htmlFor="zone-input">
+                      {t("zoneId")} <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="zone-input"
+                      className="input font-mono"
+                      inputMode="numeric"
+                      placeholder={t("zonePh")}
+                      value={zone}
+                      onChange={(e) => setZone(e.target.value)}
+                    />
                   </div>
-                );
-              })()}
+                )}
+              </PlayerIdInput>
             </div>
+            )}
 
-            {/* Ҳамагӣ */}
-            <div className="mt-3.5 flex items-center justify-between gap-3">
-              <span className="text-sm text-slate-500">{t("total")}</span>
-              <span className="text-lg font-extrabold text-slate-800 tabular-nums">
-                {price.toLocaleString("tj-TJ")}
-                <span className="ml-1 text-xs font-semibold text-slate-400">{t("currency")}</span>
-              </span>
-            </div>
-
-            {/* Баланс — танҳо барои корбари вурудшуда (маълумоти воқеӣ) */}
-            {user && (
-              <div className="mt-1.5 flex items-center justify-between gap-3">
-                <span className="text-sm text-slate-500">{t("balance")}</span>
-                <span
-                  className={`text-sm font-bold tabular-nums ${
-                    balance >= price ? "text-emerald-600" : "text-rose-600"
-                  }`}
+            {/* 🔢 МИҚДОР — ЯГОНА ҷо дар саросари барнома
+                (талаби соҳиб08.12.2026: «- n + tanha dar vaqte … dar haminjo
+                … dar 1k joi az onjoi ho nest kun»): дар корти «Фармоиши
+                шумо», бевосита пеш аз пардохт — ҳам «DC Wallet» ҳам «Аз
+                баланс». 1..10 (талаби соҳиб 09.12.2026) · Ҳамагӣ = НАРХ × N. */}
+            {selected && (
+              <div className="ck-qty-row">
+                <span className="ck-qty-row-label">{t("qtyLabel")}</span>
+                <div
+                  className="ck-qty"
+                  role="group"
+                  aria-label={`${t("qtyLabel")} — ${selected.name}`}
                 >
-                  {balance.toLocaleString("tj-TJ")} {t("currency")}
-                </span>
+                  <button
+                    type="button"
+                    className="ck-qty-btn"
+                    aria-label={`${t("qtyLabel")} −`}
+                    title={`${t("qtyLabel")} −`}
+                    disabled={qty <= 1}
+                    onClick={() => setQtyFor(selected.id, qty - 1)}
+                  >
+                    −
+                  </button>
+                  <span className="ck-qty-n" aria-live="polite">{qty}</span>
+                  <button
+                    type="button"
+                    className="ck-qty-btn"
+                    aria-label={`${t("qtyLabel")} +`}
+                    title={`${t("qtyLabel")} +`}
+                    disabled={qty >= 10}
+                    onClick={() => setQtyFor(selected.id, qty + 1)}
+                  >
+                    +
+                  </button>
+                </div>
               </div>
             )}
 
-            <div className="h-px bg-slate-100 my-3.5" />
+            {/* Хулосаи нарх — «Нарх» + «Ҳамагӣ» (24px primary). Сатри «Баланс»
+                аз ин ҷо БАРДОШТА шуд → ҳоло дар корти пардохти «Аз баланс». */}
+            <PriceSummary
+              price={price}
+              total={total}
+              qty={qty}
+              currency={t("currency")}
+              priceLabel={t("price")}
+              totalLabel={t("total")}
+            />
 
-            <p className="mb-3 flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">
-              {t("choosePayment")}
-              <span aria-hidden className="h-px flex-1 bg-gradient-to-l from-slate-200 to-transparent" />
-            </p>
-
-            <div className="space-y-2.5 mb-4">
-              {/* DC Wallet */}
-              <button
-                onClick={() => setMethod("dc")}
-                aria-pressed={method === "dc"}
-                className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-all
-                  ${
-                    method === "dc"
-                      ? "border-brand-600 bg-brand-50/70 shadow-[0_10px_26px_-16px_rgba(37,99,235,0.9)]"
-                      : "border-slate-200 bg-white hover:border-brand-300 hover:shadow-md"
-                  }`}
-              >
-                <span
-                  aria-hidden
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.85)]"
-                >
-                  <Ic icon={CreditCard} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-slate-800">{t("dcPayment")}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{t("payWithDC")}</span>
-                </span>
-                {/* Радиои ороишӣ — ҳолати воқеӣ дар `aria-pressed`-и кнопка */}
-                <span
-                  aria-hidden
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors
-                    ${method === "dc" ? "border-brand-600" : "border-slate-300"}`}
-                >
-                  {method === "dc" && (
-                    <span className="h-2.5 w-2.5 rounded-full bg-brand-600 shadow-[0_0_0_2px_rgba(255,255,255,0.7)]" />
-                  )}
-                </span>
-              </button>
-
-              {/* Баланс */}
-              <button
-                onClick={() => setMethod("balance")}
-                aria-pressed={method === "balance"}
-                className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-all
-                  ${
-                    method === "balance"
-                      ? "border-emerald-600 bg-emerald-50/70 shadow-[0_10px_26px_-16px_rgba(16,185,129,0.9)]"
-                      : "border-slate-200 bg-white hover:border-emerald-300 hover:shadow-md"
-                  }`}
-              >
-                <span
-                  aria-hidden
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-[0_6px_14px_-6px_rgba(16,185,129,0.85)]"
-                >
-                  <Ic icon={Wallet} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-slate-800">{t("balancePayment")}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500">
-                    {user ? (
-                      <>
-                        {t("currentBalance")}:{" "}
-                        <span className={balance >= price ? "font-semibold text-emerald-600" : "font-semibold text-rose-600"}>
-                          {balance.toLocaleString("tj-TJ")} {t("currency")}
-                        </span>
-                      </>
-                    ) : (
-                      t("loginForBalance")
-                    )}
-                  </span>
-                </span>
-                <span
-                  aria-hidden
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors
-                    ${method === "balance" ? "border-emerald-600" : "border-slate-300"}`}
-                >
-                  {method === "balance" && (
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 shadow-[0_0_0_2px_rgba(255,255,255,0.7)]" />
-                  )}
-                </span>
-              </button>
-            </div>
+            {/* Талаби соҳиб (09.12.2026): «дар ҳамин ҷо баннер-и кортҳоро
+                нест кун — инҳоро: DC ва баланс» → ҲАРДУ корти пардохт пурра
+                ҲАЗФ шуд. Пардохт ҳамеша аз баланс аст (`method="balance"`);
+                тугмаи «Пардохт аз баланс» + огоҳиномаи камбудии баланс
+                ҳамчунон кор мекунанд.
+                НОҲАМВОРӢ: бе логин тугма КОШТА мемонад → клик → хатогии
+                кӯҳнаи `loginForBalance` (на тугмаи хомӯш бе сабаб). */}
 
             {/* Огоҳиномаи баланс */}
-            {method === "balance" && user && price > 0 && !canUseBalance && (
+            {method === "balance" && user && total > 0 && !canUseBalance && (
               <div className="mb-4 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800 flex items-start gap-2">
                 <Ic icon={TriangleAlert} className="text-amber-500 mt-0.5" />
                 <span>
                   {t("insufficientBalance")} — {t("currentBalance")}: {balance.toLocaleString("tj-TJ")} /{" "}
-                  {t("total")}: {price.toLocaleString("tj-TJ")} {t("currency")}
+                  {t("total")}: {total.toLocaleString("tj-TJ")} {t("currency")}
                 </span>
               </div>
             )}
@@ -1748,22 +1891,26 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
               </div>
             )}
 
-            <button
+            <ConfirmButton
               onClick={submit}
-              disabled={loading || !selected || (method === "balance" && !canUseBalance)}
-              className="btn-primary w-full rounded-2xl py-4 shadow-[0_16px_34px_-14px_rgba(37,99,235,0.95)] transition-transform active:scale-[0.99]"
-            >
-              {loading ? (
-                <span className="inline-flex items-center justify-center gap-2">
-                  <Ic icon={Loader2} className="animate-spin" /> {t("loading")}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-2 text-base font-semibold">
-                  <Ic icon={Lock} />
-                  {method === "balance" ? t("payFromBalance") : t("pay")}
-                </span>
-              )}
-            </button>
+              disabled={
+                !selected ||
+                !pidValid ||
+                // ✅ 09.12.2026 (талаби соҳиб): то бозигар ЁФТ шудааст →
+                //    хомӯш + ёрӣ «Аввал Player ID-ро санҷед»
+                !pidFound ||
+                // Баланс: танҳо ҳангоми логин будан ва набудани маблағ →
+                // хомӯш; бе логин → кушода (хатогии `loginForBalance`)
+                (method === "balance" && !!user && !canUseBalance)
+              }
+              loading={loading}
+              success={paid}
+              label={method === "balance" ? t("payFromBalance") : t("pay")}
+              loadingLabel={t("loading")}
+              successLabel={`${t("orderAccepted")} ✓`}
+              hint={t("pidCheckFirst")}
+              hintShow={!pidFound && !!selected}
+            />
 
             {/* 16.11.2026 (талаби соҳиб — скриншотҳо [1][2]: «chand pardoxt
                 meshavad ku haminro nishon nadihad») — рақами «N сомонӣ» АЗ
@@ -1820,7 +1967,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
       {/* 🏦 Интихоби банк — танҳо барои пардохти DC */}
       {showBank && (
         <BankPicker
-          price={price}
+          price={total}
           loading={loading}
           onConfirm={async () => {
             const ok = await createOrder();

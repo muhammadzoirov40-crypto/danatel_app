@@ -1,12 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
-import { ShieldAlert } from "lucide-react";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
+import { ADMIN_ICONS } from "../../components/admin/icons";
+import {
+  EmptyState,
+  ListRow,
+  SectionCard,
+  SkeletonRows,
+  StatusBadge,
+} from "../../components/admin/Primitives";
 import type { LiveEvent } from "../../hooks/useAdminLive";
 import type { LoginBlock } from "../../types";
 
-/** 🚫 Кӯшишҳои басташудаи вуруд — танҳо барои админ. */
+/**
+ * Кӯшишҳои басташудаи вуруд — танҳо барои админ.
+ * Барчасби амал: login = кабур · register = сабз · дигар = сурх (баста).
+ */
+function actionKey(endpoint: string): string {
+  if (endpoint === "login" || endpoint === "register") return endpoint;
+  return "block";
+}
+
 export default function Security({
   live,
   refreshKey,
@@ -47,43 +62,40 @@ export default function Security({
   };
 
   return (
-    <section className="card overflow-hidden">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
-        <h2 className="inline-flex items-center gap-2 text-sm font-bold">
-          <Ic icon={ShieldAlert} size="sm" className="text-rose-600 dark:text-rose-400" />
-          {t("blockedAttempts")}
-        </h2>
-        {rows.length > 0 && (
-          <span className="badge bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
-            {rows.length}
-          </span>
-        )}
-      </div>
-
+    <SectionCard
+      icon={ADMIN_ICONS.security}
+      title={t("blockedAttempts")}
+      count={rows.length > 0 ? rows.length : undefined}
+    >
       {loading ? (
-        <div className="grid grid-cols-1 gap-2 p-4">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
-          ))}
-        </div>
+        <SkeletonRows count={3} />
       ) : rows.length === 0 ? (
-        <p className="p-6 text-center text-sm text-slate-500">{t("noBlocks")}</p>
+        <EmptyState icon={ADMIN_ICONS.security} title={t("noBlocks")} />
       ) : (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="-mx-4 -mb-4">
           {rows.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-              <span className="font-mono font-semibold text-slate-800 dark:text-slate-100">
-                {r.phone_masked}
-              </span>
-              <span className="text-xs text-slate-500">{r.ip_masked}</span>
-              <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {r.endpoint}
-              </span>
-              <span className="ml-auto text-xs tabular-nums text-slate-500">{when(r.created_at)}</span>
-            </div>
+            <ListRow
+              key={r.id}
+              leading={<Ic icon={ADMIN_ICONS.security} size="sm" />}
+              title={
+                <span className="font-semibold tabular-nums">{r.phone_masked}</span>
+              }
+              sub={<span className="tabular-nums">{r.ip_masked}</span>}
+              trailing={
+                <>
+                  <StatusBadge status={actionKey(r.endpoint)} label={r.endpoint} />
+                  <time
+                    className="text-right text-xs tabular-nums text-[var(--ad-muted)]"
+                    dateTime={r.created_at}
+                  >
+                    {when(r.created_at)}
+                  </time>
+                </>
+              }
+            />
           ))}
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }

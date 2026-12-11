@@ -162,12 +162,17 @@ async def _finish(db: Session, order_id: int, ref: str, provider: str = "FireLoo
     return True
 
 
-def _refund_order(db: Session, order: Order, code: str) -> Decimal:
+def _refund_order(
+    db: Session, order: Order, code: str, *, only_remaining: bool = False
+) -> Decimal:
     """💰 Пули пардохтшудаи фармоиши ноком → баланси мизоҷ.
 
     Идемпотент: танҳо як сатри `refund` барои як фармоиш — баргардонии
     дубра ғайриимкон аст. Ҳамаи намудҳои пардохт (balance / dc_wallet)
-    → балансҳои дохилии сайт: мол расонда нашуд → пул бояд баргардад."""
+    → балансҳои дохилии сайт: мол расонда нашуд → пул бояд баргардад.
+
+    `only_remaining=True` (миқдори зиёда): танҳо қисмҳои НОРАСИДА
+    баргардонда мешавад — қисмҳои расида молашонро гирифтаанд."""
     if order.user_id is None:
         return Decimal("0.00")
     try:
@@ -175,6 +180,19 @@ def _refund_order(db: Session, order: Order, code: str) -> Decimal:
     except Exception:  # noqa: BLE001
         logger.warning("delivery: маблағи нодуруст (#%s): %r", order.id, order.amount_tjs)
         return Decimal("0.00")
+    if only_remaining:
+        qty, done = _parts_of(order)
+        remaining = max(0, qty - done)
+        if remaining == 0:
+            return Decimal("0.00")
+        if remaining < qty:
+            try:
+                amount = (amount / Decimal(qty) * Decimal(remaining)).quantize(
+                    Decimal("0.01")
+                )
+            except Exception:  # noqa: BLE001
+                logger.warning("delivery: ҳисоби қисм нодуруст (#%s)", order.id)
+                return Decimal("0.00")
     if amount <= 0:
         return Decimal("0.00")
 
@@ -211,6 +229,137 @@ def _refund_order(db: Session, order: Order, code: str) -> Decimal:
         logger.exception("delivery: баргардон ноком (#%s)", order.id)
         return Decimal("0.00")
     return amount
+
+
+# =====================================================================
+# 🔢 МИҚДОРИ ЗИЁДА — «N бор равонкун» (09.12.2026)
+#    ALU ва FireLoot параметри `quantity` НАДОРАНД (санҷида шуд дар docs)
+#    → барои quantity=N бояд N дархости алоҳида бо id-и ягона равад:
+#      1 → `ALU-123` / `order-123` (кӯҳна — идемпотенти мавҷуд),
+#      2 → `ALU-123-2` / `order-123-2`
+#    Ҳар қисм бо `orders.parts_done` ҳисоб мешавад; фармоиш танҳо ҳангоми
+#    `parts_done == quantity` «расид» мешавад. Қисми ноком ҳангоми мавҷудии
+#    қисмҳои расида → баргардони ТАНАҲО боқимона (пули рафта гум нест).
+# =====================================================================
+
+def _parts_of(order: Order) -> tuple[int, int]:
+    """→ (миқдори умумӣ, қисмҳои расида). Ҳеҷ гоҳ done > qty нест."""
+    try:
+        qty = max(1, int(order.quantity or 1))
+    except (TypeError, ValueError):
+        qty = 1
+    try:
+        done = int(order.parts_done or 0)
+    except (TypeError, ValueError):
+        done = 0
+    return qty, max(0, min(done, qty))
+
+
+def _part_ref(prefix: str, order_id: int, part: int) -> str:
+    """Ягона id-и қисм: 1 → `ALU-123` (кӯҳна), 2+ → `ALU-123-2`."""
+    return f"{prefix}{order_id}" if part <= 1 else f"{prefix}{order_id}-{part}"
+
+
+async def _notify_partial(
+    order_id: int, done: int, qty: int, refunded: Decimal | None = None
+) -> None:
+    extra = f"\n💰 Баргардон: +{refunded} TJS" if refunded else ""
+    try:
+        await telegram_service.notify_admin(
+            f"⚠️ Фармоиш #{order_id}: қисми {done}/{qty} расид — боқимонда "
+            f"нарасид ва баргардонда шуд.{extra}"
+        )
+    except Exception:  # noqa: BLE001
+        logger.warning("delivery: notify_admin ноком (#%s)", order_id, exc_info=True)
+
+
+async def _part_arrived(
+    db: Session,
+    order: Order,
+    ref: str,
+    *,
+    provider: str,
+    pfx: str,
+    send_next=None,  # noqa: ANN001
+) -> bool:
+    """Як қисм расид → `parts_done+1`, пас ё «расид» ё фиристодани қисми нав.
+
+    CAS танҳо аз `paid` + (WIP ё ҳамон ref) → дар байни webhook/poller як
+    дафъа ҳисоб мешавад; ғайр аз он `False` → ҳеҷ кор намекунад."""
+    qty, done = _parts_of(order)
+    if done >= qty:
+        return False
+    expected = f"{pfx}{ref}"[:64] if ref else ""
+    # Розигӣ: холӣ (вебхук пештар омад / корти DB нодуруст), WIP (мо фиристодем)
+    # ё ҳамон ref (pending). ERR:* ва ref-и қисми ДИГАР → рад (механик).
+    conds = [
+        Order.fl_ref.is_(None),
+        Order.fl_ref == "",
+        Order.fl_ref == _CLAIM,
+    ]
+    if expected:
+        conds.append(Order.fl_ref == expected)
+    res = db.execute(
+        update(Order)
+        .where(
+            Order.id == order.id,
+            Order.status == OrderStatus.PAID,
+            Order.parts_done == done,
+            or_(*conds),
+        )
+        .values(parts_done=done + 1, fl_ref="")
+    )
+    db.commit()
+    if int(res.rowcount or 0) != 1:
+        return False  # каси дигар пештар ҳисоб кард / фармоиш баста шуд
+    if done + 1 >= qty:
+        await _finish(db, order.id, ref, provider=provider)
+        return True
+    logger.info(
+        "🎮 Фармоиш #%s: қисм %d/%d расид → қисми нав", order.id, done + 1, qty
+    )
+    if send_next is not None:
+        await send_next()
+    return True
+
+
+async def _part_failed(db: Session, order: Order, code: str, *, provider: str) -> None:
+    """Қисм ноком шуд.
+
+    • 0 қисм расида → нокомии ПУРРА + баргардони пурра (ҳамон `_fail`);
+    • қисмҳои расида ҳаст → танҳо боқимона баргардон + фармоиш «расид»."""
+    qty, done = _parts_of(order)
+    if done <= 0:
+        await _fail(db, order.id, code, provider=provider)
+        return
+    # Манъи дубра: дигар ҳеҷ қисм қабул намешавад
+    _cas(db, order.id, true(), fl_ref=f"{_ERR_PFX}{code}"[:64])
+    await _finish(db, order.id, f"partial-{code}"[:40], provider=provider)
+    refunded = _refund_order(db, order, code, only_remaining=True)
+    if refunded:
+        db.add(
+            AuditLog(
+                action="order_partial_refund",
+                entity="order",
+                entity_id=str(order.id),
+                details=f"{done}/{qty} расид | +{refunded} TJS ({code})",
+            )
+        )
+        db.commit()
+    logger.error(
+        "🎮 Фармоиш #%s: қисм ноком (%s) — %d/%d расид, баргардон %s",
+        order.id, code, done, qty, refunded,
+    )
+    await _notify_partial(order.id, done, qty, refunded)
+
+
+async def _continue_chain(db: Session, order: Order) -> None:
+    """Фиристодани қисми баъдӣ (после ҳисоби қисми расида)."""
+    product = db.get(Product, order.product_id) if order.product_id else None
+    provider = ((product.provider if product else "") or "").strip()
+    if provider == "leakstudio":
+        return  # он худаш quantity-ро мегирад → занҷир лозим нест
+    await _deliver(db, order)
 
 
 async def _fail(
@@ -269,34 +418,54 @@ async def _deliver(db: Session, order: Order) -> None:
         return
 
     # Эълон: ягона дар байни worker-ҳо (баъди эълон updated_at нав мешавад)
-    if _cas(db, order.id, or_(Order.fl_ref.is_(None), Order.fl_ref == ""), fl_ref=_CLAIM) != 1:
-        return
+    # 🔢 Миқдори зиёда → ҳар қисм бо id-и ягона («N бор равонкун»)
+    qty, done = _parts_of(order)
+    while done < qty:
+        part = done + 1
+        if _cas(db, order.id, or_(Order.fl_ref.is_(None), Order.fl_ref == ""), fl_ref=_CLAIM) != 1:
+            return
 
-    try:
-        data = await _fl(
-            "POST",
-            "/order",
-            json={"external_id": f"order-{order.id}", "sku": sku, "uid": uid},
-            timeout=30.0,
+        try:
+            data = await _fl(
+                "POST",
+                "/order",
+                json={
+                    "external_id": _part_ref("order-", order.id, part),
+                    "sku": sku,
+                    "uid": uid,
+                },
+                timeout=30.0,
+            )
+        except Exception as exc:  # noqa: BLE001
+            code = str(exc).strip() or exc.__class__.__name__
+            if any(m in code for m in _TRANSIENT_MARKS):
+                # гузаришӣ: WIP мемонад → 3 дақиқа баъд сикл аз сар кӯшиш мекунад
+                logger.warning("delivery: гузаришӣ (#%s) — дубра таҳо: %s", order.id, code)
+            else:
+                await _part_failed(db, order, code, provider="fireloot")
+            return
+
+        st = str(data.get("status") or "").lower()
+        ref = str(data.get("order_id") or data.get("reference") or "").strip()
+        if st == "completed":
+            if not await _part_arrived(
+                db, order, ref, provider="FireLoot", pfx=_REF_PFX
+            ):
+                return
+            db.refresh(order)
+            qty, done = _parts_of(order)
+            continue
+        if st == "processing" and ref:
+            _cas(db, order.id, true(), fl_ref=f"{_REF_PFX}{ref}")
+            logger.info(
+                "🎮 Фармоиш #%s → FireLoot processing (%s, қисм %d/%d)",
+                order.id, ref, part, qty,
+            )
+            return
+        await _part_failed(
+            db, order, st or "unknown_status", provider="fireloot"
         )
-    except Exception as exc:  # noqa: BLE001
-        code = str(exc).strip() or exc.__class__.__name__
-        if any(m in code for m in _TRANSIENT_MARKS):
-            # гузаришӣ: WIP мемонад → 3 дақиқа баъд сикл аз сар кӯшиш мекунад
-            logger.warning("delivery: гузаришӣ (#%s) — дубра таҳо: %s", order.id, code)
-        else:
-            await _fail(db, order.id, code)
         return
-
-    st = str(data.get("status") or "").lower()
-    ref = str(data.get("order_id") or data.get("reference") or "").strip()
-    if st == "completed":
-        await _finish(db, order.id, ref)
-    elif st == "processing" and ref:
-        _cas(db, order.id, true(), fl_ref=f"{_REF_PFX}{ref}")
-        logger.info("🎮 Фармоиш #%s → FireLoot processing (%s)", order.id, ref)
-    else:
-        await _fail(db, order.id, st or "unknown_status")
 
 
 # =====================================================================
@@ -312,6 +481,47 @@ _ALU_TRANSIENT = ("network", "timeout", "rate_limited", "http_5", "service_unava
 
 def _alu_configured() -> bool:
     return bool(settings.ALU_API_KEY)
+
+
+def alu_webhook_url() -> str:
+    """HTTPS-URL-и вебхуки мо барои ALU (холӣ → "")."""
+    return (settings.ALU_WEBHOOK_URL or "").strip()
+
+
+def alu_webhook_configured() -> bool:
+    return bool(alu_webhook_url())
+
+
+def alu_startup_check() -> tuple[list[str], list[str]]:
+    """Санҷиши конфиги ALU ҳангоми оғози сервер.
+
+    Returns:
+        (блоккунанда, огоҳинома) — блоккунанда холӣ бошад → ҳама дуруст.
+        Блоккунанда → бот бояд ОҒОЗ НАШАВАД (talabi соҳиб №3).
+    """
+    if not _alu_configured():
+        # ALU умуман истифода намешавад → ҳеҷ талаб нест
+        return [], []
+    blockers: list[str] = []
+    warnings: list[str] = []
+    if not alu_webhook_configured():
+        if settings.ALU_WEBHOOK_REQUIRED:
+            blockers.append(
+                "ALU_WEBHOOK_URL холӣ аст. ALU бе webhook сифоро рад мекунад: "
+                "«alu_partner_webhook_url is required». Дар .env гузоред: "
+                "ALU_WEBHOOK_URL=https://<domain>/api/webhook/alu"
+            )
+        else:
+            warnings.append(
+                "ALU_WEBHOOK_URL холӣ аст ва ALU_WEBHOOK_REQUIRED=false — "
+                "ALU бояд дар панели худ «default webhook URL» дошта бошад."
+            )
+    if not (settings.ALU_SECRET_KEY or "").strip():
+        warnings.append(
+            "ALU_SECRET_KEY холӣ аст — имзои webhook (HMAC-SHA256) санҷида "
+            "намешавад. Калидро аз профили aluu.in гузоред."
+        )
+    return blockers, warnings
 
 
 async def _alu(method: str, path: str, *, json: dict | None = None, timeout: float = 30.0) -> dict:
@@ -348,6 +558,16 @@ async def _deliver_alu(db: Session, order: Order, product: Product, uid: str) ->
     if not _alu_configured():
         await _fail(db, order.id, "alu_not_configured", provider="aluu")
         return
+    # 🪝 Талаби соҳиб №4: webhook нест → ба ALU ФИРИСТО НАМЕШАВЕМ ва
+    #    пулро нигоҳ НАМЕДОРЕМ → `_fail` фавран баргардон мекунад + админ.
+    if not alu_webhook_configured():
+        logger.error(
+            "delivery: ALU_WEBHOOK_URL танзим нашудааст — фармоиши #%s ба ALU "
+            "фиристода намешавад; баргардони пул оғоз мешавад (talabi №4)",
+            order.id,
+        )
+        await _fail(db, order.id, "alu_webhook_not_configured", provider="aluu")
+        return
     if not slug or not sku or not uid:
         await _fail(
             db,
@@ -358,53 +578,77 @@ async def _deliver_alu(db: Session, order: Order, product: Product, uid: str) ->
         return
 
     # Эълон: ягона дар байни worker-ҳо (ҳамон CAS мисли FireLoot)
-    if _cas(db, order.id, or_(Order.fl_ref.is_(None), Order.fl_ref == ""), fl_ref=_CLAIM) != 1:
-        return
-
-    # Зона/сервер: «12345678 (1234)» → serverid. Бозиҳои бе зона → тоза.
+    # 🔢 Миқдори зиёда → ҳар қисм бо id-и ягона: `ALU-<id>`, `ALU-<id>-2`…
     userid, serverid = _split_zone(uid)
+    qty, done = _parts_of(order)
+    while done < qty:
+        part = done + 1
+        if _cas(db, order.id, or_(Order.fl_ref.is_(None), Order.fl_ref == ""), fl_ref=_CLAIM) != 1:
+            return
 
-    payload: dict = {
-        "game": slug,
-        "denom": sku,
-        "userid": userid,
-        "partner_orderid": f"ALU-{order.id}",
-    }
-    if serverid:
-        payload["serverid"] = serverid
-    if settings.ALU_WEBHOOK_URL:
-        payload["partner_webhook_url"] = settings.ALU_WEBHOOK_URL
+        payload: dict = {
+            "game": slug,
+            "denom": sku,
+            "userid": userid,
+            "partner_orderid": _part_ref("ALU-", order.id, part),
+        }
+        if serverid:
+            payload["serverid"] = serverid
+        # 🪝 Талаби соҳиб №2: ҳамеша фиристед — ALU бе он сифоро рад мекунад
+        payload["partner_webhook_url"] = alu_webhook_url()
 
-    try:
-        data = await _alu("POST", "/api/v.1/create", json=payload, timeout=60.0)
-    except Exception as exc:  # noqa: BLE001
-        code = str(exc).strip() or exc.__class__.__name__
-        if any(m in code for m in _ALU_TRANSIENT):
-            # гузаришӣ → WIP мемонад → 3 дақиқа баъд аз сар
-            logger.warning("delivery: ALU гузаришӣ (#%s) — дубра таҳо: %s", order.id, code)
-        else:
-            await _fail(db, order.id, code, provider="aluu")
-        return
+        logger.info(
+            "delivery: ALU create #%s (қисм %d/%d) → game=%s denom=%s userid=%s webhook=%s",
+            order.id, part, qty, slug, sku, userid, payload["partner_webhook_url"],
+        )
 
-    inner = data.get("data") if isinstance(data.get("data"), dict) else {}
-    st = str(inner.get("status") or "").lower()
-    ref = str(inner.get("orderid") or payload["partner_orderid"]).strip()
+        try:
+            data = await _alu("POST", "/api/v.1/create", json=payload, timeout=60.0)
+        except Exception as exc:  # noqa: BLE001
+            code = str(exc).strip() or exc.__class__.__name__
+            if any(m in code for m in _ALU_TRANSIENT):
+                # гузаришӣ → WIP мемонад → 3 дақиқа баъд аз сар
+                logger.warning("delivery: ALU гузаришӣ (#%s) — дубра таҳо: %s", order.id, code)
+            else:
+                await _part_failed(db, order, code, provider="aluu")
+            return
 
-    if data.get("success") is False and not inner:
-        await _fail(db, order.id, str(data.get("message") or "alu_rejected")[:64], provider="aluu")
-        return
+        inner = data.get("data") if isinstance(data.get("data"), dict) else {}
+        st = str(inner.get("status") or "").lower()
+        ref = str(inner.get("orderid") or payload["partner_orderid"]).strip()
 
-    if st == "successful":
-        await _finish(db, order.id, ref, provider="ALU")
-    elif st in ("pending", "processing", "confirming") and ref:
-        _cas(db, order.id, true(), fl_ref=f"{_ALU_PFX}{ref}"[:64])
-        logger.info("🎮 Фармоиш #%s → ALU pending (%s)", order.id, ref)
-    elif st in ("error", "failed", "cancelled"):
-        await _fail(db, order.id, f"alu_{st}", provider="aluu")
-    else:
+        if data.get("success") is False and not inner:
+            await _part_failed(
+                db,
+                order,
+                str(data.get("message") or "alu_rejected")[:64],
+                provider="aluu",
+            )
+            return
+
+        if st == "successful":
+            if not await _part_arrived(db, order, ref, provider="ALU", pfx=_ALU_PFX):
+                return
+            db.refresh(order)
+            qty, done = _parts_of(order)
+            continue
+        if st in ("pending", "processing", "confirming") and ref:
+            _cas(db, order.id, true(), fl_ref=f"{_ALU_PFX}{ref}"[:64])
+            logger.info(
+                "🎮 Фармоиш #%s → ALU pending (%s, қисм %d/%d)",
+                order.id, ref, part, qty,
+            )
+            return
+        if st in ("error", "failed", "cancelled"):
+            await _part_failed(db, order, f"alu_{st}", provider="aluu")
+            return
         # Статус номаълум → интизорӣ (webhook ё poll ниҳоӣ мекунад)
         _cas(db, order.id, true(), fl_ref=f"{_ALU_PFX}{ref}"[:64])
-        logger.warning("delivery: ALU статуси номаълум (#%s): %r", order.id, st)
+        logger.warning(
+            "delivery: ALU статуси номаълум (#%s, қисм %d/%d): %r",
+            order.id, part, qty, st,
+        )
+        return
 
 
 async def _poll_alu(db: Session, order: Order, ref: str) -> None:
@@ -417,9 +661,16 @@ async def _poll_alu(db: Session, order: Order, ref: str) -> None:
     inner = data.get("data") if isinstance(data.get("data"), dict) else {}
     st = str(inner.get("status") or "").lower()
     if st == "successful":
-        await _finish(db, order.id, ref, provider="ALU")
+        await _part_arrived(
+            db,
+            order,
+            ref,
+            provider="ALU",
+            pfx=_ALU_PFX,
+            send_next=lambda: _continue_chain(db, order),
+        )
     elif st in ("error", "failed", "cancelled"):
-        await _fail(db, order.id, f"alu_{st}", provider="aluu")
+        await _part_failed(db, order, f"alu_{st}", provider="aluu")
     elif st in ("pending", "processing", "confirming"):
         pass  # интизорӣ
     else:
@@ -540,9 +791,16 @@ async def _poll_ref(db: Session, order: Order, ref: str) -> None:
         return
     st = str(data.get("status") or "").lower()
     if st == "completed":
-        await _finish(db, order.id, ref)
+        await _part_arrived(
+            db,
+            order,
+            ref,
+            provider="FireLoot",
+            pfx=_REF_PFX,
+            send_next=lambda: _continue_chain(db, order),
+        )
     elif st in ("failed", "refunded"):
-        await _fail(db, order.id, f"fireloot_{st}")
+        await _part_failed(db, order, f"fireloot_{st}", provider="fireloot")
     elif st == "processing":
         pass  # интизорӣ
     else:

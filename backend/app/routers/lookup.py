@@ -14,9 +14,13 @@ import logging
 import time
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.database import get_db
+from app.models import Game, Product
 from app.schemas import PlayerLookupResponse
 
 logger = logging.getLogger("lookup")
@@ -108,6 +112,18 @@ ALU_NEED_ZONE: set[str] = {
 }
 GAMES_NEED_ZONE = GAMES_NEED_ZONE | ALU_NEED_ZONE
 
+# ✅ Бозиҳои бо МАТНӢ (на рақам) — таҳқикути расмӣ 04.12.2026.
+#    Инҳо «рақам» нест, бояд ҳарф нависанд → бе ин феҳрост:
+#      • frontend `inputMode="numeric"` → клавиатураи рақамӣ, ном навиштан номумкин;
+#      • lookup/isdigit → «ID нодуруст (фақат рақам)»;
+#      • bot.py isdigit → бот ҳам рад мекунад.
+#    Манбаъҳо:
+#      growtopia  → SEAGM / Codashop / TOPUPLive: «Enter your GrowID»
+#      hypixel    → расмии Hypixel Support: «enter your Minecraft Username»
+#      rubolx     → slug худаш «Roblox Via Username»
+#      telegram   → Telegram Stars → @username
+TEXT_ID_GAMES: set[str] = {"growtopia", "hypixel", "rubolx", "telegram"}
+
 # Фолбэк агар /products дастрас набошад (ҳамон бот)
 FALLBACK_SKUS: dict[str, str] = {
     "ff": "diamonds_110",
@@ -141,6 +157,8 @@ GAME_LABEL: dict[str, str] = {
     "arena-breakout-infinite": "Arena Breakout: Infinite",
     "honor-of-kings": "Honor of Kings",
     "marvel-rivals": "Marvel Rivals",
+    "roblox": "Roblox",
+    "rubolx": "Roblox Via Username",
 }
 
 PRODUCTS_TTL = 15 * 60  # ҳамон бот: 10-15 дақиқа, ҳаргиз зиёда аз 1 соат
@@ -343,6 +361,10 @@ def _split_uid_zone(slug: str, uid: str) -> tuple[str, str | None]:
     Барои бозиҳои бе zone → танҳо рақамҳо тоза карда мешаванд.
     """
     raw = uid.strip()
+    # ✅ Матнӣ (GrowID / Username / @username): ҳарфҳоро ҳаргиз нобуд накунем —
+    #    `"PlayerName123"` → танҳо `"123"` мемонд!
+    if slug in TEXT_ID_GAMES:
+        return raw, None
     if slug not in GAMES_NEED_ZONE:
         digits = "".join(ch for ch in raw if ch.isdigit())
         return digits or raw, None
@@ -426,6 +448,102 @@ async def _lookup_fireloot(slug: str, uid: str, region: str = "") -> PlayerLooku
         )
 
     return None
+
+
+# =====================================================================
+# 💠 ALU Name Check (aluu.in) — бозиҳои provider=aluu (bigo, telegram, ...)
+#    GET /api/check/game-check?code=<slug>&characterId=<uid>[&server_code=<zone>]
+#    Ҷавоб: {"valid":"valid","name":"<ном>"} | {"valid":"invalid","name":"na"}
+#    Ройгон: free plan = 100/рӯз; ҳамон x-api-key; slug = ALU gamecode.
+# =====================================================================
+
+
+# 💠 Cache-и номи ALU — аз сӯхтани quota (100/рӯз ройгон) пешгирӣ мекунад.
+_ALU_CACHE: dict[tuple[str, str], tuple[PlayerLookupResponse | None, float]] = {}
+_ALU_CACHE_TTL = 86400.0  # 24 соат
+
+
+def _alu_cached(slug: str, uid: str) -> tuple[bool, PlayerLookupResponse | None]:
+    """true = cache ёфт шуд → БЕ quota бармегардад."""
+    hit = _ALU_CACHE.get((slug, uid))
+    if hit and time.time() - hit[1] < _ALU_CACHE_TTL:
+        return True, hit[0]
+    return False, None
+
+
+def _alu_store(slug: str, uid: str, result: PlayerLookupResponse | None) -> None:
+    _ALU_CACHE[(slug, uid)] = (result, time.time())
+    if len(_ALU_CACHE) > 5000:
+        _ALU_CACHE.clear()
+
+
+def _is_alu_game(db: Session, slug: str) -> bool:
+    """Танҳо бозиҳои provider=aluu → ALU quota танҳо барои онҳо сарф шавад."""
+    try:
+        row = db.execute(
+            select(Product.id)
+            .join(Game, Game.id == Product.game_id)
+            .where(Game.slug == slug, Product.provider == "aluu", Product.is_active)
+            .limit(1)
+        ).first()
+        return row is not None
+    except Exception:  # noqa: BLE001
+        return True  # хатогӣ → беҳтар ALU кӯшиш кунад
+
+
+async def _lookup_alu(slug: str, uid: str) -> PlayerLookupResponse | None:
+    """💠 Номи бозигар аз ALU Name Check. None → ба фолбэк гузар."""
+    if not settings.ALU_API_KEY:
+        return None
+    uid_only, zone = _split_uid_zone(slug, uid)
+    label = GAME_LABEL.get(slug, slug)
+
+    # ✅ Cache: ҳамон (бозӣ, ID) дар 24 соат → БЕ quota
+    cached, cached_val = _alu_cached(slug, uid)
+    if cached:
+        return cached_val
+
+    params: dict[str, str] = {"code": slug, "characterId": uid_only}
+    if zone:
+        params["server_code"] = zone
+    url = f"{settings.ALU_API_URL.rstrip('/')}/api/check/game-check"
+    headers = {"Accept": "application/json", "x-api-key": settings.ALU_API_KEY}
+    try:
+        async with httpx.AsyncClient(timeout=_VALIDATE_TIMEOUT) as client:
+            resp = await client.get(url, params=params, headers=headers)
+        try:
+            data = resp.json()  # ✅ ҳам барои 200 ҳам 403 — хаторо хонем
+        except Exception:  # noqa: BLE001
+            data = {}
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("ALU name-check slug=%s uid=%s err=%s", slug, uid_only, exc)
+        return None
+
+    # ✅ 05.12.2026: quota пур (HTTP 403 + FREE_DAILY_LIMIT_REACHED) →
+    #    ПЕШ аз «ҷустуҷӯ накард» пайваста нишон диҳем ВА cache НАКунем,
+    #    то ки пас аз 00:00 IST худкор аз сари нав санҷида шавад.
+    code = str(data.get("code") or "")
+    msg = str(data.get("message") or "").lower()
+    if code == "FREE_DAILY_LIMIT_REACHED" or (
+        resp.status_code == 403 and "limit" in msg
+    ):
+        logger.info("ALU quota exhausted slug=%s uid=%s", slug, uid_only)
+        return PlayerLookupResponse(
+            found=False, uid=uid, game=label, nickname="",
+            message="Лимити рӯзона пур шуд — пас аз нимшаб бисанҷед",
+        )
+
+    if str(data.get("valid") or "").lower() != "valid":
+        _alu_store(slug, uid, None)  # ✅ invalid → cache (баъд накӯшид)
+        return None
+    name = str(data.get("name") or data.get("nickname") or "").strip()
+    if not name or name.lower() == "na":
+        _alu_store(slug, uid, None)
+        return None
+    logger.info("ALU name-check ok slug=%s uid=%s nick=%s", slug, uid_only, name)
+    result = PlayerLookupResponse(found=True, uid=uid, game=label, nickname=name)
+    _alu_store(slug, uid, result)
+    return result
 
 
 # =====================================================================
@@ -543,6 +661,87 @@ async def _lookup_wzapi(uid: str, slug: str) -> PlayerLookupResponse:
 
 
 # =====================================================================
+# 🎮 ROBLOX — API-и расмии Roblox (ройгон, бе калид, аз сервер кор мекунад)
+# =====================================================================
+# Сабаби ҷудо кардан (09.12.2026, соҳиб: «барои чӣ номро намеёбад»):
+#   rubolx/roblox дар FireLoot нест, ALU ин бозиҳоро надорад, ва фолбэки
+#   wzapiinfo барои онҳо 500 медод (лоғ: wzapiinfo.vercel.app/get?uid=...
+#   → 500) → ҳамеша «Ник ёфт нашуд».
+#   API-и расмии Roblox аз сервер кор мекунад (санҷида шуд: 0.24s, HTTP 200).
+#   • rubolx = Username  → POST /v1/usernames/users
+#   • roblox  = Player ID → GET  /v1/users/{id}
+ROBLOX_SLUGS: set[str] = {"roblox", "rubolx"}
+_ROBLOX_API = "https://users.roblox.com/v1"
+
+
+async def _roblox_call(method: str, url: str, **kwargs: object) -> tuple[int, dict]:
+    """Як дархост ба API-и Roblox → (status, json). Барои тест: monkeypatch."""
+    async with httpx.AsyncClient(
+        timeout=_API_TIMEOUT,
+        headers={"User-Agent": _LOOKUP_UA, "Accept": "application/json"},
+    ) as client:
+        resp = await client.request(method, url, **kwargs)  # type: ignore[arg-type]
+        try:
+            data = resp.json()
+        except Exception:  # noqa: BLE001
+            data = {}
+        return resp.status_code, data if isinstance(data, dict) else {}
+
+
+def _roblox_not_found(uid: str, slug: str) -> PlayerLookupResponse:
+    return PlayerLookupResponse(
+        found=False, uid=uid, game=GAME_LABEL.get(slug, slug),
+        message="Ник ёфт нашуд",
+    )
+
+
+def _roblox_error(uid: str, slug: str, status: int) -> PlayerLookupResponse:
+    """API дастрас нест/хато дод → фарқ аз «ном вуҷуд надорад»."""
+    logger.warning("Roblox API ноком (HTTP %s) uid=%s", status, uid)
+    return PlayerLookupResponse(
+        found=False, uid=uid, game=GAME_LABEL.get(slug, slug),
+        message="Хатогии сервер — дубора кӯшиш кунед",
+    )
+
+
+async def _lookup_roblox(slug: str, uid: str) -> PlayerLookupResponse:
+    """Номи корбари Roblox аз API-и расмии Roblox (username ё user id)."""
+    label = GAME_LABEL.get(slug, slug)
+    try:
+        if slug == "rubolx":
+            status, data = await _roblox_call(
+                "POST",
+                f"{_ROBLOX_API}/usernames/users",
+                json={"usernames": [uid], "excludeBannedUsers": False},
+            )
+            if status != 200:
+                return _roblox_error(uid, slug, status)
+            rows = data.get("data")
+            if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
+                return _roblox_not_found(uid, slug)
+            row = rows[0]
+        else:
+            # roblox = рақами User ID (аз `_split_uid_zone` аллакай рақамҳо)
+            if not uid.isdigit():
+                return _roblox_not_found(uid, slug)
+            status, data = await _roblox_call("GET", f"{_ROBLOX_API}/users/{uid}")
+            if status == 404:
+                return _roblox_not_found(uid, slug)
+            if status != 200:
+                return _roblox_error(uid, slug, status)
+            row = data
+        # `name` = номи асосии корбар (ҳамон чизе ки дар бозӣ навишта мешавад)
+        nick = str(row.get("name") or row.get("displayName") or "").strip()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Roblox lookup хато uid=%s: %s", uid, exc)
+        return _roblox_error(uid, slug, 0)
+    if not nick:
+        return _roblox_not_found(uid, slug)
+    # Roblox минтақаҳо надорад → region = "" (dropdown иваз намешавад)
+    return PlayerLookupResponse(found=True, uid=uid, game=label, nickname=nick, region="")
+
+
+# =====================================================================
 # 🌍 МУАЙЯНКУНИИ МИНТАҚАИ ҲАҚИҚӢ — provider-и пуррӣ (мананди FireLoot)
 # =====================================================================
 # Ҳамон серверҳои бот барои Free Fire.
@@ -655,28 +854,68 @@ async def _detect_ff_region(uid: str) -> tuple[str, str]:
 # =====================================================================
 # 📡 ЭНДПОИНТ
 # =====================================================================
+def _drop_echo(resp: PlayerLookupResponse, uid: str, slug: str = "") -> PlayerLookupResponse:
+    """🚫 Агар «ном» = худи ID (echo аз манбаъ) → ҳамчун ёфт-нашуд баргардон.
+       Масалан blockman_go/imo/hypixel: ном = «1234567890» = худи input."""
+    # ✅ 09.12.2026: Roblox АЗ API-и расмӣ меёбад → номи дуруст ҲАМЧУНОН
+    #    баробари input аст (username «Magabek389» → name «Magabek389»).
+    #    Echo-check инҷо хато мекард: ҳамеша «Ник ёфт нашуд» медод.
+    #    (Нодурустии ном: API-и расмӣ барои номи номавҷуд `data: []`
+    #     бармегардонад, яъне echo имкон надорад.)
+    if slug in ROBLOX_SLUGS:
+        return resp
+    if resp.found and resp.nickname:
+        n = "".join(ch for ch in resp.nickname if not ch.isspace()).lower()
+        u = "".join(ch for ch in uid if not ch.isspace()).lower()
+        if n and n == u:
+            return PlayerLookupResponse(
+                found=False, uid=uid, game=resp.game, message="Ник ёфт нашуд",
+            )
+    return resp
+
+
 @router.get("/{slug}/lookup", response_model=PlayerLookupResponse)
 async def lookup_player(
     slug: str,
     uid: str = Query(..., min_length=3, max_length=64, description="Player ID / UID"),
     region: str = Query("", max_length=64, description="Минтақаи интихобшуда"),
+    db: Session = Depends(get_db),
 ):
     """
     Логини никном ба Player ID.
 
-    Тартибот (ҳамон бот): FireLoot → epep (FF) → wzapi.
+    Тартибот: FireLoot → 💠ALU Name Check (cache+gate) → epep/wzapi.
     """
+    return _drop_echo(await _lookup_impl(slug, uid, region, db), uid, slug)
+
+
+async def _lookup_impl(
+    slug: str, uid: str, region: str = "", db: Session | None = None
+) -> PlayerLookupResponse:
     uid = uid.strip()
 
     # ✅ Валидатсияи асосӣ (ҳамон бот: рақам, мин 8 — ё бо zone барои MLBB)
     uid_only, zone = _split_uid_zone(slug, uid)
-    digits = "".join(ch for ch in uid_only if ch.isdigit())
-    min_len = 7 if slug in GAMES_NEED_ZONE else 8
-    if not digits or len(digits) < min_len:
-        return PlayerLookupResponse(
-            found=False, uid=uid, game=GAME_LABEL.get(slug, slug),
-            message=f"ID нодуруст (фақат рақам, мин {min_len} рақам)",
-        )
+    if slug in TEXT_ID_GAMES:
+        # ✅ Бозии матнӣ: рақам лозим нест — танҳо дарозии мӯътабар
+        if not (3 <= len(uid_only) <= 64):
+            return PlayerLookupResponse(
+                found=False, uid=uid, game=GAME_LABEL.get(slug, slug),
+                message="ID нодуруст (3–64 ҳарф)",
+            )
+    else:
+        digits = "".join(ch for ch in uid_only if ch.isdigit())
+        min_len = 7 if slug in GAMES_NEED_ZONE else 8
+        if not digits or len(digits) < min_len:
+            return PlayerLookupResponse(
+                found=False, uid=uid, game=GAME_LABEL.get(slug, slug),
+                message=f"ID нодуруст (фақат рақам, мин {min_len} рақам)",
+            )
+
+    # 🎮 Roblox: расмии Roblox API — пеш аз FireLoot/ALU (онҳо ин бозиҳоро
+    #    надоранд) → суръат 0.24s ва натиҷаи дуруст ба ҷои «ёфт нашуд».
+    if slug in ROBLOX_SLUGS:
+        return await _lookup_roblox(slug, uid_only)
 
     # 1️⃣ FireLoot (ник + echo-и минтақа) + 🌍 детект минтақаи ҳақиқӣ
     #    Ҳар ду parallel → суръат нопадид намешавад.
@@ -726,6 +965,18 @@ async def lookup_player(
         result = None
     if result is not None:
         return result
+
+    # 1️⃣.5 💠 ALU Name Check — бозиҳои provider=aluu (FireLoot онҳоро надорад)
+    #     мисоли bigo → {"valid":"valid","name":"М Зоиров"}
+    #     ✅ GATE: танҳо бозиҳои ALU → quota (100/рӯз) беҳуда насохта шавад.
+    if db is None or _is_alu_game(db, slug):
+        try:
+            alu_result = await _lookup_alu(slug, uid)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("ALU lookup хато uid=%s: %s", uid, exc)
+            alu_result = None
+        if alu_result is not None:
+            return alu_result
 
     # 2️⃣ Фолбэкҳо
     return await _lookup_wzapi(uid, slug)

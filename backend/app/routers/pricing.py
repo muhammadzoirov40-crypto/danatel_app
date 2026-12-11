@@ -16,6 +16,8 @@ POST /api/admin/products/fill-costs   {"rate": 11}
 """
 from __future__ import annotations
 
+import asyncio
+import random
 from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -24,9 +26,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditLog, Product
+from app.models import AuditLog, Game, Product
 from app.routers.lookup import _fireloot
 from app.security import require_admin
+from app.services.delivery import _alu, _alu_configured
 
 router = APIRouter(
     prefix="/api/admin",
@@ -146,3 +149,134 @@ async def fill_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
         )
         db.commit()
     return {"updated": updated, "rate": payload.rate}
+
+
+# =====================================================================
+# 💠 НАРХИ ХАРИДИ ALU = ALU $ × курс (ФОИДАИ бозиҳои ALU)
+# =====================================================================
+
+
+@router.post("/products/fill-alu-costs")
+async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
+    """Пур кардани cost_tjs барои ҳамаи маҳсулотҳои provider=aluu:
+    cost = нархи воқеии ALU ($) × курси шумо.
+    ✅ РОЙГОН: /api/store/* quota надорад (танҳо game-check quota дорад).
+    Мувофиқат: `sku`-и мо == `providerDenom`-и ALU (санҷиш: 100%)."""
+    if not _alu_configured():
+        raise HTTPException(status_code=400, detail="ALU API танзим нашудааст")
+
+    # 1) ҳамаи бозиҳои бо маҳсулоти ALU
+    slugs = list(
+        db.scalars(
+            select(Game.slug)
+            .join(Product, Product.game_id == Game.id)
+            .where(Product.provider == "aluu", Product.is_active)
+            .distinct()
+        ).all()
+    )
+    if not slugs:
+        return {"updated": 0, "rate": payload.rate, "games": 0, "errors": 0}
+
+    # ⚠️ Транзаксияро БАЛОБАН: fetch-и дароз (дақиқаҳо бо 429-backoff) вагарна
+    #    PostgreSQL-ро «idle-in-transaction timeout» мекушад. `slugs` аллакай
+    #    ба рӯҳамон баромадааст → rollback бехатар; баъдан аз сари нав мекушем.
+    db.rollback()
+
+    # 2) Нархи зиндаи ALU ($) — ҳамзамон (6), ройгон, бе quota.
+    #    ⚠️ ALU store = 429 "Too many requests from this IP" → retry + backoff
+    #    (бо jitter), пас ГУЗАРИШИ ДУЮМ СУСТ барои номуваффақҳо.
+    sem = asyncio.Semaphore(6)
+    usd_by_key: dict[tuple[str, str], float] = {}
+    retried = 0
+    failed: set[str] = set()
+
+    def _store(slug: str, data: dict) -> None:
+        for it in data.get("data") or []:
+            if not isinstance(it, dict):
+                continue
+            denom = str(it.get("providerDenom") or "")
+            usd = float(it.get("price") or 0)
+            if denom and usd > 0:
+                usd_by_key[(slug, denom)] = usd
+
+    async def _get(slug: str, tries: int) -> dict | None:
+        """Нархи ALU ё None. 429 → backoff; хатогии дигар (404) → None."""
+        nonlocal retried
+        for attempt in range(tries):
+            try:
+                return await _alu("GET", f"/api/store/products/{slug}", timeout=25.0)
+            except Exception as exc:  # noqa: BLE001
+                msg = str(exc).lower()
+                if "too many requests" in msg or "429" in msg:
+                    retried += 1
+                    await asyncio.sleep(1.5 * (attempt + 1) + random.random() * 1.5)
+                    continue
+                return None
+        return None
+
+    async def _fetch(slug: str) -> None:
+        async with sem:
+            data = await _get(slug, 6)
+        if data is None:
+            failed.add(slug)
+            return
+        _store(slug, data)
+
+    await asyncio.gather(*(_fetch(s) for s in slugs))
+
+    # 🔄 Гузариши дуюм: ТАНҲО номуваффақҳо — СУСТ, як-ба-як (20s иҷозат
+    #    диҳед bucket пур шавад). Омехтаи 4 давр хеле дароз мешуд.
+    if failed:
+        await asyncio.sleep(20)
+        todo = sorted(failed)
+        failed.clear()
+        for slug in todo:
+            for _attempt in range(2):
+                data = await _get(slug, 1)
+                if data is not None:
+                    _store(slug, data)
+                    break
+                await asyncio.sleep(5.0)
+            else:
+                failed.add(slug)
+            await asyncio.sleep(1.5)
+
+    errors = len(failed)
+
+    # 3) синхрон: sku == providerDenom → cost = $ × курс
+    rate = Decimal(str(payload.rate))
+    updated = 0
+    rows = db.execute(
+        select(Product, Game.slug)
+        .join(Game, Game.id == Product.game_id)
+        .where(Product.provider == "aluu", Product.is_active)
+    ).all()
+    for pr, slug in rows:
+        usd = usd_by_key.get((slug, (pr.sku or "")))
+        if not usd:
+            continue
+        pr.cost_tjs = float(
+            (Decimal(str(usd)) * rate).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+        )
+        updated += 1
+
+    if updated:
+        db.add(
+            AuditLog(
+                action="alu_costs_filled",
+                entity="product",
+                entity_id="all",
+                details=f"{updated}× cost_tjs = ALU USD × {payload.rate:g}",
+            )
+        )
+        db.commit()
+    return {
+        "updated": updated,
+        "rate": payload.rate,
+        "games": len(slugs),
+        "matched": len(usd_by_key),
+        "errors": errors,
+        "retried": retried,
+    }

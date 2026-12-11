@@ -159,6 +159,8 @@ def _ensure_missing_columns() -> None:
             "receipt_text",
             "receipt_at",
             "access_token",
+            # 🔢 Миқдори зиёда → ҳисоби қисмҳои расида (09.12.2026)
+            "parts_done",
         ],
         "penalty_rounds": ["outcome","miss_reason","aim_x","aim_y","ball_x","ball_y","keeper_x","keeper_y","save_prob","speed_level","idempotency_key"],
         "game_ids": ["nickname"],
@@ -255,6 +257,8 @@ def _column_ddl(table: str, col: str) -> str | None:
         # 🎫 Токени дастрасии мизоҷи бе вуруд (муҳофизат аз IDOR)
         ("orders", "access_token"): "ALTER TABLE orders ADD COLUMN access_token VARCHAR(64)",
         ("orders", "player_nickname"): "ALTER TABLE orders ADD COLUMN player_nickname VARCHAR(128)",
+        # 🔢 Миқдори зиёда («N бор равонкун») — қисмҳои расида
+        ("orders", "parts_done"): "ALTER TABLE orders ADD COLUMN parts_done INTEGER NOT NULL DEFAULT 0",
         ("game_ids", "nickname"): "ALTER TABLE game_ids ADD COLUMN nickname VARCHAR(64)",
         ("games", "image_pad"): "ALTER TABLE games ADD COLUMN image_pad INTEGER NOT NULL DEFAULT 0",
     }

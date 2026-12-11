@@ -1,11 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  CircleCheck,
+  AlertTriangle,
   CirclePlus,
-  Clock,
-  Gamepad2,
-  Info,
-  Package,
+  Coins,
   PiggyBank,
   TrendingUp,
   Users,
@@ -13,13 +10,44 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { api } from "../../api/client";
-import type { AdminStats, ProfitStats } from "../../types";
-import { useApp } from "../../context/AppContext";
-import { Ic } from "../../components/Icons";
+import type { StatsOverview } from "../../types";
 import type { LiveEvent } from "../../hooks/useAdminLive";
 import { formatSm } from "../../utils/money";
+import {
+  EmptyState,
+  ErrorState,
+  MiniBars,
+  SkeletonCards,
+  StatCard,
+  Tabs,
+  type TabItem,
+  type Tone,
+} from "../../components/admin/Primitives";
 
-/** Омори умумӣ */
+/**
+ * 📊 ОМОР (бахши 1 — талаби соҳиб, 05.12.2026)
+ *
+ * 6 карт + филтри давра (Имрӯз | Ҳафта | Моҳ | Ҳама) + чарти рӯзона.
+ * Ҳолатҳо: боркунӣ (skeleton) → хатогӣ («Аз нав») → холӣ (кумак).
+ * Ранг: сабз = фоида, сурх = зиён, зард = огоҳинома.
+ */
+
+type Period = "today" | "week" | "month" | "all";
+
+const PERIODS: TabItem<Period>[] = [
+  { id: "today", label: "Имрӯз" },
+  { id: "week", label: "Ҳафта" },
+  { id: "month", label: "Моҳ" },
+  { id: "all", label: "Ҳама" },
+];
+
+/** Ранги фоида: + сабз / − сурх / 0 бетараф */
+function profitTone(v: number): Tone {
+  if (v > 0) return "green";
+  if (v < 0) return "red";
+  return "neutral";
+}
+
 export default function Dashboard({
   live,
   refreshKey,
@@ -27,103 +55,165 @@ export default function Dashboard({
   live?: LiveEvent | null;
   refreshKey?: number;
 } = {}) {
-  const { t } = useApp();
-  const [stats, setStats] = useState<AdminStats | null>(null);
-  const [profit, setProfit] = useState<ProfitStats | null>(null);
+  const [period, setPeriod] = useState<Period>("today");
+  const [data, setData] = useState<StatsOverview | null>(null);
   const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback((p: Period) => {
+    setLoading(true);
+    setErr("");
+    api
+      .statsOverview(p)
+      .then((d) => setData(d))
+      .catch((e) => setErr((e as Error)?.message ?? "Хатогии номаълум"))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
-    api
-      .stats()
-      .then(setStats)
-      .catch((e) => setErr((e as Error)?.message ?? t("error")));
-    // 💲 фоида — хатогӣ → садо намедиҳад (қисми боқимонда кор мекунад)
-    api
-      .profitStats()
-      .then(setProfit)
-      .catch(() => {});
-  }, [t]);
+    load(period);
+  }, [period, load]);
 
-  // 📡 Рақамҳо дар ҷояшон нав мешаванд (бе reload)
+  // 📡 Рақамҳо дар ҷояш нав мешаванд (бе reload)
   useEffect(() => {
     if (refreshKey == null || refreshKey === 0) return;
-    void api.stats().then(setStats).catch(() => undefined);
-    void api.profitStats().then(setProfit).catch(() => undefined);
-  }, [refreshKey]);
+    api.statsOverview(period).then(setData).catch(() => undefined);
+  }, [refreshKey, period]);
 
   useEffect(() => {
     const type = live?.msg.type;
-    if (type === "purchase_new" || type === "user_registered" || type === "balance_changed") {
-      void api.stats().then(setStats).catch(() => undefined);
-      void api.profitStats().then(setProfit).catch(() => undefined);
+    if (
+      type === "purchase_new" ||
+      type === "user_registered" ||
+      type === "balance_changed"
+    ) {
+      api.statsOverview(period).then(setData).catch(() => undefined);
     }
-  }, [live]);
+  }, [live, period]);
 
-  if (err) return <div className="card p-6 text-rose-600">{err}</div>;
-  if (!stats)
-    return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="card h-24 animate-pulse bg-slate-100" />
-        ))}
-      </div>
-    );
+  // ── 1) Хатогӣ ─────────────────────────────────────────────
+  if (err && !data) return <ErrorState message={err} onRetry={() => load(period)} />;
 
-  const cards: { label: string; value: string; icon: LucideIcon; tone: string }[] = [
+  // ── 2) Боркунӣ (баъди боркуниши аввал) ────────────────────
+  if (loading && !data) return <SkeletonCards count={6} />;
+
+  // ── 3) Холӣ ───────────────────────────────────────────────
+  if (data && data.orders === 0 && data.period === period) {
+    const noDataAtAll = data.orders === 0;
+    if (noDataAtAll && period !== "all") {
+      return (
+        <div className="space-y-3">
+          <Tabs items={PERIODS} value={period} onChange={setPeriod} ariaLabel="Давраи омор" />
+          <EmptyState
+            icon={CirclePlus}
+            title="Дар ин давра фармоиш нест"
+            hint="Давраи «Ҳама»-ро интихоб кунед ё вақтро тағир диҳед."
+          />
+        </div>
+      );
+    }
+  }
+
+  if (!data) return <SkeletonCards count={6} />;
+
+  const negative = data.profit_tjs < 0;
+
+  const cards: {
+    label: string;
+    value: string;
+    icon: LucideIcon;
+    tone: Tone;
+    sub?: string;
+  }[] = [
     {
-      label: t("revenueToday"),
-      value: formatSm(stats.revenue_today_tjs),
-      icon: Wallet,
-      tone: "bg-emerald-50 text-emerald-700",
+      label: "Фоида",
+      value: formatSm(data.profit_tjs),
+      icon: PiggyBank,
+      tone: profitTone(data.profit_tjs),
+      sub: data.orders ? `${data.paid_orders} пардохтшуда` : undefined,
     },
     {
-      label: t("revenue"),
-      value: formatSm(stats.revenue_total_tjs),
+      label: "Даромад",
+      value: formatSm(data.revenue_tjs),
       icon: TrendingUp,
-      tone: "bg-brand-50 text-brand-700",
-    },
-    /* 💲 ФОИДА = даромад − нархи харид (танҳо маҳсулотҳои бо cost_tjs) */
-    {
-      label: t("profitToday"),
-      value: profit ? formatSm(profit.profit_today_tjs) : "…",
-      icon: PiggyBank,
-      tone: "bg-teal-50 text-teal-700",
+      tone: "blue",
     },
     {
-      label: t("profitTotal"),
-      value: profit ? formatSm(profit.profit_total_tjs) : "…",
-      icon: PiggyBank,
-      tone: "bg-teal-100 text-teal-800",
+      label: "Харид",
+      value: formatSm(data.cost_tjs),
+      icon: Wallet,
+      tone: "yellow",
     },
-    { label: t("ordersToday"), value: String(stats.orders_today), icon: CirclePlus, tone: "bg-sky-50 text-sky-700" },
-    { label: t("ordersTotal"), value: String(stats.orders_total), icon: Package, tone: "bg-slate-100 text-slate-700" },
-    { label: t("pending"), value: String(stats.orders_pending), icon: Clock, tone: "bg-amber-50 text-amber-700" },
-    { label: t("paid"), value: String(stats.orders_paid), icon: CircleCheck, tone: "bg-emerald-50 text-emerald-700" },
-    { label: t("delivered"), value: String(stats.orders_delivered), icon: Gamepad2, tone: "bg-sky-50 text-sky-700" },
-    { label: t("users"), value: String(stats.users_total), icon: Users, tone: "bg-violet-50 text-violet-700" },
+    {
+      label: "Фармоишҳо",
+      value: String(data.orders),
+      icon: CirclePlus,
+      tone: "neutral",
+      sub: `${data.paid_orders} пардохтшуда`,
+    },
+    {
+      label: "Корбарони нав",
+      value: String(data.new_users),
+      icon: Users,
+      tone: "neutral",
+    },
+    {
+      label: "Фоидаи 1 фармоиш",
+      value: formatSm(data.avg_profit_per_order_tjs),
+      icon: Coins,
+      tone: profitTone(data.avg_profit_per_order_tjs),
+    },
   ];
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* 🗂 Филтри давра — скролл дар мобилӣ */}
+      <Tabs items={PERIODS} value={period} onChange={setPeriod} ariaLabel="Давраи омор" />
+
+      {err && <ErrorState message={err} onRetry={() => load(period)} />}
+
+      {/* 🃏 6 картҳои омор */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {cards.map((c) => (
-          <div key={c.label} className={`card p-4 ${c.tone}`}>
-            <div className="mb-1 opacity-80">
-              <Ic icon={c.icon} size="lg" strokeWidth={1.75} />
-            </div>
-            <div className="text-lg sm:text-xl font-bold leading-tight break-words">
-              {c.value}
-            </div>
-            <div className="text-xs opacity-80 mt-1">{c.label}</div>
-          </div>
+          <StatCard
+            key={c.label}
+            label={c.label}
+            value={c.value}
+            sub={c.sub}
+            icon={c.icon}
+            tone={c.tone}
+          />
         ))}
       </div>
 
-      {/* 💲 Таъкид: фоида танҳо бо нархи харид ҳисоб мешавад */}
-      {profit && profit.costed_products === 0 && (
-        <div className="card inline-flex items-start gap-2 border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
-          <Ic icon={Info} size="xs" className="mt-0.5 shrink-0" />
-          <span>{t("profitNoCost")}</span>
+      {/* 📈 Чарт: фоида дар ҳар соат (имрӯз) ё рӯз (боқимонда) */}
+      <div className="card p-4">
+        <div className="mb-3 flex items-baseline justify-between gap-2">
+          <h3 className="text-sm font-semibold">
+            {data.granularity === "hour" ? "Фоидаи соатӣ" : "Фоидаи рӯзона"}
+          </h3>
+          <span className={`text-xs font-medium ${negative ? "text-rose-600" : "text-emerald-600"}`}>
+            {formatSm(data.profit_tjs)}
+          </span>
+        </div>
+        <MiniBars
+          bars={data.daily.map((d) => ({ label: d.label, value: d.profit_tjs }))}
+          tone={negative ? "red" : "green"}
+        />
+        {data.daily.length === 0 && (
+          <p className="py-4 text-center text-xs opacity-50">Маълумот барои чарт нест</p>
+        )}
+      </div>
+
+      {/* 🟡 Огоҳинома: қисме аз даромад БЕ нархи харид → фоида баландтар нишон дода мешавад */}
+      {data.uncosted_revenue_tjs > 0 && (
+        <div className="card inline-flex items-start gap-2 border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+          <AlertTriangle size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            Даромади <b>{formatSm(data.uncosted_revenue_tjs)}</b> бе нархи
+            харид аст → фоида то ҳамин маблағ баландтар нишон дода мешавад.
+            Нархи харидро пур кунед, то фоидаи воқеӣ дақиқ шавад.
+          </span>
         </div>
       )}
     </div>

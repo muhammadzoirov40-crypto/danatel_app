@@ -104,9 +104,15 @@ def group_of(p) -> str:
         return "likes"
     if sku.startswith("voucher") or "voucher" in name or "ваучер" in name:
         return "vouchers"
+    # ✅ Номи махсус → бахш, БЕИЧОИ amount (соҳиб 05.12.2026: «diamond алоҳида,
+    #    cash алоҳида»). acecraft ҳамааш amount=0 буд → ҳамааш TO'PLAMLAR мешуд.
+    if "diamond" in name or "алмос" in name or "алмаз" in name or "💎" in name:
+        return "diamonds"
+    if "cash" in name or "м-каш" in name or "мкаш" in name or "💵" in name:
+        return "currency"
     amount = int(getattr(p, "amount", 0) or 0)
     if amount > 0:
-        return "diamonds" if "diamond" in name or "алмос" in name else "currency"
+        return "currency"
     if "pass" in name or "level" in name or "пропуск" in name:
         return "passes"
     return "packs"
