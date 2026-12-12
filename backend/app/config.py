@@ -46,6 +46,10 @@ class Settings(BaseSettings):
 
     # TELEGRAM
     TELEGRAM_BOT_TOKEN: str = ""
+    # 🤖 БОТИ ДУЮМ (талаби соҳиб 12.12.2026): «ҳардуяш кор кунад».
+    #    Холӣ → танҳо боти аввал. Ҳамон handler-ҳоро истифода мекунад,
+    #    аммо ҷудо polling мекунад (Dispatcher-и алоҳида + router-и нусха).
+    TELEGRAM_BOT_TOKEN_2: str = ""
     TELEGRAM_ADMIN_CHAT_ID: str = ""
 
     # ===== DC City (pay.dc.tj) — пардохти воқеӣ =====

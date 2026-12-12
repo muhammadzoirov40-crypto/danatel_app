@@ -1,6 +1,7 @@
 """Telegram Bot барои донати бозиҳо (aiogram 3)."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import tempfile
@@ -532,13 +533,67 @@ async def on_startup() -> None:
         logger.error("Telegram bot хатогӣ: %s", exc)
 
 
+def _clone_router(src: Router) -> Router:
+    """Нусхаи router бо ҲАМАИ handler-ҳо (барои боти дуюм).
+
+    aiogram як router-ро ба ду dispatcher намегузорад (``RuntimeError:
+    Router is already attached``), аз ин рӯ барои боти дуюм router-и
+    нусхабардоришуда месозем. Ҳамон callback-ҳо → ҳамон логика.
+    """
+    dst = Router()
+    for name, obj in src.__dict__.items():
+        handlers = getattr(obj, "handlers", None)
+        if not isinstance(handlers, list) or not handlers:
+            continue
+        target = dst.__dict__.get(name)
+        target_handlers = getattr(target, "handlers", None)
+        if isinstance(target_handlers, list):
+            target_handlers.extend(handlers)
+    # Под-routerҳо (ҳоло нест, аммо барои оянда)
+    for sub in src.sub_routers:
+        dst.include_router(_clone_router(sub))
+    return dst
+
+
+def _build_pairs() -> list[tuple[Bot, Dispatcher]]:
+    """Ботҳои фаъол + dispatcher-и ҳамон handler-ҳо."""
+    wanted: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for name in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_BOT_TOKEN_2"):
+        tok = (getattr(settings, name, "") or "").strip()
+        if not tok or tok.startswith("123456") or tok in seen:
+            continue
+        seen.add(tok)
+        wanted.append((name, tok))
+
+    pairs: list[tuple[Bot, Dispatcher]] = []
+    for idx, (name, _tok) in enumerate(wanted):
+        if idx == 0:
+            # Боти аввал — ҳамон bot/dp-и модулӣ (ҳамаи middleware-ҳо)
+            pairs.append((bot, dp))
+            continue
+        extra = Bot(
+            token=_tok,
+            default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        )
+        dp_extra = Dispatcher()
+        dp_extra.include_router(_clone_router(router))
+        logger.info("Боти дуюм сохта шуд (%s)", name)
+        pairs.append((extra, dp_extra))
+    return pairs
+
+
 async def run_bot() -> None:
-    """Оғози бот дар ҳолати polling.
+    """Оғози бот(ҳо) дар ҳолати polling.
 
     🔒 Танҳо ЯК worker метавонад polling кунад — вагарна Telegram
     ``TelegramConflictError`` медиҳад (ду кас ``getUpdates`` мегиранд).
     """
-    if not settings.TELEGRAM_BOT_TOKEN or settings.TELEGRAM_BOT_TOKEN.startswith("123456"):
+    _tok1 = (settings.TELEGRAM_BOT_TOKEN or "").strip()
+    _tok2 = (settings.TELEGRAM_BOT_TOKEN_2 or "").strip()
+    _ok1 = bool(_tok1) and not _tok1.startswith("123456")
+    _ok2 = bool(_tok2) and not _tok2.startswith("123456")
+    if not _ok1 and not _ok2:
         logger.warning("Бот хомӯш: TELEGRAM_BOT_TOKEN танзим нашудааст")
         return
 
@@ -556,9 +611,20 @@ async def run_bot() -> None:
         lock_fh.close()
         return
 
+    pairs = _build_pairs()
+    if not pairs:
+        logger.warning("Бот хомӯш: ҳеҷ токени дуруст ёфт нашуд")
+        lock_fh.close()
+        return
+
     await on_startup()
+    logger.info("Бот(ҳо) polling мекунад(анд): %d та", len(pairs))
     try:
-        await dp.start_polling(bot)
+        await asyncio.gather(*(d.start_polling(b) for b, d in pairs))
     finally:
-        await bot.session.close()
+        for b, _ in pairs:
+            try:
+                await b.session.close()
+            except Exception:  # noqa: BLE001
+                pass
         lock_fh.close()
