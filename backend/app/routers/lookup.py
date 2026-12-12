@@ -22,6 +22,7 @@ from app.config import settings
 from app.database import get_db
 from app.models import Game, Product
 from app.schemas import PlayerLookupResponse
+from app.services.alu_codes import alu_gamecode
 
 logger = logging.getLogger("lookup")
 
@@ -503,7 +504,10 @@ async def _lookup_alu(slug: str, uid: str) -> PlayerLookupResponse | None:
     if cached:
         return cached_val
 
-    params: dict[str, str] = {"code": slug, "characterId": uid_only}
+    # 💠 ALU кодҳои худашро дорад (`freefire_bd`, `pubgm` …) —
+    #    slug-и мо (`free-fire`) бевосита фиристода намешавад → табдил медиҳем.
+    alu_code = alu_gamecode(slug) or slug
+    params: dict[str, str] = {"code": alu_code, "characterId": uid_only}
     if zone:
         params["server_code"] = zone
     url = f"{settings.ALU_API_URL.rstrip('/')}/api/check/game-check"

@@ -46,7 +46,7 @@ from app.models import (
     OrderStatus,
     Product,
 )
-from app.services import coins, leakstudio, telegram_service, wallet
+from app.services import alu_codes, coins, leakstudio, telegram_service, wallet
 
 logger = logging.getLogger("delivery")
 
@@ -551,10 +551,18 @@ async def _alu(method: str, path: str, *, json: dict | None = None, timeout: flo
 async def _deliver_alu(db: Session, order: Order, product: Product, uid: str) -> None:
     """POST /api/v.1/create → pending | successful | хатогӣ (+ баргардон)."""
     slug = ""
-    game = db.get(Game, order.game_id) if order.game_id else None
-    if game is not None:
-        slug = game.slug
     sku = (product.sku if product else "") or ""
+    game = db.get(Game, order.game_id) if order.game_id else None
+    region = (product.region if product else "") or ""
+    # 💠 ALU: sku = "<gamecode>|<pack>" (намуна `freefire_bd|25`).
+    #    Ҳамин тавр (game_id, sku) ягона мемонад, вале бе `|` →
+    #    gamecode аз slug + минтақа ҳисоб мешавад.
+    if "|" in sku:
+        slug, sku = sku.split("|", 1)
+    elif game is not None:
+        # 💠 ALU кодҳои худашро дорад (`freefire_bd`, `pubgm` …) —
+        #    slug-и мо бевосита фиристода намешавад → бо минтақа табдил медиҳем.
+        slug = alu_codes.alu_gamecode(game.slug, region)
     if not _alu_configured():
         await _fail(db, order.id, "alu_not_configured", provider="aluu")
         return
