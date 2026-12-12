@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -69,46 +70,72 @@ def _geoip(ip: str, country_hint: str) -> tuple[str | None, str | None]:
     return country, None
 
 
+def _write_traffic(
+    db: Session,
+    user_id: int,
+    meta: dict[str, Any],
+    referral_code: str | None = None,
+) -> bool:
+    """Як маротиба навиштан. `IntegrityError` аз берун партофта мешавад."""
+    user = db.scalar(select(User).where(User.id == int(user_id)))
+    if user is None:
+        return False
+
+    raw_ip = str(meta.get("ip") or "")
+    ip_masked = mask_ip(raw_ip) if raw_ip else "—"
+    country, city = _geoip(raw_ip, str(meta.get("country_hint") or ""))
+    ua = str(meta.get("user_agent") or "")
+    channel = detect_channel(meta, referral_code)
+
+    row = db.scalar(select(UserTraffic).where(UserTraffic.user_id == user.id))
+    if row is None:
+        row = UserTraffic(user_id=user.id)
+        db.add(row)
+
+    # Танҳо майдонҳои холӣ навсозӣ мешаванд (маълумоти қаблӣ гум намешавад)
+    if not row.referral_code and referral_code:
+        row.referral_code = referral_code[:16]
+    # Такрори даъват / UTM-и воқеӣ «мустақим»-и пешинаро ислоҳ мекунад
+    if not row.channel or row.channel in ("other", "direct") or referral_code:
+        if channel != "direct" or referral_code:
+            row.channel = channel
+    if not row.country and country:
+        row.country = country
+    if not row.city and city:
+        row.city = city
+    # Агар қайди кӯҳна «Компютер»/«Дигар» гузошта бошад, маълумоти
+    # дақиқтари воридшавӣ онро ислоҳ мекунад (бе гум кардани дигар соҳаҳо).
+    if not row.device or row.device in ("Компютер", "—"):
+        row.device = _parse_device(ua)
+    if not row.browser or row.browser in ("Дигар", "—"):
+        row.browser = _parse_browser(ua)
+    if not row.ip_masked or row.ip_masked in ("—", "testclient", "unknown"):
+        row.ip_masked = ip_masked
+    db.commit()
+    return True
+
+
 def process_traffic(user_id: int, meta: dict[str, Any], referral_code: str | None = None) -> bool:
-    """Сабт/навсозии маълумоти манбаъ. Ҳеҷ гоҳ IP-и хомро намегузорад."""
+    """Сабт/навсозии маълумоти манбаъ. Ҳеҷ гоҳ IP-и хомро намегузорад.
+
+    `user_traffic` UNIQUE(user_id) дорад → ду login-и ҳамзамон метавонад
+    ҳамон сатрро дубора созад (race condition). Азҳамин лиҳоз бо такрори
+    кӯтоҳ ислоҳ мешавад, на бо хатогии 500 дар экран.
+    """
     db: Session = SessionLocal()
     try:
-        user = db.scalar(select(User).where(User.id == int(user_id)))
-        if user is None:
-            return False
-
-        raw_ip = str(meta.get("ip") or "")
-        ip_masked = mask_ip(raw_ip) if raw_ip else "—"
-        country, city = _geoip(raw_ip, str(meta.get("country_hint") or ""))
-        ua = str(meta.get("user_agent") or "")
-        channel = detect_channel(meta, referral_code)
-
-        row = db.scalar(select(UserTraffic).where(UserTraffic.user_id == user.id))
-        if row is None:
-            row = UserTraffic(user_id=user.id)
-            db.add(row)
-
-        # Танҳо майдонҳои холӣ навсозӣ мешаванд (маълумоти қаблӣ гум намешавад)
-        if not row.referral_code and referral_code:
-            row.referral_code = referral_code[:16]
-        # Такрори даъват / UTM-и воқеӣ «мустақим»-и пешинаро ислоҳ мекунад
-        if not row.channel or row.channel in ("other", "direct") or referral_code:
-            if channel != "direct" or referral_code:
-                row.channel = channel
-        if not row.country and country:
-            row.country = country
-        if not row.city and city:
-            row.city = city
-        # Агар қайди кӯҳна «Компютер»/«Дигар» гузошта бошад, маълумоти
-        # дақиқтари воридшавӣ онро ислоҳ мекунад (бе гум кардани дигар соҳаҳо).
-        if not row.device or row.device in ("Компютер", "—"):
-            row.device = _parse_device(ua)
-        if not row.browser or row.browser in ("Дигар", "—"):
-            row.browser = _parse_browser(ua)
-        if not row.ip_masked or row.ip_masked in ("—", "testclient", "unknown"):
-            row.ip_masked = ip_masked
-        db.commit()
-        return True
+        for attempt in range(3):
+            try:
+                return _write_traffic(db, user_id, meta, referral_code)
+            except IntegrityError:
+                db.rollback()
+                if attempt == 2:
+                    raise
+                logger.debug(
+                    "user_traffic рақобат буд — такрор #%d (user=%s)",
+                    attempt + 1, user_id,
+                )
+        return False
     except Exception:  # noqa: BLE001
         db.rollback()
         logger.warning("Трафики корбар %s сабт нашуд", user_id, exc_info=True)

@@ -98,6 +98,7 @@ def init_db() -> None:
 
     Base.metadata.create_all(bind=engine)
     _ensure_missing_columns()
+    _fix_serial_pk_tables()  # 🔧 «SERIAL»-и PG дар SQLite → PK ҳама NULL
     logger.info("Ҷадвалҳо тайёр (DB: %s)", "SQLite" if _using_sqlite else "PostgreSQL")
 
 
@@ -215,6 +216,110 @@ def _run_alter(table: str, col: str, ddl: str) -> None:
         logger.info("🔄 Миграция: илова шуд %s.%s", table, col)
     except Exception as exc:  # noqa: BLE001
         logger.error("❌ Миграция ноком %s.%s: %s", table, col, exc.__class__.__name__)
+
+
+def _fix_serial_pk_tables() -> None:
+    """🔧 Ислоҳи ҷадвалҳое, ки бо «SERIAL»-и PostgreSQL сохта шудаанд.
+
+    SQLite синтаксиси `SERIAL`-ро намефаҳмад → сутуни PK **ҳамеша NULL**
+    мемонад. Натиҷа: ORM сатрҳоро `None` мебинад, код фикр мекунад сатр
+    вуҷуд надорад → INSERT → `UNIQUE constraint failed: …` дар ҳар login
+    (2026-12-12: `user_traffic`, `game_ids`, `login_block_logs`).
+
+    Танҳо ҳангоми зарари равшан кор мекунад: ҷадвали моделӣ бошад ва
+    **ҳама** майдонҳои PK NULL бошанд. Маълумот нигоҳ дошта мешавад.
+    Ҳеҷ гоҳ оғози барномаро ноком намесозад.
+    """
+    import re as _re
+
+    from sqlalchemy import inspect as _inspect, text as _text
+
+    try:
+        with engine.connect() as cn:
+            found = cn.execute(_text(
+                "SELECT name, sql FROM sqlite_master "
+                "WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )).fetchall()
+    except Exception:  # noqa: BLE001
+        return
+
+    insp = _inspect(engine)
+    for name, sql in found:
+        if not sql or not _re.search(r"\bSERIAL\b", str(sql), _re.I):
+            continue
+        if name not in Base.metadata.tables:  # танҳо онҳое, ки модел дорад
+            continue
+        try:
+            pks = [c["name"] for c in insp.get_columns(name)
+                   if c.get("primary_key")]
+        except Exception:  # noqa: BLE001
+            continue
+        if not pks:
+            continue
+        pk = pks[0]
+        try:
+            with engine.connect() as cn:
+                total, filled = cn.execute(_text(
+                    f"SELECT COUNT(*), COUNT({pk}) FROM {name}"
+                )).fetchone()
+        except Exception:  # noqa: BLE001
+            continue
+        if not total or filled:  # PK пур аст → ҷадвал солим, дастназор
+            continue
+
+        logger.warning(
+            "🔧 %s: PK `%s` ҳамаи %d сатр NULL (SERIAL-и PostgreSQL) → "
+            "аз нав сохта мешавад", name, pk, total,
+        )
+        try:
+            # ҲАМА дар як транзаксия: RENAME → CREATE (аз модел) → COPY → DROP.
+            # SQLite DDL транзаксиялист → агар чизе ноком шавад, ҳама бармегардад
+            # ва маълумот гум НАМЕШАВАД.
+            from sqlalchemy.schema import CreateIndex, CreateTable
+
+            cols = [c["name"] for c in insp.get_columns(name)]
+            cols_no_pk = [c for c in cols if c != pk]
+            tbl = Base.metadata.tables[name]
+            create_sql = str(
+                CreateTable(tbl).compile(dialect=engine.dialect)
+            ).strip().rstrip(";")
+            # ⚠️ `CreateTable` танҳо CONSTRAINT-ҳоро медиҳад — INDEX-ҳо
+            #    (масалан `unique=True` → CREATE UNIQUE INDEX) алоҳида сохта
+            #    мешаванд. Бе онҳо UNIQUE-и user_id гум мешавад.
+            index_sqls = [
+                str(CreateIndex(ix).compile(dialect=engine.dialect)).strip().rstrip(";")
+                for ix in tbl.indexes
+            ]
+            old = f"{name}__serial_fix_old"
+
+            with engine.begin() as cn:
+                # аввал маълумотро мехонем (дар ҳамон транзаксия)
+                rows = [tuple(r) for r in cn.execute(
+                    _text(f'SELECT {", ".join(cols)} FROM "{name}"'))]
+                cn.execute(_text(f'DROP TABLE IF EXISTS "{old}"'))
+                cn.execute(_text(f'ALTER TABLE "{name}" RENAME TO "{old}"'))
+                cn.execute(_text(create_sql))
+                for idx_sql in index_sqls:
+                    cn.execute(_text(idx_sql))
+                # маълумотро мегузорем (бе PK — худаш пур мешавад)
+                if rows and cols_no_pk:
+                    ph = ", ".join(f":p{i}" for i in range(len(cols_no_pk)))
+                    stmt = _text(
+                        f'INSERT INTO "{name}" ({", ".join(cols_no_pk)}) '
+                        f"VALUES ({ph})"
+                    )
+                    for row in rows:
+                        data = dict(zip(cols, row))
+                        cn.execute(stmt, {
+                            f"p{i}": data[c]
+                            for i, c in enumerate(cols_no_pk)
+                        })
+                cn.execute(_text(f'DROP TABLE IF EXISTS "{old}"'))
+
+            logger.info("✅ %s аз нав сохта шуд (%d сатр нигаҳдорӣ шуд)",
+                        name, len(rows))
+        except Exception as exc:  # noqa: BLE001
+            logger.error("❌ Ислоҳи %s ноком: %s", name, exc.__class__.__name__)
 
 
 def _auto_column_ddl(table_name: str, col) -> str | None:  # noqa: ANN001
