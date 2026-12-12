@@ -241,7 +241,9 @@ def _run(dsn: str) -> None:
 def start_listener() -> None:
     """Оғози thread-и LISTEN (танҳо PostgreSQL + бе `DISABLE_REALTIME=1`)."""
     global _thread
-    if os.getenv("DISABLE_REALTIME", "0") == "1":
+    # ⚠️ Аз `settings` хонда мешавад (на `os.getenv`): pydantic env_file
+    #    ба os.environ намерасад → вагарна .env нодида гирифта мешуд.
+    if settings.DISABLE_REALTIME:
         logger.info("📡 realtime хомӯш (DISABLE_REALTIME=1)")
         return
     dsn = _dsn()

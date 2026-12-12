@@ -158,6 +158,19 @@ class Settings(BaseSettings):
     #    (ба ҷои он → хатогиҳои иттилоотӣ). Барои рушд: ENABLE_DOCS=true
     ENABLE_DOCS: bool = True
 
+    # ===== ⚙️ ХОМУШКУНИҲО (аз .env) =====
+    # ⚠️ БОЯД АЗ `settings` ХОНДА ШАВАД, на аз `os.getenv`:
+    #    pydantic-и `env_file=".env"` ба `os.environ` НАМЕРАСАД →
+    #    `os.getenv("DISABLE_REALTIME")` ҳамеша холӣ бармегардад ва
+    #    танзими .env нодида гирифта мешавад (мас.: realtime ҳар 3s
+    #    ба PostgreSQL-и нодуруст мезанад → Traceback дар лог).
+    DISABLE_REALTIME: bool = False
+    DISABLE_CATALOG_SYNC: bool = False
+    DISABLE_DELIVERY: bool = False
+    DISABLE_TELEGRAM: bool = False
+    # 📦 Масири файли APK (холӣ → frontend/dist)
+    APK_FILE: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )

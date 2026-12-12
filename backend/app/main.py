@@ -174,7 +174,7 @@ async def on_startup() -> None:
     logger.info("✅ danatel API оғоз ёфт")
 
     # 🔄 Ҳамоҳангсозии каталоги FireLoot: минтақаҳои нав (маҳсулотҳо + нарх)
-    if os.getenv("DISABLE_CATALOG_SYNC", "0") != "1":
+    if not settings.DISABLE_CATALOG_SYNC:
         try:
             from app.database import SessionLocal
             from app.services.catalog_sync import sync_catalog
@@ -186,7 +186,7 @@ async def on_startup() -> None:
 
     # 🎮 Иҷрои худкори фармоишҳои пардохтшуда (FireLoot) + сикли санҷиш.
     #    Агар FIRELOOT_API_KEY набошад — poller худаш хомӯш мемонад.
-    if os.getenv("DISABLE_DELIVERY", "0") != "1":
+    if not settings.DISABLE_DELIVERY:
         from app.services import delivery
 
         asyncio.create_task(delivery.poller_loop())
@@ -218,7 +218,7 @@ async def on_startup() -> None:
         logger.warning("ALU: санҷиши конфиг ноком шуд", exc_info=True)
 
     # Оғози Telegram Bot дар ҳолати алоҳида
-    if os.getenv("DISABLE_TELEGRAM", "0") != "1":
+    if not settings.DISABLE_TELEGRAM:
         if alu_blockers:
             logger.critical(
                 "🚫 Telegram bot ОҒОЗ НАКУРД (talabi №3): %s",

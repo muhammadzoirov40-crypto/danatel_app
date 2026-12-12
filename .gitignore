@@ -39,3 +39,11 @@ frontend/public/AutoDonat-v1.0-debug.apk
 # ===== Танзимоти бозиҳо (маълумоти кории админ — ба git НАМЕРАВАД) =====
 backend/regions_enabled.json
 backend/penalty_config.json
+
+# ===== Скриптҳои якдафъаинаи санҷишӣ (дар коргири) =====
+/_*.py
+/_*.json
+
+# ===== Захираҳои маҳаллӣ (ба GitHub-и алоҳида мераванд) =====
+backups/
+backend/.env.bak-*

@@ -15,6 +15,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 
+from app.config import settings
 from app.models import User
 from app.security import require_admin
 
@@ -25,7 +26,9 @@ APK_NAME = "AutoDonat-v1.0-debug.apk"
 
 def apk_file_path() -> str:
     """Масири файли APK: аввал AppConfig APK_FILE, вагарна frontend/dist."""
-    env = os.getenv("APK_FILE")
+    # ⚠️ Аз `settings` (na `os.getenv`) — pydantic env_file ба os.environ
+    #    намerasad, вагарна APK_FILE аз .env нodida girifta meshud.
+    env = settings.APK_FILE
     if env:
         return env
     # __file__ = backend/app/routers/apk.py → 4 сатр боло = рути лоиҳа
