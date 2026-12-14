@@ -36,6 +36,8 @@ from app.routers import (
     webhook,
     ws,
 )
+from app.routers import admin_alu
+from app.routers import markup_admin
 from app.security import require_admin
 
 logging.basicConfig(
@@ -91,8 +93,10 @@ async def security_headers(request, call_next):
     """Сарлавияҳои бехатарии браузер (ба CORS таъсир намерасонад)."""
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    # ⚠️ X-Frame-Options: DENY НАГУЗОШТАН — сайт бояд дар iframe (масалан
+    #    extension-и Mobile Simulator / responsive-санҷиш) кушода шавад.
+    #    Барои роҳҳои ҳассос танҳо Referrer-Policy + nosniff кофӣ аст.
     return response
 
 # ========================== Роутерҳо ==========================
@@ -108,6 +112,8 @@ app.include_router(admin_extra.router)
 app.include_router(user_prices.router)
 app.include_router(apk.router)
 app.include_router(pricing.router)
+app.include_router(admin_alu.router)
+app.include_router(markup_admin.router)
 app.include_router(reviews.router)
 app.include_router(bonus.router)
 app.include_router(bonus.admin_router)
@@ -183,6 +189,15 @@ async def on_startup() -> None:
                 await sync_catalog(db)
         except Exception:  # noqa: BLE001
             logger.warning("🔄 Ҳамоҳангсозии каталог ноком шуд", exc_info=True)
+
+    # 💠 Ҷадвалбандии синхрони ALU: ҳар N соат (alu_settings.auto_sync_hours)
+    #    нархи харид/фурӯш аз рӯи нархи зиндаи ALU нав мешавад + бастаҳои нав
+    #    бе дубликат илова мешаванд. Аввал 90 сония сабр → барнома месозад.
+    if not settings.DISABLE_ALU_SYNC and (settings.ALU_API_KEY or "").strip():
+        from app.services import alu_sync
+
+        asyncio.create_task(alu_sync.alu_sync_loop())
+        logger.info("💠 Ҷадвали синхрони ALU оғоз ёфт")
 
     # 🎮 Иҷрои худкори фармоишҳои пардохтшуда (FireLoot) + сикли санҷиш.
     #    Агар FIRELOOT_API_KEY набошад — poller худаш хомӯш мемонад.

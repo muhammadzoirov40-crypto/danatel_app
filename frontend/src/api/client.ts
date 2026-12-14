@@ -11,7 +11,10 @@ import type {
   BalanceInfo,
   AluBalance,
   AluPrices,
+  AluStatus,
   AluSummary,
+  AluSyncSettings,
+  AluSyncStart,
   BalanceTx,
   BonusHistoryItem,
   BonusTier,
@@ -655,6 +658,32 @@ export const api = {
     request<AluPrices>(
       `/admin/alu/prices?game=${encodeURIComponent(game)}&rate=${encodeURIComponent(String(rate))}`,
     ),
+  /** 💠 Танзимоти синхрони худкори ALU + омори каталог */
+  aluSettings: () => request<AluSyncSettings>("/admin/alu/settings"),
+  /** 💠 Навсозии танзимот (курсҳо, реҷаи нарх, ҷадвал, бастаҳои нав) */
+  aluUpdateSettings: (payload: Partial<AluSyncSettings>) =>
+    request<{ ok: boolean } & AluSyncSettings>("/admin/alu/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  /** 💠 Синхрони фаврӣ — ДАР ПАСЗАМИНА (натиҷа дар aluStatus → last_sync) */
+  aluSyncNow: () => request<AluSyncStart>("/admin/alu/sync", { method: "POST" }),
+  /** 💠 Вазъи интеграсия: калидҳо, webhook, охирин синхрон */
+  aluStatus: () => request<AluStatus>("/admin/alu/status"),
+  /** 📈 Наценка — overview */
+  markupOverview: () => request<any>("/admin/markup/overview"),
+  markupSetGlobal: (payload: { percent: number; apply?: boolean }) =>
+    request<any>("/admin/markup/global", { method: "PUT", body: JSON.stringify(payload) }),
+  markupSetGame: (gameId: number, payload: { percent: number | null; apply?: boolean }) =>
+    request<any>(`/admin/markup/game/${gameId}`, { method: "PUT", body: JSON.stringify(payload) }),
+  markupSetProduct: (productId: number, payload: { percent: number | null; apply?: boolean }) =>
+    request<any>(`/admin/markup/product/${productId}`, { method: "PUT", body: JSON.stringify(payload) }),
+  markupPreview: (payload: { scope: "global"|"game"|"product"; scope_id?: number|null; percent: number|null }) =>
+    request<any>("/admin/markup/preview", { method: "POST", body: JSON.stringify(payload) }),
+  markupRecalc: (gameId?: number) =>
+    request<any>(`/admin/markup/recalc${gameId ? `?game_id=${gameId}` : ""}`, { method: "POST" }),
+  markupHistory: () => request<any>("/admin/markup/history"),
+  markupProducts: (gameId: number) => request<any>(`/admin/markup/products?game_id=${gameId}`),
   flCatalog: () => request<FirelootCatalog>("/admin/fireloot/catalog"),
   flSync: () =>
     request<{ created: number; adopted: number; attached: number }>(

@@ -31,9 +31,15 @@ def _default_products(g: Game) -> list[Product]:
     """Маҳсулотҳои минтақаи пешфарз — барои омори промо-кортоҳои асосӣ.
 
     "" = маҳсулоти дастӣ / бозии якминтақаӣ (PUBG …) — ҳамеша дохил мешавад.
+    ⚠️ Агар минтақаи пешфарз маҳсулот надошта бошад (бозии серминтақаӣ
+    бе DEFAULT_REGION) → ҳамаи маҳсулоти фаъол, то корти асосӣ
+    һеҷ гоҳ нарх/шумори холӣ нишон надиҳад.
     """
     dflt = DEFAULT_REGION.get(g.slug)
-    return [p for p in g.products if p.is_active and (not p.region or p.region == dflt)]
+    matched = [p for p in g.products if p.is_active and (not p.region or p.region == dflt)]
+    if matched:
+        return matched
+    return [p for p in g.products if p.is_active]
 
 
 @router.get("/games", response_model=list[GameOut])
@@ -234,6 +240,17 @@ async def game_detail(
         regions = await regions_for_slug(game.slug)
     except Exception:  # noqa: BLE001
         regions = []
+    # 🔙 Фолбэк: аз маҳсулотҳои мо бо талабкунандаи FireLoot
+    #    (фильтр аз номе маҳсулот ва minimal 2 минтақа — бояд интихоб пешкарда шуд)
+    if not regions:
+        seen: list[str] = []
+        for p in game.products:
+            r = (p.region or "").strip()
+            if p.is_active and r and r not in _off and r not in seen:
+                seen.append(r)
+        if len(seen) >= 2:
+            dflt = DEFAULT_REGION.get(game.slug)
+            regions = ([dflt] if dflt in seen else []) + sorted(r for r in seen if r != dflt)
 
     return GameDetailOut(
         id=game.id,

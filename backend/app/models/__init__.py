@@ -239,6 +239,8 @@ class Game(Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     # Фазои дохилӣ барои лого (px) — баъзе расмҳо васеъ ҳастанд
     image_pad: Mapped[int] = mapped_column(Integer, default=0)
+    # 📈 Наценкаи инфиродӣ барои бозӣ (%) — NULL = аз умумӣ истифода шавад
+    markup_percent: Mapped[float | None] = mapped_column(Numeric(8, 2), nullable=True)
 
     products: Mapped[list["Product"]] = relationship(
         back_populates="game", cascade="all, delete-orphan", order_by="Product.sort_order"
@@ -299,6 +301,14 @@ class Product(Base):
     ls_kind: Mapped[str] = mapped_column(
         String(16), default="", server_default=text("''")
     )
+    # 💠 Нархи охирини ALU ($) барои ин баста — барои ҳамоҳангсозии худкор:
+    #    NULL = ҳанӯз синхрон нашуда (баъди синхрони аввал нархи дастӣ
+    #    ДАСТӢ ғайр намешавад), қиммати дигар → нархи ALU иваз шудааст
+    #    → нархи мо аз рӯи қоидаи интихобшуда нав мешавад.
+    #    Автомиграция: database._ensure_missing_columns сутуро илова мекунад.
+    alu_usd: Mapped[float | None] = mapped_column(Numeric(12, 4), nullable=True)
+    # 📈 Наценкаи инфиродӣ барои маҳсулот (%) — NULL = аз бозӣ/умумӣ
+    markup_percent: Mapped[float | None] = mapped_column(Numeric(8, 2), nullable=True)
 
     game: Mapped["Game"] = relationship(back_populates="products")
 
@@ -996,6 +1006,56 @@ class BonusSettingsAudit(Base):
     new_threshold_diram: Mapped[int] = mapped_column(Integer)
     new_percent: Mapped[int] = mapped_column(Integer)
     ip: Mapped[str | None] = mapped_column(String(64))
+
+
+# =====================================================================
+# ⚙️ ТАНЗИМОТИ ҲАМОҲАНГСОЗИИ ALU (нарх, наценка, ҷадвал)
+# =====================================================================
+
+
+class MarkupHistory(Base):
+    """Таърихи тағйироти наценка (global / game / product)."""
+
+    __tablename__ = "markup_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    scope: Mapped[str] = mapped_column(String(16), index=True)  # global|game|product
+    scope_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    old_percent: Mapped[float | None] = mapped_column(Numeric(8, 2), nullable=True)
+    new_percent: Mapped[float | None] = mapped_column(Numeric(8, 2), nullable=True)
+    admin_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class AluSettings(Base):
+    """Танзимоти ягона (як сатр, id=1) барои синхрони каталоги ALU.
+
+    pricing_mode:
+      * "preserve" — нархи ALU иваз шуд → нархи мо **тоҷир** мемонад
+        (нархи ҷорӣ × нисбати нав) — ДАСТӢ иваз кардани нархҳо ҳифз мешавад.
+      * "rate"     — price = ALU($) × retail_rate (формулаи оддӣ).
+      * "markup"   — price = харид × (1 + markup_percent/100) + markup_fixed
+        (наценкаи ФОИЗӢ ва ФИКСИРАВИДА).
+    """
+
+    __tablename__ = "alu_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # 💲 Курс: ALU $ → сомонӣ барои НАРХИ ХАРИД (пешфарз 11, ҳамон импорт)
+    cost_rate: Mapped[float] = mapped_column(Numeric(12, 4), default=11.0, server_default=text("11"))
+    # 💲 Курс: ALU $ → сомонӣ барои НАРХИ ФУРӮШ (только pricing_mode="rate")
+    retail_rate: Mapped[float] = mapped_column(Numeric(12, 4), default=42.0, server_default=text("42"))
+    # 📈 Наценка: ФОИЗ (%) ва ФИКС (сомонӣ барои як баста)
+    markup_percent: Mapped[float] = mapped_column(Numeric(8, 2), default=0.0, server_default=text("0"))
+    markup_fixed: Mapped[float] = mapped_column(Numeric(12, 2), default=0.0, server_default=text("0"))
+    # 🎯 Қоидаи ҳисоби нархи фурӯш
+    pricing_mode: Mapped[str] = mapped_column(String(16), default="preserve", server_default=text("'preserve'"))
+    # 🕐 Ҷадвал: ҳар N соат синхрони худкор (0 = хомӯш)
+    auto_sync_hours: Mapped[int] = mapped_column(Integer, default=6, server_default=text("6"))
+    # ➕ Бастаҳои НАВ аз ALU ба каталог илова шаванд (бе дубликат — UNIQUE)
+    add_new_packs: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 # =====================================================================

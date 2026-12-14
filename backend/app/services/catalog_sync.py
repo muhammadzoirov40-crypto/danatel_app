@@ -293,6 +293,15 @@ async def sync_catalog(db: Session) -> dict[str, int]:
                 if rate is None:
                     logger.info("🔄 %s/%s: бе таъиноти нарх — сохта нашуд", slug, reg)
                     continue
+                from app.services.alu_sync import bare_name  # noqa: PLC0415 (бе доираи динамикӣ)
+
+                # 🚫 Автоматии анти-дубликат: ҳамон бозӣ + ҳамон минтақа +
+                #    ҳамон ном + ҳамон номинал аллакай мавҷуд аст.
+                have = {
+                    (str(mp.region or "").strip().lower(), bare_name(mp.name_tj), int(mp.amount or 0))
+                    for mp in existing
+                    if mp.is_active
+                }
                 items_sorted = sorted(
                     items,
                     key=lambda it: (order.get(str(it.get("category")).lower(), 3), _amount_of(it)),
@@ -302,6 +311,9 @@ async def sync_catalog(db: Session) -> dict[str, int]:
                     if not made:
                         continue
                     name, amount = made
+                    if (reg.strip().lower(), bare_name(name), amount) in have:
+                        summary["dup_blocked"] = summary.get("dup_blocked", 0) + 1
+                        continue
                     try:
                         usd = float(it.get("price") or 0)
                     except (TypeError, ValueError):
@@ -321,6 +333,7 @@ async def sync_catalog(db: Session) -> dict[str, int]:
                     try:
                         db.commit()
                         summary["created"] += 1
+                        have.add((reg.strip().lower(), bare_name(name), amount))
                     except IntegrityError:
                         db.rollback()  # worker-и дигар пештар сохт
         except Exception:  # noqa: BLE001

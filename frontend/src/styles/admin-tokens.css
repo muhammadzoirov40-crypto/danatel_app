@@ -441,6 +441,104 @@
   opacity: 1;
 }
 
+/* ── 1b. Сайдбар (десктоп) — менюи асосии 8 бахш ───────── */
+.ad-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ad-s1);
+}
+.ad-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--ad-tap);
+  padding: 0 14px;
+  border-radius: var(--ad-r-ctrl);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ad-text);
+  font-size: var(--ad-fs-body);
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background-color var(--ad-t),
+    color var(--ad-t),
+    border-color var(--ad-t),
+    transform var(--ad-t);
+}
+.ad-nav__item:hover {
+  background: var(--ad-press);
+}
+.ad-nav__item:active {
+  transform: scale(0.99);
+}
+.ad-nav__item[aria-pressed="true"] {
+  background: var(--ad-primary);
+  border-color: var(--ad-primary);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28);
+}
+.ad-nav__count {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: var(--ad-r-pill);
+  background: var(--ad-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ad-nav__item[aria-pressed="true"] .ad-nav__count {
+  background: rgba(255, 255, 255, 0.28);
+}
+/* Зербахшҳо — танҳо дар он бахше, ки кушода аст */
+.ad-nav__subs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--ad-border);
+}
+.ad-nav__sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ad-muted);
+  font-size: var(--ad-fs-label);
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background-color var(--ad-t),
+    color var(--ad-t);
+}
+.ad-nav__sub:hover {
+  background: var(--ad-press);
+  color: var(--ad-text);
+}
+.ad-nav__sub[aria-pressed="true"] {
+  background: var(--ad-primary-soft);
+  color: var(--ad-primary-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-nav__item,
+  .ad-nav__sub {
+    transition: none;
+  }
+}
+
 /* ── 2. StatCard ───────────────────────────────────────── */
 .ad-stat {
   display: flex;

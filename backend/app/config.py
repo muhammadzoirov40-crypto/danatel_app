@@ -166,6 +166,8 @@ class Settings(BaseSettings):
     #    ба PostgreSQL-и нодуруст мезанад → Traceback дар лог).
     DISABLE_REALTIME: bool = False
     DISABLE_CATALOG_SYNC: bool = False
+    # 💠 Ҷадвалбандии синхрони ALU (ҳар N соат аз alu_settings.auto_sync_hours)
+    DISABLE_ALU_SYNC: bool = False
     DISABLE_DELIVERY: bool = False
     DISABLE_TELEGRAM: bool = False
     # 📦 Масири файли APK (холӣ → frontend/dist)

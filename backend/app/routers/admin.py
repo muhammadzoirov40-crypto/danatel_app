@@ -1,11 +1,12 @@
 """Роутери Admin Panel — идора кардани фармоишҳо, бозиҳо, нархҳо."""
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
 from app.database import get_db
@@ -82,7 +83,14 @@ def list_orders(
     offset: int = 0,
     db: Session = Depends(get_db),
 ):
-    q = select(Order).order_by(Order.created_at.desc()).offset(offset).limit(limit)
+    q = (
+        select(Order)
+        # 🚀 N+1 → 2 запроса: game/product грузим вместе со списком
+        .options(selectinload(Order.game), selectinload(Order.product))
+        .order_by(Order.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
     if status:
         q = q.where(Order.status == status)
     orders = db.scalars(q).all()
@@ -96,8 +104,8 @@ def list_orders(
             payment_method=o.payment_method,
             dc_payment_url=o.dc_payment_url,
             created_at=o.created_at,
-            game_name=o.game.get_name("tj"),
-            product_name=o.product.get_name("tj"),
+            game_name=o.game.get_name("tj") if o.game else "",
+            product_name=o.product.get_name("tj") if o.product else "",
             # 🧾 Чеки пардохти корбар (расм/матн)
             receipt_file=o.receipt_file,
             receipt_text=o.receipt_text,
@@ -365,9 +373,16 @@ async def alu_balance():
         data = await _alu("GET", "/api/v.1/balance", timeout=30.0)
     except Exception as exc:  # noqa: BLE001
         # мисали 403 → «alu_IP_WHITELIST_REQUIRED» (IP-и сервер дар aluu.in whitelist нест)
+        # мисали 401 → «Invalid API key» (калиди ALU_API_KEY дуруст нест)
+        hint = ""
+        low = str(exc).lower()
+        if "invalid api key" in low or "api key required" in low:
+            hint = " — калиди ALU_API_KEY дуруст нест, онро аз профили aluu.in нав кунед"
+        elif "whitelist" in low:
+            hint = " — IP-и сервер бояд дар aluu.in whitelist шуда бошад"
         raise HTTPException(
-            status_code=502, detail=f"ALU дастрас нест ({exc})"
-        )
+            status_code=502, detail=f"ALU дастрас нест ({exc}){hint}"
+        ) from exc
     # Шакли ҷавоб: {"success":true,"data":{"wallet_balance":10.765,"currency":"USD"}}
     inner = data.get("data") if isinstance(data.get("data"), dict) else data
     bal = inner.get("wallet_balance", inner.get("balance"))
@@ -444,13 +459,20 @@ async def leakstudio_packages():
     """
     if not leakstudio.configured():
         raise HTTPException(status_code=400, detail="LEAKSTUDIO_API_KEY нест")
+    # 🚀 Дархостҳо ба як вақт (gather) → 5 × ~0.5s ба ~0.6s (на 2.7s)
+    results = await asyncio.gather(
+        *(leakstudio.packages(kind) for kind in leakstudio.KINDS),
+        return_exceptions=True,
+    )
     packages: dict[str, list] = {}
     errors: dict[str, str] = {}
-    for kind in leakstudio.KINDS:
-        try:
-            packages[kind] = await leakstudio.packages(kind)
-        except leakstudio.LSError as exc:  # noqa: BLE001 — як хатоҳамаро накушад
-            errors[kind] = exc.code
+    for kind, res in zip(leakstudio.KINDS, results):
+        if isinstance(res, leakstudio.LSError):
+            errors[kind] = res.code  # як хато (масалан 522) боқимондаро намекушад
+        elif isinstance(res, BaseException):
+            errors[kind] = type(res).__name__
+        else:
+            packages[kind] = res
     out: dict[str, object] = {"configured": True, "packages": packages}
     if errors:
         out["errors"] = errors

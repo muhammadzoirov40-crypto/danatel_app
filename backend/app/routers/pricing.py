@@ -165,20 +165,22 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
     if not _alu_configured():
         raise HTTPException(status_code=400, detail="ALU API танзим нашудааст")
 
-    # 1) ҳамаи бозиҳои бо маҳсулоти ALU
-    slugs = list(
-        db.scalars(
-            select(Game.slug)
-            .join(Product, Product.game_id == Game.id)
-            .where(Product.provider == "aluu", Product.is_active)
-            .distinct()
+    # 1) ҳамаи кодҳои ALU: sku = "<code>|<denom>" → "code".
+    #    ⚠️ Ислоҳии 13.12.2026: қаблан `Game.slug` («pubg-mobile») ба
+    #    /api/store/products/* фиристода мешуд, вале он коди ALU
+    #    («pubgm») мехоҳад → count=0 → 0 маҳсулот пур мешуд.
+    codes = sorted({
+        (s or "").split("|", 1)[0]
+        for (s,) in db.execute(
+            select(Product.sku).where(Product.provider == "aluu", Product.sku != "")
         ).all()
-    )
-    if not slugs:
+        if s and "|" in s
+    })
+    if not codes:
         return {"updated": 0, "rate": payload.rate, "games": 0, "errors": 0}
 
     # ⚠️ Транзаксияро БАЛОБАН: fetch-и дароз (дақиқаҳо бо 429-backoff) вагарна
-    #    PostgreSQL-ро «idle-in-transaction timeout» мекушад. `slugs` аллакай
+    #    PostgreSQL-ро «idle-in-transaction timeout» мекушад. `codes` аллакай
     #    ба рӯҳамон баромадааст → rollback бехатар; баъдан аз сари нав мекушем.
     db.rollback()
 
@@ -190,21 +192,21 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
     retried = 0
     failed: set[str] = set()
 
-    def _store(slug: str, data: dict) -> None:
+    def _store(code: str, data: dict) -> None:
         for it in data.get("data") or []:
             if not isinstance(it, dict):
                 continue
             denom = str(it.get("providerDenom") or "")
             usd = float(it.get("price") or 0)
             if denom and usd > 0:
-                usd_by_key[(slug, denom)] = usd
+                usd_by_key[(code, denom)] = usd
 
-    async def _get(slug: str, tries: int) -> dict | None:
+    async def _get(code: str, tries: int) -> dict | None:
         """Нархи ALU ё None. 429 → backoff; хатогии дигар (404) → None."""
         nonlocal retried
         for attempt in range(tries):
             try:
-                return await _alu("GET", f"/api/store/products/{slug}", timeout=25.0)
+                return await _alu("GET", f"/api/store/products/{code}", timeout=25.0)
             except Exception as exc:  # noqa: BLE001
                 msg = str(exc).lower()
                 if "too many requests" in msg or "429" in msg:
@@ -214,15 +216,15 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
                 return None
         return None
 
-    async def _fetch(slug: str) -> None:
+    async def _fetch(code: str) -> None:
         async with sem:
-            data = await _get(slug, 6)
+            data = await _get(code, 6)
         if data is None:
-            failed.add(slug)
+            failed.add(code)
             return
-        _store(slug, data)
+        _store(code, data)
 
-    await asyncio.gather(*(_fetch(s) for s in slugs))
+    await asyncio.gather(*(_fetch(c) for c in codes))
 
     # 🔄 Гузариши дуюм: ТАНҲО номуваффақҳо — СУСТ, як-ба-як (20s иҷозат
     #    диҳед bucket пур шавад). Омехтаи 4 давр хеле дароз мешуд.
@@ -230,20 +232,20 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
         await asyncio.sleep(20)
         todo = sorted(failed)
         failed.clear()
-        for slug in todo:
+        for code in todo:
             for _attempt in range(2):
-                data = await _get(slug, 1)
+                data = await _get(code, 1)
                 if data is not None:
-                    _store(slug, data)
+                    _store(code, data)
                     break
                 await asyncio.sleep(5.0)
             else:
-                failed.add(slug)
+                failed.add(code)
             await asyncio.sleep(1.5)
 
     errors = len(failed)
 
-    # 3) синхрон: sku == providerDenom → cost = $ × курс
+    # 3) синхрон: sku = "<code>|<denom>" → cost = $ × курс
     rate = Decimal(str(payload.rate))
     updated = 0
     rows = db.execute(
@@ -251,8 +253,9 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
         .join(Game, Game.id == Product.game_id)
         .where(Product.provider == "aluu", Product.is_active)
     ).all()
-    for pr, slug in rows:
-        usd = usd_by_key.get((slug, (pr.sku or "")))
+    for pr, _slug in rows:
+        code, _, denom = (pr.sku or "").partition("|")
+        usd = usd_by_key.get((code, denom)) if code and denom else None
         if not usd:
             continue
         pr.cost_tjs = float(
@@ -275,7 +278,7 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
     return {
         "updated": updated,
         "rate": payload.rate,
-        "games": len(slugs),
+        "games": len(codes),
         "matched": len(usd_by_key),
         "errors": errors,
         "retried": retried,

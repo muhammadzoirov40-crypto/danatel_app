@@ -11,7 +11,7 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v32"; // v32 (03.12.2026): /thumbs/ (144/288 WebP) → CACHE-FIRST
+const CACHE = "donatshop-v33"; // v33 (13.12.2026): нархҳои ALU аз нав ҳисоб шудаанд → cache-и кӯҳна тоза мешавад
 // v31 (03.12.2026): BonusCard redesign + game toggle. v1–v19 пок мешаванд
 // (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [

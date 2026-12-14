@@ -102,6 +102,66 @@ export interface AluPrices {
   };
 }
 
+/** 💠 Омори каталоги ALU барои панели админ */
+export interface AluSyncStats {
+  products_total: number;
+  products_alu: number;
+  games_alu: number;
+  without_cost: number;
+  never_synced: number;
+}
+
+/** 💠 Танзимоти синхрони худкори ALU (курсҳо, реҷаи нарх, ҷадвал) */
+export interface AluSyncSettings {
+  cost_rate: number;
+  retail_rate: number;
+  markup_percent: number;
+  markup_fixed: number;
+  pricing_mode: "preserve" | "rate" | "markup";
+  auto_sync_hours: number;
+  add_new_packs: boolean;
+  updated_at: string | null;
+  stats: AluSyncStats;
+}
+
+/** 💠 Охирин натиҷаи синхрон (аз GET /status → last_sync) */
+export interface AluSyncResult {
+  running: boolean;
+  ok?: boolean;
+  actor?: string;
+  error?: string;
+  products?: number;
+  prices_updated?: number;
+  costs_updated?: number;
+  packs_added?: number;
+  missing?: number;
+  failed_games?: number;
+  seconds?: number;
+  started_at?: string;
+  finished_at?: string;
+  [key: string]: unknown;
+}
+
+/** 💠 Вазъи пурраи интеграсияи ALU */
+export interface AluStatus {
+  api_configured: boolean;
+  webhook_configured: boolean;
+  webhook_url: string;
+  blockers: string[];
+  warnings: string[];
+  sync_running: boolean;
+  last_sync: AluSyncResult;
+  stats: AluSyncStats;
+}
+
+/** 💠 Ҷавоби тугмаи «Синхрони фаврӣ» */
+export interface AluSyncStart {
+  started: boolean;
+  message?: string;
+  error?: string;
+  last_sync?: AluSyncResult;
+}
+
 /** Як элементи каталоги воқеӣ + нархи мо (пайваст аз рӯи sku) */
 export interface FirelootItem {
   sku: string;

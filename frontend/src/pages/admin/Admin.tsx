@@ -7,7 +7,7 @@ import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import BackButton from "../../components/BackButton";
 import StickyHeader from "../../components/StickyHeader";
-import { TabBar, type TabDef } from "../../components/admin/Primitives";
+import { TabBar, Chips, type TabDef } from "../../components/admin/Primitives";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 import Dashboard from "./Dashboard";
 import Orders from "./Orders";
@@ -17,6 +17,7 @@ import Reviews from "./Reviews";
 import Topups from "./Topups";
 import Fireloot from "./Fireloot";
 import Alu from "./Alu";
+import Markup from "./Markup";
 import Leakstudio from "./Leakstudio";
 import Regions from "./Regions";
 import Games from "./Games";
@@ -28,7 +29,7 @@ import BonusTiers from "../../components/BonusTiers";
 import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
-const ADMIN_VERSION = "v14.2 · 05.12.2026";
+const ADMIN_VERSION = "v15.0 · 14.12.2026";
 
 type Tab =
   | "dashboard"
@@ -40,12 +41,36 @@ type Tab =
   | "topups"
   | "fireloot"
   | "alu"
+  | "markup"
   | "leakstudio"
   | "regions"
   | "penalty"
   | "security"
   | "bonus"
   | "topupbonus";
+
+/**
+ * 🧭 САРБАХШҲОИ ПАНЕЛ (талаби соҳиб 14.12.2026): 8 бахш равшан.
+ * Ҳар бахш як ё якчанд ЗЕРБАХШ дорад — ҳамаи 16 экран ҳанӯз ҳастанд,
+ * танҳо навигатсия содда карда шуд (бе гум шудани ҳеҷ функсия).
+ */
+type SectionId =
+  | "dashboard"
+  | "games"
+  | "products"
+  | "markup"
+  | "orders"
+  | "users"
+  | "supplier"
+  | "settings";
+
+interface SectionDef {
+  id: SectionId;
+  label: string;
+  icon: LucideIcon;
+  /** Аввалин экран, ки ҳангоми воридшавӣ кушода мешавад */
+  subs: { id: Tab; label: string }[];
+}
 
 /** Панели идора — танҳо бо вуруди админ */
 export default function Admin() {
@@ -131,28 +156,58 @@ export default function Admin() {
   if (!isAdmin) return <LoginGate />;
 
   /* 🎯 Ягона манбаи расмҳо: `components/admin/icons.ts` (Lucide, бе emoji) */
-  const tabs: TabDef<Tab>[] = [
-    { id: "dashboard", label: t("dashboard"), icon: ADMIN_ICONS.dashboard },
-    { id: "orders", label: t("orders"), icon: ADMIN_ICONS.orders },
-    { id: "products", label: t("products"), icon: ADMIN_ICONS.prices },
-    { id: "games", label: "Бозиҳо", icon: ADMIN_ICONS.games },
-    { id: "users", label: t("users"), icon: ADMIN_ICONS.users },
-    { id: "reviews", label: t("reviews"), icon: ADMIN_ICONS.reviews },
-    {
-      id: "topups",
-      label: t("topupRequests"),
-      icon: ADMIN_ICONS.requests,
-      count: pendingTopups,
-    },
-    { id: "fireloot", label: "FireLoot", icon: ADMIN_ICONS.fireloot },
-    { id: "alu", label: "ALU", icon: ADMIN_ICONS.alu },
-    { id: "leakstudio", label: "Leak Studio", icon: ADMIN_ICONS.leakstudio },
-    { id: "regions", label: "Минтақаҳо", icon: ADMIN_ICONS.regions },
-    { id: "penalty", label: "Пеналти", icon: ADMIN_ICONS.penalty },
-    { id: "security", label: t("security"), icon: ADMIN_ICONS.security },
-    { id: "bonus", label: t("adminBonusTiers"), icon: ADMIN_ICONS.bonus },
-    { id: "topupbonus", label: t("adminTopupBonus"), icon: ADMIN_ICONS.balance },
+  const sections: SectionDef[] = [
+    { id: "dashboard", label: t("dashboard"), icon: ADMIN_ICONS.dashboard,
+      subs: [{ id: "dashboard", label: t("dashboard") }] },
+    { id: "games", label: t("games"), icon: ADMIN_ICONS.games,
+      subs: [{ id: "games", label: t("games") }] },
+    { id: "products", label: t("adminSectionGoods"), icon: ADMIN_ICONS.prices,
+      subs: [
+        { id: "products", label: t("products") },
+        { id: "regions", label: t("regions") },
+      ] },
+    { id: "markup", label: "Наценка %", icon: ADMIN_ICONS.prices,
+      subs: [{ id: "markup", label: "Наценка %" }] },
+    { id: "orders", label: t("orders"), icon: ADMIN_ICONS.orders,
+      subs: [
+        { id: "orders", label: t("orders") },
+        { id: "topups", label: t("topupRequests") },
+        { id: "reviews", label: t("reviews") },
+      ] },
+    { id: "users", label: t("users"), icon: ADMIN_ICONS.users,
+      subs: [{ id: "users", label: t("users") }] },
+    { id: "supplier", label: t("adminSectionSupplier"), icon: ADMIN_ICONS.alu,
+      subs: [
+        { id: "alu", label: "ALU" },
+        { id: "fireloot", label: "FireLoot" },
+        { id: "leakstudio", label: "Leak Studio" },
+      ] },
+    { id: "settings", label: t("adminSectionSettings"), icon: ADMIN_ICONS.security,
+      subs: [
+        { id: "bonus", label: t("adminBonusTiers") },
+        { id: "topupbonus", label: t("adminTopupBonus") },
+        { id: "penalty", label: "Пеналти" },
+        { id: "security", label: t("security") },
+      ] },
   ];
+
+  const current =
+    sections.find((s) => s.subs.some((x) => x.id === tab)) ?? sections[0];
+
+  const sectionTabs: TabDef<SectionId>[] = sections.map((s) => ({
+    id: s.id,
+    label: s.label,
+    icon: s.icon,
+    // Бадҷи зиндаи дархостҳои пополнение — дар бахши «Фармоишҳо»
+    ...(s.id === "orders" && pendingTopups > 0 ? { count: pendingTopups } : {}),
+  }));
+
+  const gotoSection = (id: SectionId) => {
+    const s = sections.find((x) => x.id === id);
+    if (!s) return;
+    // Агар дар ҳамин бахш бошем — зербахши ҷорӣ мемонад
+    if (!s.subs.some((x) => x.id === tab)) setTab(s.subs[0].id);
+  };
 
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
@@ -188,25 +243,92 @@ export default function Admin() {
         </div>
       </div>
 
-      {/* 🧭 Табҳо — скроллшаванда, snap, градиенти рост/чап,
-          таби фаъол худкор ба марказ мебарад, номҳо ҲЕҶ ГОҲ натарканад */}
-      <TabBar items={tabs} value={tab} onChange={setTab} ariaLabel="Бахшҳои панел" />
+      {/* 🧭 МЕНЮ: десктоп = САЙДБАР (8 бахш + зербахшҳо),
+          мобилӣ = табҳои скроллшаванда + чипҳо (талаби соҳиб 14.12.2026) */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+        {/* 📚 Сайдбар — танҳо дар десктоп (≥768px) */}
+        <nav
+          className="ad-nav hidden md:flex md:w-56 md:shrink-0 md:sticky md:top-20"
+          aria-label="Менюи панел"
+        >
+          {sections.map((s) => {
+            const active = s.id === current.id;
+            const Icon = s.icon;
+            return (
+              <div key={s.id}>
+                <button
+                  type="button"
+                  className="ad-nav__item"
+                  aria-pressed={active}
+                  onClick={() => gotoSection(s.id)}
+                >
+                  <Ic icon={Icon} size="sm" strokeWidth={2} className="shrink-0" />
+                  <span className="truncate">{s.label}</span>
+                  {s.id === "orders" && pendingTopups > 0 && (
+                    <span className="ad-nav__count">
+                      {pendingTopups > 99 ? "99+" : pendingTopups}
+                    </span>
+                  )}
+                </button>
+                {active && s.subs.length > 1 && (
+                  <div className="ad-nav__subs">
+                    {s.subs.map((sub) => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        className="ad-nav__sub"
+                        aria-pressed={tab === sub.id}
+                        onClick={() => setTab(sub.id)}
+                      >
+                        {sub.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </nav>
 
-      {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
-      {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
-      {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
-      {tab === "games" && <Games />}
-      {tab === "users" && <Users live={liveEvent} refreshKey={refreshKey} />}
-      {tab === "reviews" && <Reviews />}
-      {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}
-      {tab === "fireloot" && <Fireloot />}
-      {tab === "alu" && <Alu />}
-      {tab === "leakstudio" && <Leakstudio />}
-      {tab === "regions" && <Regions />}
-      {tab === "penalty" && <PenaltyAdmin />}
-      {tab === "security" && <Security live={liveEvent} refreshKey={refreshKey} />}
-      {tab === "bonus" && <BonusTiers live={liveEvent} refreshKey={refreshKey} />}
-      {tab === "topupbonus" && <TopupBonusAdmin live={liveEvent} refreshKey={refreshKey} />}
+        <div className="min-w-0 flex-1">
+          {/* 📱 Менюи мобилӣ — скроллшаванда, таби фаъол ба марказ мебарад */}
+          <div className="md:hidden">
+            <TabBar
+              items={sectionTabs}
+              value={current.id}
+              onChange={gotoSection}
+              ariaLabel="Бахшҳои панел"
+            />
+            {current.subs.length > 1 && (
+              <div className="mt-2 mb-3">
+                <Chips
+                  items={current.subs}
+                  value={tab}
+                  onChange={setTab}
+                  ariaLabel="Зербахшҳо"
+                />
+              </div>
+            )}
+          </div>
+
+          {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
+          {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
+          {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
+          {tab === "games" && <Games />}
+          {tab === "users" && <Users live={liveEvent} refreshKey={refreshKey} />}
+          {tab === "reviews" && <Reviews />}
+          {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}
+          {tab === "fireloot" && <Fireloot />}
+          {tab === "alu" && <Alu />}
+          {tab === "markup" && <Markup />}
+          {tab === "leakstudio" && <Leakstudio />}
+          {tab === "regions" && <Regions />}
+          {tab === "penalty" && <PenaltyAdmin />}
+          {tab === "security" && <Security live={liveEvent} refreshKey={refreshKey} />}
+          {tab === "bonus" && <BonusTiers live={liveEvent} refreshKey={refreshKey} />}
+          {tab === "topupbonus" && <TopupBonusAdmin live={liveEvent} refreshKey={refreshKey} />}
+        </div>
+      </div>
 
       {/* 🌐 Версияи насбшуда — барои тафтиши зуд дар браузер */}
       <p className="mt-6 text-center text-[10px] font-medium text-slate-400 dark:text-slate-500">

@@ -3,12 +3,20 @@ import {
   ChevronRight,
   CircleCheck,
   DollarSign,
+  RefreshCw,
+  Save,
   TriangleAlert,
 } from "lucide-react";
 import { api, ApiError } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
-import type { AluBalance, AluPrices, AluSummary } from "../../types";
+import type {
+  AluBalance,
+  AluPrices,
+  AluStatus,
+  AluSummary,
+  AluSyncSettings,
+} from "../../types";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 import {
   Button,
@@ -94,6 +102,23 @@ export default function Alu() {
   const [sum, setSum] = useState<AluSummary | null>(null);
   const [sumBusy, setSumBusy] = useState(false);
 
+  // 💠 синхрони худкори ALU: танзимот + вазъ
+  const [st, setSt] = useState<AluSyncSettings | null>(null);
+  const [status, setStatus] = useState<AluStatus | null>(null);
+  const [stLoading, setStLoading] = useState(true);
+  const [stBusy, setStBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMsg, setSyncMsg] = useState("");
+  const [form, setForm] = useState({
+    pricing_mode: "preserve" as AluSyncSettings["pricing_mode"],
+    cost_rate: 11,
+    retail_rate: 42,
+    markup_percent: 0,
+    markup_fixed: 0,
+    auto_sync_hours: 6,
+    add_new_packs: true,
+  });
+
   // нархи зинда барои як бозӣ
   const [selGame, setSelGame] = useState("");
   const [prices, setPrices] = useState<AluPrices | null>(null);
@@ -125,8 +150,96 @@ export default function Alu() {
   useEffect(() => {
     void load();
     void loadSummary();
+    void loadAluSync();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** 💠 хондани танзимот + вазъи синхрон */
+  const loadAluSync = async () => {
+    try {
+      const [s, v] = await Promise.all([api.aluSettings(), api.aluStatus()]);
+      setSt(s);
+      setStatus(v);
+      setForm({
+        pricing_mode: s.pricing_mode,
+        cost_rate: s.cost_rate,
+        retail_rate: s.retail_rate,
+        markup_percent: s.markup_percent,
+        markup_fixed: s.markup_fixed,
+        auto_sync_hours: s.auto_sync_hours,
+        add_new_packs: s.add_new_packs,
+      });
+      setSyncing(v.sync_running);
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : t("error"));
+    } finally {
+      setStLoading(false);
+    }
+  };
+
+  /** 💠 нигоҳдошти танзимот */
+  const saveAluSync = async () => {
+    if (stBusy) return;
+    setStBusy(true);
+    setSyncMsg("");
+    setErr("");
+    try {
+      await api.aluUpdateSettings(form);
+      setSyncMsg(t("aluSettingsSaved"));
+      await loadAluSync();
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : t("error"));
+    } finally {
+      setStBusy(false);
+    }
+  };
+
+  /** 💠 «Синхрони фаврӣ» — дар ПАСЗАМИНА, натиҷа аз /status */
+  const startAluSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    setSyncMsg("");
+    setErr("");
+    try {
+      const res = await api.aluSyncNow();
+      if (!res.started) {
+        setSyncing(false);
+        setErr(res.error || t("error"));
+        return;
+      }
+      setSyncMsg(t("aluSyncStarted"));
+    } catch (e) {
+      setSyncing(false);
+      setErr(e instanceof ApiError ? e.message : t("error"));
+    }
+  };
+
+  // ҳангоми синхрон → ҳар 4 сония вазъро санҷидан (то анҷом)
+  useEffect(() => {
+    if (!syncing) return;
+    const id = window.setInterval(() => {
+      void (async () => {
+        try {
+          const v = await api.aluStatus();
+          setStatus(v);
+          if (!v.sync_running) {
+            setSyncing(false);
+            setSyncMsg(
+              t("aluSyncDone").replace(
+                "{n}",
+                String(Number(v.last_sync?.products ?? 0)),
+              ),
+            );
+            await loadAluSync();
+          }
+        } catch {
+          /* шабака — дертар аз нав */
+        }
+      })();
+    }, 4000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncing]);
 
   /** A) синхрон: ALU $ × курс → cost_tjs */
   const doSync = async () => {
@@ -255,6 +368,246 @@ export default function Alu() {
             </OkNote>
           </div>
         )}
+      </SectionCard>
+
+      {/* 💠 Синхрони худкори ALU — танзимоти нарх + ҷадвал + иҷроиш */}
+      <SectionCard
+        icon={ADMIN_ICONS.sync}
+        title={t("aluAutoSync")}
+        action={
+          <IconButton
+            icon={ADMIN_ICONS.sync}
+            label={t("flSync")}
+            onClick={() => void loadAluSync()}
+            disabled={stLoading}
+          />
+        }
+      >
+        {stLoading && !st ? (
+          <Skeleton className="h-40" />
+        ) : st ? (
+          <>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Stat label={t("aluProducts")} value={fmt(st.stats.products_alu)} />
+              <Stat label={t("aluGamesAlu")} value={fmt(st.stats.games_alu)} />
+              <Stat
+                label={t("aluWithoutCost")}
+                value={fmt(st.stats.without_cost)}
+              />
+              <Stat
+                label={t("aluNeverSynced")}
+                value={fmt(st.stats.never_synced)}
+              />
+            </div>
+
+            {/* блокерҳо + ҳолати webhook */}
+            <div className="mt-3 space-y-2">
+              {(status?.blockers ?? []).map((b) => (
+                <div
+                  key={b}
+                  className="flex items-start gap-2 rounded-[14px] px-3 py-2 text-sm"
+                  style={{
+                    background: "var(--ad-warning-soft)",
+                    color: "var(--ad-text)",
+                  }}
+                >
+                  <Ic icon={TriangleAlert} /> {b}
+                </div>
+              ))}
+              {status &&
+                (status.webhook_configured ? (
+                  <div
+                    className="flex items-center gap-2 text-sm"
+                    style={{ color: "var(--ad-success)" }}
+                  >
+                    <Ic icon={CircleCheck} /> {t("aluWebhookOk")}
+                  </div>
+                ) : (
+                  <div
+                    className="flex items-center gap-2 text-sm"
+                    style={{ color: "var(--ad-warning)" }}
+                  >
+                    <Ic icon={TriangleAlert} /> {t("aluWebhookBad")}
+                  </div>
+                ))}
+            </div>
+
+            {/* ⚙️ танзимоти нарх */}
+            <div
+              className="mt-4 grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2"
+              style={{ borderColor: "var(--ad-border)" }}
+            >
+              <Field label={t("aluMode")}>
+                <Select
+                  value={form.pricing_mode}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      pricing_mode: e.target
+                        .value as AluSyncSettings["pricing_mode"],
+                    })
+                  }
+                >
+                  <option value="preserve">{t("aluModePreserve")}</option>
+                  <option value="rate">{t("aluModeRate")}</option>
+                  <option value="markup">{t("aluModeMarkup")}</option>
+                </Select>
+              </Field>
+              <Field label={t("aluAutoHours")}>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={720}
+                  step={1}
+                  value={form.auto_sync_hours}
+                  onChange={(e) =>
+                    setForm({ ...form, auto_sync_hours: Number(e.target.value) })
+                  }
+                />
+              </Field>
+              <Field label={t("aluCostRate")}>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min={0.01}
+                  max={100000}
+                  value={form.cost_rate}
+                  onChange={(e) =>
+                    setForm({ ...form, cost_rate: Number(e.target.value) })
+                  }
+                />
+              </Field>
+              <Field label={t("aluRetailRate")}>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min={0.01}
+                  max={100000}
+                  value={form.retail_rate}
+                  onChange={(e) =>
+                    setForm({ ...form, retail_rate: Number(e.target.value) })
+                  }
+                />
+              </Field>
+              {form.pricing_mode === "markup" && (
+                <>
+                  <Field label={t("aluMarkupPercent")}>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.1"
+                      min={-95}
+                      max={100000}
+                      value={form.markup_percent}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          markup_percent: Number(e.target.value),
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field label={t("aluMarkupFixed")}>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      value={form.markup_fixed}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          markup_fixed: Number(e.target.value),
+                        })
+                      }
+                    />
+                  </Field>
+                </>
+              )}
+              <label
+                className="flex items-center gap-2 text-sm sm:col-span-2"
+                style={{ color: "var(--ad-text)" }}
+              >
+                <input
+                  type="checkbox"
+                  className="h-4 w-4"
+                  checked={form.add_new_packs}
+                  onChange={(e) =>
+                    setForm({ ...form, add_new_packs: e.target.checked })
+                  }
+                />
+                {t("aluAddPacks")}
+              </label>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="primary"
+                icon={Save}
+                loading={stBusy}
+                onClick={() => void saveAluSync()}
+              >
+                {t("save")}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                icon={RefreshCw}
+                loading={syncing}
+                disabled={syncing}
+                onClick={() => void startAluSync()}
+              >
+                {t("aluSyncNow")}
+              </Button>
+            </div>
+
+            {syncing && (
+              <div
+                className="mt-3 text-sm"
+                style={{ color: "var(--ad-muted)" }}
+              >
+                {t("aluSyncRunning")}
+              </div>
+            )}
+
+            {syncMsg && (
+              <div className="mt-3">
+                <OkNote>
+                  <span className="inline-flex items-center gap-2">
+                    <Ic icon={CircleCheck} />
+                    {syncMsg}
+                  </span>
+                </OkNote>
+              </div>
+            )}
+
+            {status?.last_sync?.finished_at && (
+              <div
+                className="mt-3 border-t pt-3 text-xs tabular-nums"
+                style={{
+                  borderColor: "var(--ad-border)",
+                  color: "var(--ad-muted)",
+                }}
+              >
+                {t("aluLastSync")}:{" "}
+                {String(status.last_sync.finished_at)
+                  .replace("T", " ")
+                  .slice(0, 19)}
+                {typeof status.last_sync.products === "number" &&
+                  ` · ${t("aluProducts")}: ${fmt(status.last_sync.products)}`}
+                {typeof status.last_sync.packs_added === "number" &&
+                  status.last_sync.packs_added > 0 &&
+                  ` · +${fmt(status.last_sync.packs_added)}`}
+                {typeof status.last_sync.failed_games === "number" &&
+                  status.last_sync.failed_games > 0 &&
+                  ` · ${t("aluFailed")}: ${fmt(status.last_sync.failed_games)}`}
+              </div>
+            )}
+          </>
+        ) : null}
       </SectionCard>
 
       {/* Фоида/зарари бозиҳои ALU */}
