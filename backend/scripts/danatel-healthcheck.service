@@ -1,0 +1,7 @@
+[Unit]
+Description=danatel API health check
+
+[Service]
+Type=oneshot
+WorkingDirectory=/var/www/dcn709/data/donatshop
+ExecStart=/usr/bin/env bash /var/www/dcn709/data/donatshop/backend/scripts/healthcheck.sh

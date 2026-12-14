@@ -19,6 +19,10 @@
 bash backend/scripts/healthcheck.sh
 systemctl --user status danatel.service
 curl -fsS http://127.0.0.1:8899/api/health
+
+# monitoring-и автоматӣ
+systemctl --user enable --now danatel-healthcheck.timer
+systemctl --user list-timers danatel-healthcheck.timer
 ```
 
 ## Backup
