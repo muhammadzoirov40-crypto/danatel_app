@@ -267,48 +267,7 @@
   }
 }
 
-/* ── Навигатсияи ягонаи поёнӣ ─────────────────────────── */
-.ad-bottom-nav {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 50;
-  padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
-  background: color-mix(in srgb, var(--ad-surface) 96%, transparent);
-  border-top: 1px solid var(--ad-border);
-  box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
-  backdrop-filter: blur(12px);
-}
-.ad-bottom-nav__inner {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 560px;
-  margin: 0 auto;
-}
-.ad-bottom-nav__item {
-  display: inline-flex;
-  min-height: 52px;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  flex-direction: column;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--ad-muted);
-  font-size: 11px;
-  font-weight: 600;
-  transition: background-color var(--ad-t), color var(--ad-t), transform var(--ad-t);
-}
-.ad-bottom-nav__item:active { transform: scale(.97); }
-.ad-bottom-nav__item[aria-pressed="true"] {
-  background: var(--ad-primary);
-  color: #fff;
-}
-.ad-bottom-nav__icon { position: relative; display: inline-flex; }
-.ad-bottom-nav__count,
+/* ── Навигатсияи поёнӣ хориҷ шуд: мобилӣ аз Sidebar истифода мебарад. ── */
 .ad-segmented__count {
   display: inline-flex;
   min-width: 17px;
@@ -322,8 +281,6 @@
   font-size: 10px;
   line-height: 1;
 }
-.ad-bottom-nav__count { position: absolute; top: -7px; right: -11px; }
-
 /* ── Зербахшҳо дар болои саҳифа ───────────────────────── */
 .ad-segmented {
   display: flex;
@@ -430,7 +387,6 @@
 }
 .ad-mobile-sidebar__close { display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 12px; background: var(--ad-press); color: var(--ad-text); }
 @media (prefers-reduced-motion: reduce) {
-  .ad-bottom-nav__item,
   .ad-segmented__item,
   .ad-search__clear { transition: none; }
 }
