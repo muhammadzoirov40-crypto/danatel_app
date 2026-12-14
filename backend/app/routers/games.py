@@ -41,7 +41,6 @@ def _default_products(g: Game) -> list[Product]:
         return matched
     return [p for p in g.products if p.is_active]
 
-
 @router.get("/games", response_model=list[GameOut])
 def list_games(
     request: Request,
@@ -67,6 +66,20 @@ def list_games(
         .where(Game.is_active.is_(True))
         .order_by(Game.sort_order, Game.id)
     ).all()
+    delivered_counts = dict(
+        db.execute(
+            select(Order.game_id, func.count(Order.id))
+            .where(
+                Order.status == OrderStatus.DELIVERED,
+                Order.game_id.is_not(None),
+            )
+            .group_by(Order.game_id)
+        ).all()
+    )
+    games_with_popularity = [
+        (game, int(delivered_counts.get(game.id, 0))) for game in games
+    ]
+    games_with_popularity.sort(key=lambda item: (-item[1], item[0].sort_order, item[0].id))
     result = [
         GameOut(
             id=g.id,
@@ -78,12 +91,13 @@ def list_games(
             player_id_label=g.get_player_label(lang),
             image_url=g.image_url,
             image_pad=g.image_pad,
-            # 📊 Маълумоти промо-картоҳои саҳифаи асосӣ
             min_price_tjs=_min_price(g, ov),
             products_count=len(_default_products(g)),
-            is_popular=any(p.is_popular for p in _default_products(g)),
+            # is_popular аклае автоматику кофицент — маркази кард бо raqami delivered
+            is_popular=pop > 0,
+            delivered_count=pop,
         )
-        for g in games
+        for g, pop in games_with_popularity
     ]
 
     # 🏷️ ETag аз ҳамон маълумоте, ки ба клиент меравад (боэътимод ва баргарданда)

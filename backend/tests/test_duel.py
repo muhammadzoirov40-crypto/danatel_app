@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.time import utcnow
 from app.database import SessionLocal
 from app.models import BalanceTransaction, Duel, DuelKick, DuelStateSnapshot, User
 from app.services import duel_service
@@ -32,7 +33,7 @@ from app.services.duel_service import (
 )
 
 PASSWORD = "TestPassw0rd!"
-T0 = datetime.utcnow().replace(microsecond=0)  # вақти дохили тест, доимӣ
+T0 = utcnow().replace(microsecond=0)  # вақти дохили тест, доимӣ
 
 
 # =====================================================================

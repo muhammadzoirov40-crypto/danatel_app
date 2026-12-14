@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg2://danatel:danatel_secret@db:5432/danatel
-      SECRET_KEY: ${SECRET_KEY:-change_me_long_random_secret}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in .env}
       DC_MERCHANT_ID: ${DC_MERCHANT_ID:-}
       DC_SECRET_KEY: ${DC_SECRET_KEY:-}
       DC_API_URL: ${DC_API_URL:-https://api.dcpay.tj}
@@ -32,7 +32,7 @@ services:
       TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
       ADMIN_PHONE: ${ADMIN_PHONE:-992000000000}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-3}
       LOGIN_LOCK_SECONDS: ${LOGIN_LOCK_SECONDS:-300}

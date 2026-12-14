@@ -19,6 +19,7 @@ import logging
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
+from app.time import utcnow
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
@@ -119,7 +120,7 @@ def prepare_topup(
 
     reference = uuid.uuid4().hex[:24].upper()
     url = _payment_url(user.id, value, reference)
-    deadline = datetime.utcnow() + timedelta(seconds=_RECEIPT_SECONDS)
+    deadline = utcnow() + timedelta(seconds=_RECEIPT_SECONDS)
 
     req = BalanceRequest(
         user_id=user.id,
@@ -179,7 +180,7 @@ async def upload_topup_receipt(
         )
 
     # ⏱ Вақти чек гузашт → expired
-    if req.receipt_deadline and datetime.utcnow() > req.receipt_deadline:
+    if req.receipt_deadline and utcnow() > req.receipt_deadline:
         req.status = BalanceRequestStatus.EXPIRED
         db.commit()
         raise HTTPException(

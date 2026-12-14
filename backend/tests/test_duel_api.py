@@ -543,6 +543,7 @@ def test_stale_created_invite_auto_expires(client: TestClient):
     from app.database import SessionLocal
     from app.models import Duel
     from app.services import duel_service
+    from app.time import utcnow
 
     ta, _tb = make_players(client)
     st = create_duel(client, ta, 5)
@@ -552,7 +553,7 @@ def test_stale_created_invite_auto_expires(client: TestClient):
         # 11 дақиқа гузашт → эълони кӯҳна аз роҳ бардошта мешавад
         fresh = duel_service.create_duel(
             db, player_a_id=uid, stake_tjs=10,
-            now=datetime.utcnow() + timedelta(minutes=11),
+            now=utcnow() + timedelta(minutes=11),
         )
         assert fresh.id != st["duel_id"]
         db.refresh(fresh)

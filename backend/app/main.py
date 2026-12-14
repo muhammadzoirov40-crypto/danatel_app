@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -54,6 +55,15 @@ _dist = os.path.join(
 if not os.path.isdir(_dist):
     _dist = ""
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await on_startup()
+    try:
+        yield
+    finally:
+        await on_shutdown()
+
+
 app = FastAPI(
     title="danatel.tj — Донати бозиҳо",
     description="Сайти фурӯши кредитҳои бозӣ (FastAPI + React + PostgreSQL)",
@@ -62,6 +72,7 @@ app = FastAPI(
     docs_url="/api/docs" if settings.ENABLE_DOCS else None,
     openapi_url="/api/openapi.json" if settings.ENABLE_DOCS else None,
     redoc_url="/api/redoc" if settings.ENABLE_DOCS else None,
+    lifespan=lifespan,
 )
 
 # ========================== CORS ==========================
@@ -165,7 +176,6 @@ async def receipt_image(
 
 
 # ========================== Оғоз ==========================
-@app.on_event("startup")
 async def on_startup() -> None:
     init_db()
     from app.seed import (
@@ -251,7 +261,6 @@ async def on_startup() -> None:
     realtime.start_listener()
 
 
-@app.on_event("shutdown")
 async def on_shutdown() -> None:
     from app.services import realtime
 

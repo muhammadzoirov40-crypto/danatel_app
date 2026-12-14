@@ -30,6 +30,7 @@ import logging
 import re
 import time
 from datetime import datetime
+from app.time import utcnow
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, select
@@ -153,7 +154,7 @@ def save_settings(db: Session, data: dict, *, admin_id: int | None = None) -> Al
         if changed:
             setattr(row, key, new)
             changes.append(f"{key}: {old} → {new}")
-    row.updated_at = datetime.utcnow()
+    row.updated_at = utcnow()
     if changes:
         db.add(
             AuditLog(
@@ -369,7 +370,7 @@ async def sync_catalog(
         }
     LAST_SYNC.clear()
     LAST_SYNC.update(
-        {"running": True, "actor": actor, "started_at": datetime.utcnow().isoformat()}
+        {"running": True, "actor": actor, "started_at": utcnow().isoformat()}
     )
     res: dict = {"ok": False, "error": "натиҷа дастрас нест"}
     try:
@@ -381,7 +382,7 @@ async def sync_catalog(
         LAST_SYNC.clear()
         LAST_SYNC.update(res)
         LAST_SYNC["running"] = False
-        LAST_SYNC["finished_at"] = datetime.utcnow().isoformat()
+        LAST_SYNC["finished_at"] = utcnow().isoformat()
 
 
 async def _sync_impl(

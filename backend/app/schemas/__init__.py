@@ -161,6 +161,7 @@ class GameOut(BaseModel):
     min_price_tjs: Decimal | None = None
     products_count: int = 0
     is_popular: bool = False
+    delivered_count: int = 0
     # 🔴 Соҳиб 03.12.2026 — хомӯш/фаъолии бозӣ. Пеш НЕСТ БУД, пас
     #    панели admin ҳолатро намедид ва бозиро пинҳон карда намешуд.
     #    Пешфарз True — ҷадвалҳои кӯҳна ва ҷавобҳои кушодаву кушода шикастан.

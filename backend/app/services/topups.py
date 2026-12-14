@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from app.time import utcnow
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
@@ -177,7 +178,7 @@ def approve_topup(
                 user_id=user.id,
                 amount_added=float(req.amount_tjs),
                 new_balance=float(user.balance),
-                date_str=datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
+                date_str=utcnow().strftime("%Y-%m-%d %H:%M"),
             )
         except Exception:  # noqa: BLE001
             logger.warning("Email-и огоҳинома ноком шуд (topup #%s)", req.id)
@@ -210,7 +211,7 @@ def reject_topup(
     admin_id = _admin_for(db, admin_user_id)
     req.status = BalanceRequestStatus.REJECTED
     req.decided_by_id = admin_id
-    req.decided_at = datetime.utcnow()
+    req.decided_at = utcnow()
     db.add(
         AuditLog(
             admin_id=admin_id,
@@ -260,7 +261,7 @@ def revert_topup(
     # Ҳолат + audit ПЕШ аз debit → як commit; агар debit ноком → ROLLBACK
     req.status = BalanceRequestStatus.REVERTED
     req.decided_by_id = admin_id
-    req.decided_at = datetime.utcnow()
+    req.decided_at = utcnow()
     db.add(
         AuditLog(
             admin_id=admin_id,

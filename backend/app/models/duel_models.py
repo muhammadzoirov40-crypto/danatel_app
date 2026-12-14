@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from app.time import utcnow
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -72,7 +73,7 @@ class Duel(Base):
     @property
     def is_expired(self) -> bool:
         return self.status == "expired" or (
-            self.expires_at is not None and self.expires_at < datetime.utcnow()
+            self.expires_at is not None and self.expires_at < utcnow()
         )
 
     def opponent_id(self, user_id: int) -> int | None:

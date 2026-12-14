@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import type { Game } from "../types";
-import { useApp } from "../context/AppContext";
 import GameLogo from "./GameLogo";
 import { REVEAL_ROW_SIZE, useRowReveal } from "../hooks/useRowReveal";
 
@@ -25,8 +24,6 @@ export default function GameCard({
    */
   revealIndex?: number;
 }) {
-  const { t } = useApp();
-
   /** Сатр = `floor(index / 4)` → ҳамаи 4-тои сатр ҲАМЗАМОН пайдо мешаванд */
   const revealEnabled = typeof revealIndex === "number";
   const revealRow = revealEnabled ? Math.floor((revealIndex as number) / REVEAL_ROW_SIZE) : 0;
@@ -40,15 +37,8 @@ export default function GameCard({
                  transition active:scale-[0.96]"
     >
       {/* 🏷️ «ХИТ» — танҳо аз рӯи маълумоти сервер */}
-      {game.is_popular && (
-        <span
-          className="absolute -top-1.5 -right-1.5 z-10 rounded-full bg-rose-500
-                     px-2 py-0.5 text-[9px] sm:text-[10px] font-black uppercase
-                     tracking-wide text-white shadow-[0_4px_10px_-3px_rgba(225,29,72,0.6)]"
-        >
-          {t("popular")}
-        </span>
-      )}
+      {/* ХИТ-баadge удален — автоматическая популярность рассчитывается на основе
+   количества успешных заказов через бэкенд. */}
 
       {/* Тасвир — squircle калон, мисли app-icon.
           `row-reveal`: opacity + translateY + scale аз рӯи сатр (4-то ҳамзамон). */}

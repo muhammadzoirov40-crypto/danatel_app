@@ -1,5 +1,6 @@
 """Моделии ҷадвалҳои датабес."""
 from datetime import date, datetime
+from app.time import utcnow
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -344,7 +345,7 @@ class UserProductPrice(Base):
     )
     price_tjs: Mapped[float] = mapped_column(Numeric(12, 2))
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=utcnow, onupdate=utcnow
     )
 
     __table_args__ = (
@@ -1000,7 +1001,7 @@ class BonusSettingsAudit(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     who_id: Mapped[int | None] = mapped_column(Integer)
-    when: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    when: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     old_threshold_diram: Mapped[int | None] = mapped_column(Integer)
     old_percent: Mapped[int | None] = mapped_column(Integer)
     new_threshold_diram: Mapped[int] = mapped_column(Integer)

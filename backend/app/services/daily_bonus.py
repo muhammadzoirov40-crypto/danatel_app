@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime, time, timedelta, timezone
+from app.time import utcnow
 from decimal import Decimal
 
 from sqlalchemy import and_, func, or_, select
@@ -50,7 +51,7 @@ def get_dushanbe_day_range(now: datetime | None = None) -> tuple[datetime, datet
     (start_utc, end_utc) барои «имрӯз» дар Asia/Dushanbe.
 
     • ``now`` = aware datetime дар UTC (агар naive бошад → ҳамчун UTC).
-    • Баргардон: naive UTC datetime — ҳамон услуби ``datetime.utcnow()``
+    • Баргардон: naive UTC datetime — ҳамон услуби ``utcnow()``
       дар саросари барнома (муқоиса бо ``Order.created_at``).
     • end = 23:59:59.999999 Душанбе → фармоиши охирини рӯз низ дохил мешавад.
     """

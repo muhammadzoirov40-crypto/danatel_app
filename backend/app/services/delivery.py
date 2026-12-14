@@ -29,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import datetime, timedelta
+from app.time import utcnow
 from decimal import Decimal
 
 import httpx
@@ -818,8 +819,8 @@ async def _poll_ref(db: Session, order: Order, ref: str) -> None:
 async def poller_once() -> None:
     if not configured():
         return
-    cutoff = datetime.utcnow() - timedelta(hours=_FRESH_HOURS)
-    stale_wip = datetime.utcnow() - timedelta(minutes=_WIP_STALE_MIN)
+    cutoff = utcnow() - timedelta(hours=_FRESH_HOURS)
+    stale_wip = utcnow() - timedelta(minutes=_WIP_STALE_MIN)
     with SessionLocal() as db:
         rows = db.scalars(
             select(Order).where(
@@ -845,7 +846,7 @@ async def poller_once() -> None:
                 elif ref.startswith(_REF_PFX):
                     await _poll_ref(db, order, ref[len(_REF_PFX):])
                 elif ref == _CLAIM:
-                    updated = order.updated_at or datetime.utcnow()
+                    updated = order.updated_at or utcnow()
                     if updated <= stale_wip:
                         # кӯшиши паст монд → иҷозати дубра
                         _cas(db, order.id, Order.fl_ref == _CLAIM, fl_ref="")

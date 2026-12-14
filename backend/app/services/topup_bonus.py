@@ -24,6 +24,7 @@ import logging
 import threading
 import time
 from datetime import datetime, timedelta
+from app.time import utcnow
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import func, select
@@ -524,7 +525,7 @@ def evaluate_bonus(db: Session, req: BalanceRequest) -> dict | None:
             logger.info("🧊 Бонуси пур кардан барои user=%s манъ аст", req.user_id)
             return None
 
-        now = datetime.utcnow()
+        now = utcnow()
         if settings.promo_start and now < settings.promo_start:
             return None
         if settings.promo_end and now > settings.promo_end:
@@ -653,7 +654,7 @@ def credit_topup(
     # 🔄 Ҳолати дархост + audit — ДАР ҲАМИН transaction (бо пул)
     req.status = BalanceRequestStatus.APPROVED
     req.decided_by_id = admin_id
-    req.decided_at = datetime.utcnow()
+    req.decided_at = utcnow()
     from app.models import AuditLog
 
     db.add(
@@ -733,7 +734,7 @@ def reverse_bonus(
     )
 
     grant.status = "reversed"
-    grant.reversed_at = datetime.utcnow()
+    grant.reversed_at = utcnow()
     grant.reversed_by_id = admin_id
     db.flush()
 
@@ -767,7 +768,7 @@ def held_bonus(db: Session, user_id: int) -> Decimal:
         ).all()
         total = Decimal("0.00")
         for grant in grants:
-            since = grant.created_at or datetime.utcnow()
+            since = grant.created_at or utcnow()
             wagered = db.scalar(
                 select(func.coalesce(func.sum(func.abs(BalanceTransaction.amount)), 0)).where(
                     BalanceTransaction.user_id == user_id,
@@ -903,7 +904,7 @@ def summary(db: Session, user_id: int, *, days: int | None = None) -> dict:
         except Exception:  # noqa: BLE001
             _cache_drop(cache_key)
 
-    now = datetime.utcnow()
+    now = utcnow()
     day_start = _dushanbe_day_start(now)
     start = day_start - timedelta(days=(n - 1))
     rows = db.scalars(
@@ -984,7 +985,7 @@ def stats(db: Session) -> dict:
         )
     )
 
-    since = datetime.utcnow() - timedelta(days=13)
+    since = utcnow() - timedelta(days=13)
     by_day_rows = db.execute(
         select(
             func.date(TopupBonusGrant.created_at),
@@ -1064,7 +1065,7 @@ def reverse_grant_manually(
         admin_id=admin_id,
     )
     grant.status = "reversed"
-    grant.reversed_at = datetime.utcnow()
+    grant.reversed_at = utcnow()
     grant.reversed_by_id = admin_id
     db.commit()
     db.refresh(grant)

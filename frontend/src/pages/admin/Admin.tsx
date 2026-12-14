@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Loader2, LogIn, Settings, type LucideIcon } from "lucide-react";
+import { Loader2, LogIn, Menu, Settings, X, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "../../api/client";
 import { formatClock } from "../../utils/countdown";
 import { useLoginLock } from "../../hooks/useLoginLock";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
-import BackButton from "../../components/BackButton";
 import StickyHeader from "../../components/StickyHeader";
 import { TabBar, Chips, type TabDef } from "../../components/admin/Primitives";
 import { ADMIN_ICONS } from "../../components/admin/icons";
@@ -77,6 +76,7 @@ export default function Admin() {
   const { t, isAdmin } = useApp();
   const [tab, setTab] = useState<Tab>("dashboard");
   const [pendingTopups, setPendingTopups] = useState(0);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // 💳 Баджи зиндаи дархостҳои pending — ҳар 20 сония нав мешавад
   useEffect(() => {
@@ -212,7 +212,7 @@ export default function Admin() {
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
        ки дар /admin ПИНҲОН аст) — барқарории 80px дар мобилӣ. */
-    <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-6 md:pt-6 -mb-20 md:mb-0">
+    <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-6 md:mb-0 -mb-0">
       {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026: «hama vaqt») */}
       <StickyHeader title={t("adminPanel")} />
       {/* 🟢/🔴 Нишонаи ОНЛАЙН / ОФЛАЙН — ҲАМЕША нишон дода мешавад
@@ -227,20 +227,27 @@ export default function Admin() {
           {connected ? "Онлайн" : "Офлайн"}
         </span>
       </div>
-      {/* 🔧 Сарлавҳа — ДАР ЯК сатр (мобилӣ 320px):
-          Мобилӣ: ← + ном ДАР САР ҲАМЕША (сари сафед) → ин сатр танҳо
-          дар десктоп мемонад. Тугмаи «Баромад» АЗ ИН ҶО НАСТ — баромад
-          танҳо аз Сайдбар (талаби соҳиб06.11.2026). */}
-      <div className="mb-3 hidden items-center justify-between gap-2 md:flex">
-        {/* ⬅️ [←] [ном] ДАР ЯК САТР — ҳамон тавр мисли саҳифаҳои корбар
-            (талаби соҳиб «dar admin ham doshta boshad») */}
-        <div className="flex items-center gap-2 min-w-0">
-          <BackButton iconOnly />
-          <h1 className="text-base sm:text-xl font-bold text-white inline-flex items-center gap-2 min-w-0">
-            <Ic icon={Settings} size="md" className="shrink-0" />
-            {t("adminPanel")}
-          </h1>
-        </div>
+      {/* 🧭 Сарлавҳа: hamburger меню дар мавриford mobile, Сайдбар дар десктоп */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        {/* Hamburger button for mobile */}
+        <button
+          type="button"
+          className="md:hidden flex items-center gap-2 p-2 rounded-md border border-current hover:bg-ad-light focus:outline-none focus:ring-2 focus:ring-ad-primary"
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          aria-label="Открыть меню"
+          aria-expanded={sidebarOpen}
+        >
+          <Ic icon={sidebarOpen ? X : Menu} size="lg" className="text-ad-dark" />
+        </button>
+        {/* Online/offline status */}
+        <span
+          className={`admin-live ${connected ? "" : "admin-live--off"}`}
+          role="status"
+          aria-live="polite"
+        >
+          <i className="admin-live-dot" aria-hidden="true" />
+          {connected ? "Онлайн" : "Офлайн"}
+        </span>
       </div>
 
       {/* 🧭 МЕНЮ: десктоп = САЙДБАР (8 бахш + зербахшҳо),
@@ -260,7 +267,10 @@ export default function Admin() {
                   type="button"
                   className="ad-nav__item"
                   aria-pressed={active}
-                  onClick={() => gotoSection(s.id)}
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    gotoSection(s.id);
+                  }}
                 >
                   <Ic icon={Icon} size="sm" strokeWidth={2} className="shrink-0" />
                   <span className="truncate">{s.label}</span>
@@ -278,7 +288,10 @@ export default function Admin() {
                         type="button"
                         className="ad-nav__sub"
                         aria-pressed={tab === sub.id}
-                        onClick={() => setTab(sub.id)}
+                        onClick={() => {
+                          setSidebarOpen(false);
+                          setTab(sub.id);
+                        }}
                       >
                         {sub.label}
                       </button>
@@ -292,7 +305,7 @@ export default function Admin() {
 
         <div className="min-w-0 flex-1">
           {/* 📱 Менюи мобилӣ — скроллшаванда, таби фаъол ба марказ мебарад */}
-          <div className="md:hidden">
+          {sidebarOpen && <div className="md:hidden">
             <TabBar
               items={sectionTabs}
               value={current.id}
@@ -309,7 +322,7 @@ export default function Admin() {
                 />
               </div>
             )}
-          </div>
+          </div>}
 
           {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
           {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}

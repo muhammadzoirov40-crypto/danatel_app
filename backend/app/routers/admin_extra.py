@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from app.time import utcnow
 from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -269,7 +270,7 @@ class ProfitOut(BaseModel):
 
 @router.get("/stats/profit", response_model=ProfitOut)
 def stats_profit(db: Session = Depends(get_db)):
-    now = datetime.utcnow()
+    now = utcnow()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     paid = [OrderStatus.PAID, OrderStatus.DELIVERED]
 
@@ -630,7 +631,7 @@ def stats_overview(
     # 🚦 Маҳдудсозии дархостҳои админ (талаби техникӣ)
     enforce(request, "admin_stats", 120, 60)
 
-    now = datetime.utcnow()
+    now = utcnow()
     start = _period_start(period, now)
     granularity = "hour" if period == "today" else "day"
 

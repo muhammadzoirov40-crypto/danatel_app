@@ -47,3 +47,6 @@ backend/penalty_config.json
 # ===== Захираҳои маҳаллӣ (ба GitHub-и алоҳида мераванд) =====
 backups/
 backend/.env.bak-*
+*.backup
+*.bak
+*.bak-*

@@ -219,11 +219,13 @@ const filtered = useMemo(() => {
     );
   }, [games, query]);
 
-  /** Промо-карусел: аввал машҳур, баъд боқӣ — 6 та */
+  /** Промо-карусел: аввал бо таškili (поDelivery), боъда — 6 та */
   const promo = useMemo(() => {
-    const pop = games.filter((g) => g.is_popular);
-    const rest = games.filter((g) => !g.is_popular);
-    return [...pop, ...rest].slice(0, 6);
+    // САНҶИШ: Sort games by delivered orders (descending) for automatic popularity
+    const gamesSorted = [...games].sort(
+      (a, b) => (b.delivered_count ?? 0) - (a.delivered_count ?? 0)
+    );
+    return gamesSorted.slice(0, 6);
   }, [games]);
 
   /** Бейҷаи чап — мисли тикери persshop: «⭐ 4,9 1360 тақриз»

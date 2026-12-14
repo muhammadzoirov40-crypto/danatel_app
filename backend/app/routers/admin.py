@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timedelta
+from app.time import utcnow
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
@@ -29,7 +30,7 @@ router = APIRouter(
 # =====================================================================
 @router.get("/stats", response_model=AdminStats)
 def stats(db: Session = Depends(get_db)):
-    now = datetime.utcnow()
+    now = utcnow()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
     def count(status: str) -> int:
@@ -706,7 +707,7 @@ def add_balance(
                 user_id=user.id,
                 amount_added=float(payload.amount),
                 new_balance=float(user.balance),
-                date_str=datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
+                date_str=utcnow().strftime("%Y-%m-%d %H:%M"),
             )
         except Exception:
             pass  # Email failure won't block balance credit
@@ -726,7 +727,7 @@ def add_balance(
                 reason=payload.reason or "",
                 admin_label=f"#{admin.id}"
                 + (f" {admin.full_name or admin.username}" if (admin.full_name or admin.username) else ""),
-                date_str=datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
+                date_str=utcnow().strftime("%Y-%m-%d %H:%M"),
             )
         except Exception:
             pass  # Email failure won't block balance credit

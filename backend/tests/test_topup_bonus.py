@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings as app_settings
+from app.time import utcnow
 from test_topups import (
     PASSWORD,
     admin_token,
@@ -744,7 +745,7 @@ def test_summary_day_boundary_dushanbe(client: TestClient):
     from app.services.daily_bonus import get_dushanbe_day_range
 
     token = register(client)
-    now = datetime.utcnow()
+    now = utcnow()
     today_start, _today_end = get_dushanbe_day_range(now)
 
     # A = сарвари имрӯз (Душанбе) → Имрӯз

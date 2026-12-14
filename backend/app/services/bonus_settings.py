@@ -10,6 +10,7 @@ Integer math only. Server decides; client never trusted for money.
 from __future__ import annotations
 
 from datetime import datetime
+from app.time import utcnow
 from typing import Optional
 
 from sqlalchemy import select
@@ -25,7 +26,7 @@ MAX_PERCENT = 100
 
 
 def _now() -> datetime:
-    return datetime.utcnow()
+    return utcnow()
 
 
 def get_bonus_settings(db: Session) -> BonusSettings:

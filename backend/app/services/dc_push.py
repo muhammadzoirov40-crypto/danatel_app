@@ -32,6 +32,7 @@ import html
 import logging
 import re
 from datetime import datetime, timedelta
+from app.time import utcnow
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -244,7 +245,7 @@ def process_push(db: Session, *, title: str = "", body: str = "") -> dict:
     if req is None:
         # Такрори такрорӣ: ҳамон корбар+маблағ аллакай 48 соат қабул
         # шудааст → бе огоҳиномаи админ ором гузарем
-        since = datetime.utcnow() - timedelta(hours=48)
+        since = utcnow() - timedelta(hours=48)
         done = db.scalars(
             select(BalanceRequest)
             .where(

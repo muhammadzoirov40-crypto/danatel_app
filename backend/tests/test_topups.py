@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from fastapi.testclient import TestClient
 
 from app.config import settings
+from app.time import utcnow
 
 PASSWORD = "TestPassw0rd!"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64  # танҳо барои санҷиш
@@ -72,7 +73,7 @@ def expire_deadline(request_id: int) -> None:
     try:
         row = db.get(BalanceRequest, request_id)
         assert row is not None
-        row.receipt_deadline = datetime.utcnow() - timedelta(seconds=1)
+        row.receipt_deadline = utcnow() - timedelta(seconds=1)
         db.commit()
     finally:
         db.close()
@@ -104,7 +105,7 @@ def test_prepare_ok(client: TestClient):
     dl = datetime.fromisoformat(body["receipt_deadline"])
     if dl.tzinfo is not None:
         dl = dl.replace(tzinfo=None)
-    delta = (dl - datetime.utcnow()).total_seconds()
+    delta = (dl - utcnow()).total_seconds()
     assert 0 < delta <= 70
 
     mine = client.get("/api/balance-requests/mine", headers=auth(token))

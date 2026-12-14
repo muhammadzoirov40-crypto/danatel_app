@@ -21,6 +21,7 @@ import math
 import secrets
 import string
 from datetime import datetime, timedelta
+from app.time import utcnow
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from typing import Any
 
@@ -319,7 +320,7 @@ def _escrow(db: Session, duel: Duel, player_b_id: int, now: datetime) -> None:
 def create_duel(db: Session, *, player_a_id: int, stake_tjs: Any,
                 now: datetime | None = None) -> Duel:
     """Сохтани дуэль: стейк + коди инвайт + 10 дақиқа мӯҳлат."""
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     try:
         stake = _money(_dec(stake_tjs))
     except (InvalidOperation, ValueError, TypeError) as exc:
@@ -369,7 +370,7 @@ def create_duel(db: Session, *, player_a_id: int, stake_tjs: Any,
 def accept_duel(db: Session, *, code: str, player_b_id: int,
                 now: datetime | None = None) -> Duel:
     """Игрок Б қабул мекунад: ҳамаи санҷишҳо + эскроу ДАР ЯК транзаксия."""
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     try:
         duel = db.execute(
             select(Duel).where(Duel.invite_code == str(code)).with_for_update()
@@ -577,7 +578,7 @@ def _finish(db: Session, duel: Duel, winner_id: int, now: datetime) -> dict:
 
 def payout(db: Session, *, duel_id: int, now: datetime | None = None) -> dict:
     """Публичный вызов: ровно один credit (идемпотентен)."""
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     try:
         duel = _locked_duel(db, duel_id)
         if duel is None:
@@ -614,7 +615,7 @@ def leave_duel(db: Session, *, duel_id: int, user_id: int,
     ҳеҷ пул банд нашудааст) → эълонкунанда метавонад БЕКОР кунад:
     бе тағйирёфта, бе пардохт, фавран ҷои дуэли нав кушода мешавад.
     """
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     try:
         duel = _locked_duel(db, duel_id)
         if duel is None:
@@ -647,7 +648,7 @@ def leave_duel(db: Session, *, duel_id: int, user_id: int,
 
 def check_forfeit(db: Session, *, duel_id: int, now: datetime | None = None) -> dict | None:
     """30 с набудан (на бозӣ, на хониш) → forfeit."""
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     duel = _locked_duel(db, duel_id)
     if duel is None or duel.status != STATUS_ACTIVE:
         return None
@@ -669,7 +670,7 @@ def check_forfeit(db: Session, *, duel_id: int, now: datetime | None = None) -> 
 # =====================================================================
 def apply_timeouts(db: Session, *, duel_id: int, now: datetime | None = None) -> int:
     """Агар раунд аз 15 с зиёд боз ҳам як интихоб надошта бошад → тасодуфӣ."""
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     duel = _locked_duel(db, duel_id)
     if duel is None or duel.status != STATUS_ACTIVE:
         return 0
@@ -716,7 +717,7 @@ def submit_choice(
     now: datetime | None = None,
 ) -> dict:
     """Ворид кардани интихоб (тирифтар ё дарвозабон) барои раунди ҷорӣ."""
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     try:
         apply_timeouts(db, duel_id=duel_id, now=now)
 
@@ -776,7 +777,7 @@ def _kick_out(kick: DuelKick, duel: Duel) -> dict:
 def get_duel_state(db: Session, *, duel_id: int, viewer_id: int,
                    now: datetime | None = None) -> dict:
     """Ҳолати дуэль барои як бозигар (polling 1 c)."""
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     apply_timeouts(db, duel_id=duel_id, now=now)
 
     duel = _locked_duel(db, duel_id)

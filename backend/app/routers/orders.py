@@ -6,6 +6,7 @@ import os
 import secrets
 import uuid
 from datetime import datetime
+from app.time import utcnow
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -661,7 +662,7 @@ async def submit_receipt(
         order.receipt_file = saved_path
     if txt:
         order.receipt_text = txt[:512]
-    order.receipt_at = datetime.utcnow()
+    order.receipt_at = utcnow()
     # Чек = далел: фармоиш `checking` — тасдиқ танҳо пас аз пардохти
     # ВОҚЕӢ (панели админ), талаби соҳиб: «то пул ба корти ман накунад»
     order.status = OrderStatus.CHECKING
