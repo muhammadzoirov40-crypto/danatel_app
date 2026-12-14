@@ -232,7 +232,7 @@ export default function Admin() {
           aria-live="polite"
         >
           <i className="admin-live-dot" aria-hidden="true" />
-          {connected ? "Онлайн" : "Офлайн"}
+          {connected ? t("adminOnline") : t("adminOffline")}
         </span>
       </div>
       {/* Десктоп sidebar; дар мобилӣ танҳо BottomNav намоён аст. */}
@@ -326,6 +326,7 @@ export default function Admin() {
 
       <BottomNav
         items={primaryNav}
+        ariaLabel={t("adminNavigation")}
         value={moreOpen || !["dashboard", "games", "orders", "users"].includes(current.id) ? "more" : current.id}
         onChange={(id) => id === "more" ? setMoreOpen(true) : gotoSection(id as SectionId)}
       />

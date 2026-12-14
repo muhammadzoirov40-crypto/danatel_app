@@ -48,7 +48,7 @@ export default function Games() {
         if (alive) setGames(d);
       })
       .catch(() => {
-        if (alive) setError("Рӯйхати бозиҳо бор нашудааст");
+        if (alive) setError(t("gamesLoadError"));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -88,7 +88,7 @@ export default function Games() {
     } catch {
       // баргардонидан
       setGames((v) => v.map((x) => (x.slug === g.slug ? { ...x, is_active: prev } : x)));
-      setError(`«${g.name}» наҷот дода нашуд — такрор кунед`);
+      setError(t("gamesSaveError").replace("{name}", g.name));
     } finally {
       setSaving("");
     }
@@ -96,12 +96,8 @@ export default function Games() {
 
   return (
     <div className="space-y-4">
-      <SectionCard icon={ADMIN_ICONS.games} title="Бозиҳо" count={games.length}>
-        <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
-          Ҳар бозӣ як тугма дорад. <b>Хомӯш</b> → аз саҳифаи асосӣ ва рӯйхати
-          харидор <b>пинҳон</b> мешавад, вале нархҳо ва маҳсулоташ мемонад →
-          бозгаштан танҳо як тугма.
-        </p>
+      <SectionCard icon={ADMIN_ICONS.games} title={t("games")} count={games.length}>
+        <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>{t("gamesHint")}</p>
 
         {error && (
           <p
@@ -115,9 +111,9 @@ export default function Games() {
 
         {/* 📊 Хулоса */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="ad-pill ad-pill--green">Фаъол: {activeCount}</span>
-          <span className="ad-pill">Пинҳон: {hiddenCount}</span>
-          <span className="ad-pill ad-pill--blue">Ҳама: {games.length}</span>
+          <span className="ad-pill ad-pill--green">{t("gamesActive")}: {activeCount}</span>
+          <span className="ad-pill">{t("gamesHidden")}: {hiddenCount}</span>
+          <span className="ad-pill ad-pill--blue">{t("gamesAll")}: {games.length}</span>
         </div>
 
         {/* 🔍 ҿӯҷӯ + филтри пинҳоншудаҳо — лабел ҲЕҶ ГОҲ ба икона намерасад */}
@@ -125,8 +121,8 @@ export default function Games() {
           <SearchInput
             value={q}
             onChange={setQ}
-            placeholder="Ҷустуҷӯ бо ном ё slug…"
-            ariaLabel="Ҷустуҷӯ бо ном ё slug"
+            placeholder={t("gamesSearchPlaceholder")}
+            ariaLabel={t("gamesSearchPlaceholder")}
             clearLabel={t("clear")}
           />
           <button
@@ -135,7 +131,7 @@ export default function Games() {
             aria-pressed={onlyHidden}
             className="ad-chip"
           >
-            <EyeOff size={16} aria-hidden /> Танҳо пинҳоншудаҳо
+            <EyeOff size={16} aria-hidden /> {t("gamesOnlyHidden")}
           </button>
         </div>
 
@@ -144,8 +140,8 @@ export default function Games() {
         ) : visible.length === 0 ? (
           <EmptyState
             icon={Gamepad2}
-            title="Бозӣ ёфт нашуд."
-            hint="Ҷустуҷӯро тағир диҳед ё филтрро пак кунед."
+            title={t("gamesEmpty")}
+            hint={t("gamesEmptyHint")}
           />
         ) : (
           <div className="ad-section">
@@ -165,10 +161,9 @@ export default function Games() {
       </SectionCard>
 
       {hiddenCount > 0 && (
-        <SectionCard icon={Power} title={`Пинҳоншудаҳо (${hiddenCount})`}>
+        <SectionCard icon={Power} title={t("gamesHiddenTitle").replace("{n}", String(hiddenCount))}>
           <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
-            Инҳо ҳоло дар сайт нестанд. Баргардонидан = тугмаи ҳамон сатрро
-            боз фаъол кунед.
+            {t("gamesHiddenHint")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {games
