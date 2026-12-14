@@ -1,18 +1,13 @@
 """Тест миграсияи воқеии ADD column ba inicii SQLite file."""
 from __future__ import annotations
 
-import os
-import tempfile
-from pathlib import Path
-
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import Session
 
-from app.database import _ensure_missing_columns, Base, engine as _orig_engine
-from app.models import PenaltyRound
+from app import database
+from app.database import _ensure_missing_columns
 
 
-def test_migration_adds_idempotency_key_to_old_penalty_rounds():
+def test_migration_adds_idempotency_key_to_old_penalty_rounds(tmp_path, monkeypatch):
     """Create an OLD penalty_rounds table WITHOUT idempotency_key,
     insert one row, then run _ensure_missing_columns and verify the column
     was added and the row is still readable.
@@ -21,12 +16,12 @@ def test_migration_adds_idempotency_key_to_old_penalty_rounds():
     production database or require PostgreSQL.
     """
     # 1) temporary SQLite file
-    _tmp = Path(tempfile.mkdtemp(prefix="penalty_migration_test_"))
-    _db_path = _tmp / "test.db"
+    _db_path = tmp_path / "test.db"
     _sqlite_url = f"sqlite:///{_db_path.as_posix()}"
 
     # 2) engine pointing at that temp file
     _tmp_engine = create_engine(_sqlite_url, future=True)
+    monkeypatch.setattr(database, "engine", _tmp_engine)
 
     # 3) Create the OLD PenaltyRound table WITHOUT idempotency_key.
     #    We use the column list from git show 33475a2 so the schema matches
@@ -124,6 +119,5 @@ def test_migration_adds_idempotency_key_to_old_penalty_rounds():
     assert row["result"] == "win", f"❌ Expected result=win, got {row['result']}"
 
     # Cleanup
-    import shutil
-    shutil.rmtree(_tmp, ignore_errors=True)
+    _tmp_engine.dispose()
 

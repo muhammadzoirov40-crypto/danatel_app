@@ -12,6 +12,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
@@ -20,6 +21,22 @@ from app.models import BalanceRequest, BalanceRequestStatus, BonusTier, Game, Or
 
 PASSWORD = "TestPassw0rd!"
 URL = "/api/bonus/overview"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _restore_bonus_tiers(client):
+    """Сатҳҳои ивазкардаи ин модул ба санҷишҳои баъдӣ таъсир нарасонанд."""
+    table = BonusTier.__table__
+    with SessionLocal() as db:
+        original = [dict(row) for row in db.execute(table.select()).mappings()]
+    try:
+        yield
+    finally:
+        with SessionLocal() as db:
+            db.execute(table.delete())
+            if original:
+                db.execute(table.insert(), original)
+            db.commit()
 
 
 def _register(client: TestClient) -> str:
