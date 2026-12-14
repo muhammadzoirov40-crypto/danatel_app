@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { EyeOff, Gamepad2, Loader2, Power } from "lucide-react";
+import { EyeOff, Gamepad2, Power } from "lucide-react";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import type { Game } from "../../types";
 import {
   EmptyState,
-  SearchInput,
   SectionCard,
   SkeletonRows,
-  Toggle,
 } from "../../components/admin/Primitives";
+import SearchInput from "../../components/admin/SearchInput";
+import GameListItem from "../../components/admin/GameListItem";
 import { ADMIN_ICONS } from "../../components/admin/icons";
-import { GameIcon } from "../../components/admin/GameIcon";
 
 /**
  * 🎮 БОЗИҲО — соҳиб 03.12.2026
@@ -126,8 +125,9 @@ export default function Games() {
           <SearchInput
             value={q}
             onChange={setQ}
-            placeholder="ҿӯҷӯ бо ном ё slug…"
-            ariaLabel="ҿӯҷӯ бо ном ё slug"
+            placeholder="Ҷустуҷӯ бо ном ё slug…"
+            ariaLabel="Ҷустуҷӯ бо ном ё slug"
+            clearLabel={t("clear")}
           />
           <button
             type="button"
@@ -149,59 +149,17 @@ export default function Games() {
           />
         ) : (
           <div className="ad-section">
-            {visible.map((g) => {
-              const on = g.is_active !== false;
-              const busy = saving === g.slug;
-              return (
-                <div
-                  key={g.slug}
-                  className="ad-row"
-                  onClick={() => void toggle(g)}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${g.name}: ${on ? "фаъол" : "хомӯш"}`}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      void toggle(g);
-                    }
-                  }}
-                  style={{ opacity: saving && !busy ? 0.6 : 1 }}
-                >
-                  {/* 🖼️ <GameIcon>: логотипи воқеӣ → фолбэки ҳарф; ҲЕҶ emoji */}
-                  <GameIcon game={g} size={40} />
-
-                  <span className="ad-row__main">
-                    <span
-                      className="ad-row__title"
-                      style={{
-                        color: on ? "var(--ad-text)" : "var(--ad-muted)",
-                        textDecoration: on ? "none" : "line-through",
-                      }}
-                    >
-                      {g.name}
-                    </span>
-                    <span className="ad-row__sub block">/{g.slug}</span>
-                  </span>
-
-                  <span className="ad-row__trail">
-                    {busy && <Loader2 size={14} className="animate-spin" aria-hidden />}
-                    {/* 🎚️ Оф/ON як хел дар ҳама экранҳо; клик рости сатр баъд мерасад */}
-                    <span
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      <Toggle
-                        checked={on}
-                        onChange={() => void toggle(g)}
-                        disabled={!!saving}
-                        label={`${g.name}: ${on ? "фаъол" : "хомӯш"}`}
-                      />
-                    </span>
-                  </span>
-                </div>
-              );
-            })}
+            {visible.map((g) => (
+              <GameListItem
+                key={g.slug}
+                game={g}
+                busy={saving === g.slug}
+                disabled={!!saving}
+                onToggle={() => void toggle(g)}
+                activeLabel={t("flTgActive")}
+                inactiveLabel={t("flTgInactive")}
+              />
+            ))}
           </div>
         )}
       </SectionCard>

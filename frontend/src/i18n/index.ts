@@ -539,6 +539,10 @@ likesDailyNote: "Ба як ID дар 24 соат танҳо 1 маротиба �
   adminSectionGoods: "Маҳсулот",
   adminSectionSettings: "Танзимот",
   adminSectionSupplier: "Таъминкунандаи ALU API",
+  adminMore: "Бештар",
+  adminSubsections: "Зербахшҳо",
+  adminMarkup: "Нархгузорӣ",
+  adminPenalty: "Ҷарима",
   bonusesInvites: "Бонусҳо ва даъватҳо",
   bonusesInvitesHint: "Тангаҳо ва линки даъват",
   // ===== 🪙 PERS COINS =====

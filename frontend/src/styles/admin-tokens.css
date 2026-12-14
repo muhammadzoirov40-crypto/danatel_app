@@ -35,13 +35,13 @@
   --ad-muted: #64748b;
   --ad-surface: #ffffff;
   --ad-border: #e2e8f0;
-  --ad-canvas: #f1f5f9;
+  --ad-canvas: #f5f7fb;
   --ad-off: #cbd5e1; /* тугмаи OFF */
   --ad-press: rgba(15, 23, 42, 0.05);
 
   /* ── Radius ─────────────────────────────────────────── */
-  --ad-r-card: 20px;
-  --ad-r-ctrl: 14px;
+  --ad-r-card: 16px;
+  --ad-r-ctrl: 12px;
   --ad-r-pill: 999px;
 
   /* ── Spacing scale ──────────────────────────────────── */
@@ -56,17 +56,36 @@
   --ad-shadow-pop: 0 8px 24px rgba(15, 23, 42, 0.1);
 
   /* ── Типографика ────────────────────────────────────── */
-  --ad-fs-caption: 12px;
+  --ad-fs-caption: 13px;
   --ad-fs-label: 13px;
-  --ad-fs-body: 14px;
+  --ad-fs-body: 15px;
   --ad-fs-input: 16px; /* ≥16px = бе зуми iOS */
-  --ad-fs-title: 18px;
+  --ad-fs-title: 20px;
 
   /* ── Унсурҳо ────────────────────────────────────────── */
   --ad-h-tab: 44px;
   --ad-h-ctrl: 48px;
   --ad-tap: 44px;
   --ad-t: 150ms ease;
+}
+
+/* Қоидаҳои ниҳоии интерфейси мобилӣ: заминаи ҳамвор ва контрасти баланд. */
+.admin-panel {
+  background: var(--ad-canvas);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.45;
+}
+
+.admin-panel .card,
+.admin-panel .ad-section,
+.admin-panel .ad-stat {
+  border-radius: 16px;
+  box-shadow: var(--ad-shadow);
+}
+
+.admin-panel .input {
+  height: 44px;
+  min-height: 44px;
 }
 
 /* ── Режими торик ───────────────────────────────────────── */
@@ -246,6 +265,160 @@
   .ad-toggle::after {
     transition: none;
   }
+}
+
+/* ── Навигатсияи ягонаи поёнӣ ─────────────────────────── */
+.ad-bottom-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--ad-surface) 96%, transparent);
+  border-top: 1px solid var(--ad-border);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
+  backdrop-filter: blur(12px);
+}
+.ad-bottom-nav__inner {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.ad-bottom-nav__item {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-direction: column;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ad-muted);
+  font-size: 11px;
+  font-weight: 600;
+  transition: background-color var(--ad-t), color var(--ad-t), transform var(--ad-t);
+}
+.ad-bottom-nav__item:active { transform: scale(.97); }
+.ad-bottom-nav__item[aria-pressed="true"] {
+  background: var(--ad-primary);
+  color: #fff;
+}
+.ad-bottom-nav__icon { position: relative; display: inline-flex; }
+.ad-bottom-nav__count,
+.ad-segmented__count {
+  display: inline-flex;
+  min-width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ad-danger);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+}
+.ad-bottom-nav__count { position: absolute; top: -7px; right: -11px; }
+
+/* ── Зербахшҳо дар болои саҳифа ───────────────────────── */
+.ad-segmented {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--ad-border);
+  border-radius: 14px;
+  background: var(--ad-surface);
+  scrollbar-width: none;
+}
+.ad-segmented::-webkit-scrollbar { display: none; }
+.ad-segmented__item {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ad-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--ad-t), color var(--ad-t);
+}
+.ad-segmented__item[aria-selected="true"] {
+  background: var(--ad-primary);
+  color: #fff;
+}
+.ad-segmented__item[aria-selected="true"] .ad-segmented__count { background: rgba(255, 255, 255, .25); }
+
+/* ── Ҷустуҷӯ бо padding-и дуруст ва тоза кардани арзиш ─── */
+.ad-search { position: relative; }
+.ad-search__input { width: 100%; padding-left: 40px !important; padding-right: 42px !important; }
+.ad-search__icon { position: absolute; z-index: 1; top: 50%; left: 14px; color: var(--ad-muted); transform: translateY(-50%); pointer-events: none; }
+.ad-search__clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ad-muted);
+  transform: translateY(-50%);
+}
+.ad-search__clear:hover { background: var(--ad-press); color: var(--ad-text); }
+
+/* ── Рӯйхати бозиҳо: як шакли ягона барои ҳолатҳо ─────── */
+.ad-game-item {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ad-border);
+}
+.ad-game-item:last-child { border-bottom: 0; }
+.ad-game-item__main { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.ad-game-item__title { overflow: hidden; color: var(--ad-text); font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.ad-game-item__title.is-muted { color: var(--ad-muted); text-decoration: line-through; }
+.ad-game-item__slug { overflow: hidden; color: var(--ad-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.ad-game-item__action { display: inline-flex; min-width: 64px; align-items: center; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 767px) {
+  .admin-panel { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-bottom-nav__item,
+  .ad-segmented__item,
+  .ad-search__clear { transition: none; }
+}
+
+/* Dark mode: ҳам ранги canvas ва ҳам сатҳи кортҳо иваз мешаванд. */
+html.dark .admin-panel,
+body.dark .admin-panel,
+.dark .admin-panel {
+  --ad-canvas: #0f172a;
+  --ad-surface: #111827;
+  --ad-text: #f8fafc;
+  --ad-muted: #cbd5e1;
+  --ad-border: #334155;
+  --ad-press: rgba(255, 255, 255, .08);
+  --ad-primary: #3b82f6;
+  --ad-primary-strong: #60a5fa;
+  --ad-primary-soft: rgba(59, 130, 246, .2);
+  --ad-shadow: 0 8px 24px rgba(0, 0, 0, .25);
 }
 
 /* ── 5. Барчасби вазъият (StatusBadge): икона + матн ──── */

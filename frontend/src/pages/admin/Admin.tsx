@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Loader2, LogIn, Menu, Settings, X, type LucideIcon } from "lucide-react";
+import { Loader2, LogIn, Settings, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "../../api/client";
 import { formatClock } from "../../utils/countdown";
 import { useLoginLock } from "../../hooks/useLoginLock";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import StickyHeader from "../../components/StickyHeader";
-import { TabBar, Chips, type TabDef } from "../../components/admin/Primitives";
+import BottomNav, { type BottomNavItem } from "../../components/admin/BottomNav";
+import SegmentedTabs from "../../components/admin/SegmentedTabs";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 import Dashboard from "./Dashboard";
 import Orders from "./Orders";
@@ -76,7 +77,7 @@ export default function Admin() {
   const { t, isAdmin } = useApp();
   const [tab, setTab] = useState<Tab>("dashboard");
   const [pendingTopups, setPendingTopups] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // 💳 Баджи зиндаи дархостҳои pending — ҳар 20 сония нав мешавад
   useEffect(() => {
@@ -166,8 +167,8 @@ export default function Admin() {
         { id: "products", label: t("products") },
         { id: "regions", label: t("regions") },
       ] },
-    { id: "markup", label: "Наценка %", icon: ADMIN_ICONS.prices,
-      subs: [{ id: "markup", label: "Наценка %" }] },
+    { id: "markup", label: t("adminMarkup"), icon: ADMIN_ICONS.prices,
+      subs: [{ id: "markup", label: t("adminMarkup") }] },
     { id: "orders", label: t("orders"), icon: ADMIN_ICONS.orders,
       subs: [
         { id: "orders", label: t("orders") },
@@ -186,7 +187,7 @@ export default function Admin() {
       subs: [
         { id: "bonus", label: t("adminBonusTiers") },
         { id: "topupbonus", label: t("adminTopupBonus") },
-        { id: "penalty", label: "Пеналти" },
+        { id: "penalty", label: t("adminPenalty") },
         { id: "security", label: t("security") },
       ] },
   ];
@@ -194,20 +195,27 @@ export default function Admin() {
   const current =
     sections.find((s) => s.subs.some((x) => x.id === tab)) ?? sections[0];
 
-  const sectionTabs: TabDef<SectionId>[] = sections.map((s) => ({
-    id: s.id,
-    label: s.label,
-    icon: s.icon,
-    // Бадҷи зиндаи дархостҳои пополнение — дар бахши «Фармоишҳо»
-    ...(s.id === "orders" && pendingTopups > 0 ? { count: pendingTopups } : {}),
-  }));
-
   const gotoSection = (id: SectionId) => {
     const s = sections.find((x) => x.id === id);
     if (!s) return;
     // Агар дар ҳамин бахш бошем — зербахши ҷорӣ мемонад
     if (!s.subs.some((x) => x.id === tab)) setTab(s.subs[0].id);
+    setMoreOpen(false);
   };
+
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    setMoreOpen(false);
+  };
+
+  const primaryNav: BottomNavItem[] = [
+    { id: "dashboard", label: t("dashboard"), icon: ADMIN_ICONS.dashboard },
+    { id: "games", label: t("games"), icon: ADMIN_ICONS.games },
+    { id: "orders", label: t("orders"), icon: ADMIN_ICONS.orders, count: pendingTopups },
+    { id: "users", label: t("users"), icon: ADMIN_ICONS.users },
+    { id: "more", label: t("adminMore"), icon: ADMIN_ICONS.security },
+  ];
+  const moreSections = sections.filter((s) => !["dashboard", "games", "orders", "users"].includes(s.id));
 
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
@@ -227,31 +235,7 @@ export default function Admin() {
           {connected ? "Онлайн" : "Офлайн"}
         </span>
       </div>
-      {/* 🧭 Сарлавҳа: hamburger меню дар мавриford mobile, Сайдбар дар десктоп */}
-      <div className="mb-3 flex items-center justify-between gap-2">
-        {/* Hamburger button for mobile */}
-        <button
-          type="button"
-          className="md:hidden flex items-center gap-2 p-2 rounded-md border border-current hover:bg-ad-light focus:outline-none focus:ring-2 focus:ring-ad-primary"
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          aria-label="Открыть меню"
-          aria-expanded={sidebarOpen}
-        >
-          <Ic icon={sidebarOpen ? X : Menu} size="lg" className="text-ad-dark" />
-        </button>
-        {/* Online/offline status */}
-        <span
-          className={`admin-live ${connected ? "" : "admin-live--off"}`}
-          role="status"
-          aria-live="polite"
-        >
-          <i className="admin-live-dot" aria-hidden="true" />
-          {connected ? "Онлайн" : "Офлайн"}
-        </span>
-      </div>
-
-      {/* 🧭 МЕНЮ: десктоп = САЙДБАР (8 бахш + зербахшҳо),
-          мобилӣ = табҳои скроллшаванда + чипҳо (талаби соҳиб 14.12.2026) */}
+      {/* Десктоп sidebar; дар мобилӣ танҳо BottomNav намоён аст. */}
       <div className="flex flex-col gap-4 md:flex-row md:items-start">
         {/* 📚 Сайдбар — танҳо дар десктоп (≥768px) */}
         <nav
@@ -268,7 +252,6 @@ export default function Admin() {
                   className="ad-nav__item"
                   aria-pressed={active}
                   onClick={() => {
-                    setSidebarOpen(false);
                     gotoSection(s.id);
                   }}
                 >
@@ -288,10 +271,7 @@ export default function Admin() {
                         type="button"
                         className="ad-nav__sub"
                         aria-pressed={tab === sub.id}
-                        onClick={() => {
-                          setSidebarOpen(false);
-                          setTab(sub.id);
-                        }}
+                        onClick={() => selectTab(sub.id)}
                       >
                         {sub.label}
                       </button>
@@ -304,25 +284,14 @@ export default function Admin() {
         </nav>
 
         <div className="min-w-0 flex-1">
-          {/* 📱 Менюи мобилӣ — скроллшаванда, таби фаъол ба марказ мебарад */}
-          {sidebarOpen && <div className="md:hidden">
-            <TabBar
-              items={sectionTabs}
-              value={current.id}
-              onChange={gotoSection}
-              ariaLabel="Бахшҳои панел"
+          {current.subs.length > 1 && (
+            <SegmentedTabs
+              items={current.subs}
+              value={tab}
+              onChange={selectTab}
+              ariaLabel={t("adminSubsections")}
             />
-            {current.subs.length > 1 && (
-              <div className="mt-2 mb-3">
-                <Chips
-                  items={current.subs}
-                  value={tab}
-                  onChange={setTab}
-                  ariaLabel="Зербахшҳо"
-                />
-              </div>
-            )}
-          </div>}
+          )}
 
           {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
           {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
@@ -352,6 +321,29 @@ export default function Admin() {
       {toast && (
         <div className="admin-live-toast" role="status" aria-live="polite">
           {toast}
+        </div>
+      )}
+
+      <BottomNav
+        items={primaryNav}
+        value={moreOpen || !["dashboard", "games", "orders", "users"].includes(current.id) ? "more" : current.id}
+        onChange={(id) => id === "more" ? setMoreOpen(true) : gotoSection(id as SectionId)}
+      />
+
+      {moreOpen && (
+        <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label={t("adminMore")}>
+          <button type="button" className="absolute inset-0 h-full w-full bg-slate-950/40" aria-label={t("cancel")} onClick={() => setMoreOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-3xl border border-[var(--ad-border)] bg-[var(--ad-surface)] p-4 pb-[calc(92px+env(safe-area-inset-bottom,0px))] shadow-2xl">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--ad-border)]" />
+            <h2 className="mb-3 text-lg font-semibold">{t("adminMore")}</h2>
+            <div className="grid grid-cols-2 gap-2">
+              {moreSections.flatMap((section) => section.subs).map((item) => (
+                <button key={item.id} type="button" className="ad-nav__item border border-[var(--ad-border)]" aria-pressed={tab === item.id} onClick={() => selectTab(item.id)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>
