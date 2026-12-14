@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Loader2, LogIn, Settings, type LucideIcon } from "lucide-react";
+import { Loader2, LogIn, Menu, Settings, X, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "../../api/client";
 import { formatClock } from "../../utils/countdown";
 import { useLoginLock } from "../../hooks/useLoginLock";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import StickyHeader from "../../components/StickyHeader";
-import BottomNav, { type BottomNavItem } from "../../components/admin/BottomNav";
-import SegmentedTabs from "../../components/admin/SegmentedTabs";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 import Dashboard from "./Dashboard";
 import Orders from "./Orders";
@@ -77,7 +75,7 @@ export default function Admin() {
   const { t, isAdmin } = useApp();
   const [tab, setTab] = useState<Tab>("dashboard");
   const [pendingTopups, setPendingTopups] = useState(0);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // 💳 Баджи зиндаи дархостҳои pending — ҳар 20 сония нав мешавад
   useEffect(() => {
@@ -200,22 +198,13 @@ export default function Admin() {
     if (!s) return;
     // Агар дар ҳамин бахш бошем — зербахши ҷорӣ мемонад
     if (!s.subs.some((x) => x.id === tab)) setTab(s.subs[0].id);
-    setMoreOpen(false);
+    setSidebarOpen(false);
   };
 
   const selectTab = (next: Tab) => {
     setTab(next);
-    setMoreOpen(false);
+    setSidebarOpen(false);
   };
-
-  const primaryNav: BottomNavItem[] = [
-    { id: "dashboard", label: t("dashboard"), icon: ADMIN_ICONS.dashboard },
-    { id: "games", label: t("games"), icon: ADMIN_ICONS.games },
-    { id: "orders", label: t("orders"), icon: ADMIN_ICONS.orders, count: pendingTopups },
-    { id: "users", label: t("users"), icon: ADMIN_ICONS.users },
-    { id: "more", label: t("adminMore"), icon: ADMIN_ICONS.security },
-  ];
-  const moreSections = sections.filter((s) => !["dashboard", "games", "orders", "users"].includes(s.id));
 
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
@@ -235,7 +224,20 @@ export default function Admin() {
           {connected ? t("adminOnline") : t("adminOffline")}
         </span>
       </div>
-      {/* Десктоп sidebar; дар мобилӣ танҳо BottomNav намоён аст. */}
+      <div className="mb-3 flex items-center justify-between gap-2 md:hidden">
+        <button
+          type="button"
+          className="ad-mobile-menu-button"
+          onClick={() => setSidebarOpen((open) => !open)}
+          aria-label={sidebarOpen ? t("cancel") : t("adminMore")}
+          aria-expanded={sidebarOpen}
+        >
+          <Ic icon={sidebarOpen ? X : Menu} size="sm" />
+          <span>{sidebarOpen ? t("cancel") : t("adminMore")}</span>
+        </button>
+        <span className="text-xs font-semibold text-[var(--ad-muted)]">{t("adminNavigation")}</span>
+      </div>
+      {/* Десктоп sidebar; дар мобилӣ sidebar бо тугмаи болоӣ кушода мешавад. */}
       <div className="flex flex-col gap-4 md:flex-row md:items-start">
         {/* 📚 Сайдбар — танҳо дар десктоп (≥768px) */}
         <nav
@@ -284,15 +286,6 @@ export default function Admin() {
         </nav>
 
         <div className="min-w-0 flex-1">
-          {current.subs.length > 1 && (
-            <SegmentedTabs
-              items={current.subs}
-              value={tab}
-              onChange={selectTab}
-              ariaLabel={t("adminSubsections")}
-            />
-          )}
-
           {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
           {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
           {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
@@ -324,27 +317,29 @@ export default function Admin() {
         </div>
       )}
 
-      <BottomNav
-        items={primaryNav}
-        ariaLabel={t("adminNavigation")}
-        value={moreOpen || !["dashboard", "games", "orders", "users"].includes(current.id) ? "more" : current.id}
-        onChange={(id) => id === "more" ? setMoreOpen(true) : gotoSection(id as SectionId)}
-      />
-
-      {moreOpen && (
-        <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label={t("adminMore")}>
-          <button type="button" className="absolute inset-0 h-full w-full bg-slate-950/40" aria-label={t("cancel")} onClick={() => setMoreOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-3xl border border-[var(--ad-border)] bg-[var(--ad-surface)] p-4 pb-[calc(92px+env(safe-area-inset-bottom,0px))] shadow-2xl">
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--ad-border)]" />
-            <h2 className="mb-3 text-lg font-semibold">{t("adminMore")}</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {moreSections.flatMap((section) => section.subs).map((item) => (
-                <button key={item.id} type="button" className="ad-nav__item border border-[var(--ad-border)]" aria-pressed={tab === item.id} onClick={() => selectTab(item.id)}>
-                  {item.label}
-                </button>
-              ))}
+      {sidebarOpen && (
+        <div className="ad-mobile-sidebar md:hidden" role="dialog" aria-modal="true" aria-label={t("adminNavigation")}>
+          <button type="button" className="ad-mobile-sidebar__backdrop" aria-label={t("cancel")} onClick={() => setSidebarOpen(false)} />
+          <nav className="ad-mobile-sidebar__panel" aria-label={t("adminNavigation")}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold">{t("adminPanel")}</h2>
+              <button type="button" className="ad-mobile-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label={t("cancel")}><X size={20} /></button>
             </div>
-          </div>
+            {sections.map((section) => {
+              const active = section.id === current.id;
+              const Icon = section.icon;
+              return (
+                <div key={section.id}>
+                  <button type="button" className="ad-nav__item" aria-pressed={active} onClick={() => gotoSection(section.id)}>
+                    <Ic icon={Icon} size="sm" />
+                    <span>{section.label}</span>
+                    {section.id === "orders" && pendingTopups > 0 ? <span className="ad-nav__count">{pendingTopups > 99 ? "99+" : pendingTopups}</span> : null}
+                  </button>
+                  {active && section.subs.length > 1 ? <div className="ad-nav__subs">{section.subs.map((sub) => <button key={sub.id} type="button" className="ad-nav__sub" aria-pressed={tab === sub.id} onClick={() => selectTab(sub.id)}>{sub.label}</button>)}</div> : null}
+                </div>
+              );
+            })}
+          </nav>
         </div>
       )}
     </div>

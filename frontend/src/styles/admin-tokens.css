@@ -397,8 +397,38 @@
 .ad-game-item__action { display: inline-flex; min-width: 64px; align-items: center; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 767px) {
-  .admin-panel { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+  .admin-panel { padding-bottom: 24px !important; }
+  nav.ad-nav { display: none !important; }
+  .admin-panel .min-w-0.flex-1 { width: 100%; }
 }
+
+.ad-mobile-menu-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-r-ctrl);
+  background: var(--ad-surface);
+  color: var(--ad-text);
+  font-size: var(--ad-fs-body);
+  font-weight: 650;
+  box-shadow: var(--ad-shadow);
+}
+.ad-mobile-sidebar { position: fixed; inset: 0; z-index: 60; }
+.ad-mobile-sidebar__backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(15, 23, 42, .45); }
+.ad-mobile-sidebar__panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(86vw, 340px);
+  overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--ad-surface);
+  border-right: 1px solid var(--ad-border);
+  box-shadow: 8px 0 28px rgba(15, 23, 42, .18);
+}
+.ad-mobile-sidebar__close { display: grid; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 12px; background: var(--ad-press); color: var(--ad-text); }
 @media (prefers-reduced-motion: reduce) {
   .ad-bottom-nav__item,
   .ad-segmented__item,
