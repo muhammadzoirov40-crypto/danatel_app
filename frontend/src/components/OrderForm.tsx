@@ -546,7 +546,7 @@ function productArt(game: Game, p: Product): string | null {
     }`;
   /** 📁 Расми локалӣ аз `public/assets/ff/` (манбаъ: icons-source) —
       танҳо файлҳои маҳаллӣ, ягон пайвастагии берунӣ нест. */
-  const asset = (key: string) => `/assets/ff/${key}.webp?v=20261215`;
+  const asset = (key: string) => `/assets/ff/${key}.webp?v=20261215b`;
   /** Мутобиқати номдор → расм (тартиби сатрҳо муҳим: «Plus» пеш аз оддӣ) */
   const named = (dir: string, map: [RegExp, string][]): string | null => {
     for (const [re, key] of map) if (re.test(name)) return img(dir, key);
