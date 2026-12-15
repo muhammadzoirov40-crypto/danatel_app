@@ -216,12 +216,12 @@ export function Tabs<T extends string>({
 export type Tone = "green" | "red" | "yellow" | "blue" | "neutral" | "orange";
 
 const ACCENT: Record<Tone, { bg: string; fg: string; wrap: string }> = {
-  green: { bg: "rgba(22,163,74,.12)", fg: "#16A34A", wrap: "ad-stat--green" },
-  red: { bg: "rgba(239,68,68,.12)", fg: "#EF4444", wrap: "ad-stat--red" },
-  yellow: { bg: "rgba(245,158,11,.14)", fg: "#B45309", wrap: "ad-stat--orange" },
-  orange: { bg: "rgba(245,158,11,.14)", fg: "#B45309", wrap: "ad-stat--orange" },
-  blue: { bg: "rgba(0,122,255,.10)", fg: "#007AFF", wrap: "ad-stat--blue" },
-  neutral: { bg: "rgba(100,116,139,.12)", fg: "#64748B", wrap: "" },
+  green: { bg: "var(--ad-success-soft)", fg: "var(--ad-success)", wrap: "ad-stat--green" },
+  red: { bg: "var(--ad-danger-soft)", fg: "var(--ad-danger)", wrap: "ad-stat--red" },
+  yellow: { bg: "var(--ad-warning-soft)", fg: "var(--ad-warning)", wrap: "ad-stat--orange" },
+  orange: { bg: "var(--ad-warning-soft)", fg: "var(--ad-warning)", wrap: "ad-stat--orange" },
+  blue: { bg: "var(--ad-primary-soft)", fg: "var(--ad-primary-strong)", wrap: "ad-stat--blue" },
+  neutral: { bg: "var(--ad-canvas)", fg: "var(--ad-muted)", wrap: "" },
 };
 
 export function StatCard({

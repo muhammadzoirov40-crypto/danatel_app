@@ -13,6 +13,7 @@
   padding: 0 max(16px, env(safe-area-inset-left)) 24px;
   background: var(--ad-canvas);
 }
+:root[data-theme="dark"] .admin-panel,
 .dark .admin-panel {
   --ad-primary: #2563eb;
   --ad-primary-strong: #93c5fd;
@@ -21,6 +22,7 @@
   --ad-success: #86efac;
   --ad-danger: #fca5a5;
   --ad-canvas: #0f172a;
+  --ad-surface: #1e293b;
 }
 .ad-admin-header { display: flex; align-items: center; gap: 16px; min-height: 72px; padding-top: env(safe-area-inset-top); margin-bottom: 16px; }
 .ad-admin-header h1 { flex: 1; min-width: 0; font-size: 20px; line-height: 1.3; }
@@ -35,7 +37,8 @@
 .admin-panel .ad-stat__sub { opacity: 1; }
 .admin-panel .ad-stat__icon { width: 40px; height: 40px; border-radius: 12px; }
 .admin-panel .ad-chip, .admin-panel .ad-segmented__item { min-height: 44px; }
-.admin-panel .card { background-image: none; }
+/* ios.css sets a global important background; keep admin surfaces consistent. */
+.admin-panel .card { background: var(--ad-surface) !important; border-radius: var(--ad-r-card) !important; }
 .admin-panel :is(button,input,select):focus-visible { outline: 2px solid var(--ad-primary-strong); outline-offset: 3px; }
 .admin-panel .ad-search .input { padding-left: 40px; padding-right: 44px; }
 .admin-panel .ad-search__clear { width: 44px; height: 44px; right: 0; }
