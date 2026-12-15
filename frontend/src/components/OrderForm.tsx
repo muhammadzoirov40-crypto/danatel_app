@@ -600,19 +600,35 @@ function productArt(game: Game, p: Product): string | null {
       return null;
     }
     case "pubg-mobile": {
-      if (/^PUBG \d+ UC$/.test(name)) {
-        const uc = PUBG_UC_TIERS[amount];
-        return uc ? img("pubg", uc) : null;
+      /* 📁 15.12.2026: иконкаҳои равшани `public/assets/pubg/` (манбаъ:
+         eagleshop.kg/catalog/pubg → api.eagleshop.kg/media/products/*).
+         Номҳои воқеӣ «60 UC», «1,800 Web UC», «300 + 25 UC» ҳастанд —
+         БЕ пешвонди «PUBG » (regex-и кӯҳна `^PUBG \d+ UC$` кор НАМЕКАРД →
+         ҳамаи бастаҳои UC/WOW фолбэк мегирифтанд).
+         Бастаи бонусӣ «X + Y UC» → X+Y = ҳамон бастаи UC (325 … 40500). */
+      const assetPubg = (key: string) => `/assets/pubg/${key}.webp?v=20261215c`;
+      const toNum = (s: string) => Number(s.replace(/[,\s]/g, ""));
+      // WOW Coins пеш аз UC (тартиби санҷиш муҳим аст)
+      const wowM = name.match(/^([\d,]+)\s*WOW Coins$/i);
+      if (wowM) {
+        const k = PUBG_WOW_TIERS[toNum(wowM[1])];
+        return k ? assetPubg(k) : null;
       }
-      if (/^PUBG \d+ WOW Coins$/.test(name)) {
-        const wow = PUBG_WOW_TIERS[amount];
-        return wow ? img("pubg", wow) : null;
+      // «60 UC» / «1,800 Web UC» / «300 + 25 UC» → ҷамъ = маблағи баста
+      const ucM = name.match(/^([\d,]+)\s*(?:\+\s*([\d,]+)\s*)?(?:Web\s+)?UC$/i);
+      if (ucM) {
+        const total = toNum(ucM[1]) + (ucM[2] ? toNum(ucM[2]) : 0);
+        const k = PUBG_UC_TIERS[total];
+        return k ? assetPubg(k) : null;
       }
       const pm = name.match(/Prime Plus \((\d+) Month/i);
-      if (pm) return ["1", "3", "6", "12"].includes(pm[1]) ? img("pubg", `prime-plus-${pm[1]}m`) : null;
+      if (pm) return ["1", "3", "6", "12"].includes(pm[1]) ? assetPubg(`prime-plus-${pm[1]}m`) : null;
       const pr = name.match(/\bPrime \((\d+) Month/i);
-      if (pr) return ["1", "3", "6", "12"].includes(pr[1]) ? img("pubg", `prime-${pr[1]}m`) : null;
-      return named("pubg", [
+      if (pr) return ["1", "3", "6", "12"].includes(pr[1]) ? assetPubg(`prime-${pr[1]}m`) : null;
+      /* ⚠️ «Prime (1 Week)»: дар eagleshop.kg ва donatov.net чунин иконка
+         вуҷуд НАДОРАД (санҷида шуд) → фолбэк (куби кабуд). Агар файл
+         `assets/pubg/prime-1w.webp` пайдо шавад, дар ин ҷо илова кунед. */
+      const pubgNamed: [RegExp, string][] = [
         [/weekly mythic emblem value pack/i, "weekly-mythic"],
         [/mythic emblem pack/i, "mythic-emblem"],
         [/upgradable firearm materials/i, "firearm-materials"],
@@ -622,7 +638,9 @@ function productArt(game: Game, p: Product): string | null {
         [/elite pass plus/i, "elite-plus"],
         [/elite pass lv1-100/i, "elite-100"],
         [/elite pass lv1-50/i, "elite-50"],
-      ]);
+      ];
+      for (const [re, key] of pubgNamed) if (re.test(name)) return assetPubg(key);
+      return null;
     }
     case "blood-strike": {
       if (amount > 0) {
