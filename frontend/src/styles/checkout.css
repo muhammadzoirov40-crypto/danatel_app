@@ -114,7 +114,10 @@ html.dark {
   height: 4.5rem;
   flex: 0 0 auto;
   border-radius: 1rem;
-  object-fit: cover;
+  /* 15.12.2026: contain (на cover) — иконкаҳои 256×256 бо фони шаффоф
+     бурида НАМЕШАВАНД ва дар ҳамаи кортҳо якхела ҷой мегиранд. */
+  object-fit: contain;
+  object-position: center;
   background: var(--ck-card-2);
 }
 .ck-ph-fallback {

@@ -444,13 +444,17 @@ function groupOf(p: Product): GroupKey {
    расмҳо аз скриншоти соҳиб бурида шуданд: узвиятҳои FF (кортҳои W/M)
    + бастаҳои алмос. Танҳо барои `free-fire`; бозии дигар → иконкаи ҳозира.
    Нархи $ аз скриншот НОГИРИФТА шуд (нархи мо TJS воқеӣ мемонад). */
+/* 📁 15.12.2026: расмҳои расмии `icons-source/` (zip-и соҳиб, номгузории
+   талабшуда: diamond-110 / pass-6-lvl / voucher-weekly) ба
+   `public/assets/ff/` кӯчонда шуданд — 256×256 WebP + фони шаффоф,
+   ҳама ≤30KB. Кӯҳнаҳо дар `public/images/ff/` барои Evo/Booyah мемонанд. */
 const FF_DIA_TIERS: Record<number, string> = {
-  100: "dia-100", 110: "dia-100",
-  310: "dia-310", 341: "dia-310",
-  520: "dia-520", 572: "dia-520",
-  1060: "dia-1060", 1166: "dia-1060",
-  2180: "dia-2180", 2398: "dia-2180",
-  5600: "dia-5600", 6160: "dia-5600",
+  100: "diamond-110", 110: "diamond-110",
+  310: "diamond-341", 341: "diamond-341",
+  520: "diamond-572", 572: "diamond-572",
+  1060: "diamond-1166", 1166: "diamond-1166",
+  2180: "diamond-2398", 2398: "diamond-2398",
+  5600: "diamond-6160", 6160: "diamond-6160",
 };
 
 /*🖼️ Расмҳои воқеии бастаҳои UCи PUBG (талаби соҳиб 11.11.2026
@@ -540,6 +544,9 @@ function productArt(game: Game, p: Product): string | null {
     `/images/${dir}/${key}.webp?v=${
       dir === "ff" || dir === "bs" ? "20261209" : "20261119"
     }`;
+  /** 📁 Расми локалӣ аз `public/assets/ff/` (манбаъ: icons-source) —
+      танҳо файлҳои маҳаллӣ, ягон пайвастагии берунӣ нест. */
+  const asset = (key: string) => `/assets/ff/${key}.webp?v=20261215`;
   /** Мутобиқати номдор → расм (тартиби сатрҳо муҳим: «Plus» пеш аз оддӣ) */
   const named = (dir: string, map: [RegExp, string][]): string | null => {
     for (const [re, key] of map) if (re.test(name)) return img(dir, key);
@@ -553,13 +560,13 @@ function productArt(game: Game, p: Product): string | null {
       // Ваучерҳо: sku ё номи тоҷикӣ/русӣ
       if (sku.startsWith("voucher") || low.includes("voucher") || low.includes("ваучер")) {
         if (sku.includes("week_lite") || low.includes("lite") || low.includes("лайт")) {
-          return img("ff", "voucher-lite");
+          return asset("voucher-lite");
         }
         if (sku.includes("month") || low.includes("month") || low.includes("месяц") || low.includes("моҳ")) {
-          return img("ff", "voucher-month");
+          return asset("voucher-monthly");
         }
         if (sku.includes("week") || low.includes("week") || low.includes("недел") || low.includes("ҳафта")) {
-          return img("ff", "voucher-week");
+          return asset("voucher-weekly");
         }
         return null;
       }
@@ -567,28 +574,28 @@ function productArt(game: Game, p: Product): string | null {
       const lm = name.match(/(?:Level Up(?: Pass)?|Пропуск прокачки|Level)\s*(\d+)/i);
       if (lm) {
         const n = Number(lm[1]);
-        if ([6, 10, 15, 20, 25, 30].includes(n)) return img("ff", `level-${n}`);
+        if ([6, 10, 15, 20, 25, 30].includes(n)) return asset(`pass-${n}-lvl`);
       }
-      // Evo Access
+      // Evo Access (расми нав дар icons-source НЕСТ → файлҳои кӯҳна)
       if (/Evo Access/i.test(name)) {
         if (/\b3D\b/i.test(name)) return img("ff", "evo-3d");
         if (/\b7D\b/i.test(name)) return img("ff", "evo-7d");
         if (/\b30D\b/i.test(name)) return img("ff", "evo-30d");
         return null;
       }
-      // Booyah Pass
+      // Booyah Pass (расми нав дар icons-source НЕСТ → файлҳои кӯҳна)
       if (/Booyah/i.test(name)) {
         return /premium/i.test(name) ? img("ff", "booyah-premium") : img("ff", "booyah");
       }
       // Алмосҳо: аз рӯи amount (110, 341, 572, 1166, 2398, 6160)
       const tier = FF_DIA_TIERS[amount];
-      if (tier) return img("ff", tier);
+      if (tier) return asset(tier);
       // Алмосҳо: аз рӯи ном агар amount=0 бошад
       const diaMatch = low.match(/(\d+)\s*(?:алмос|алмаз|diamond)/);
       if (diaMatch) {
         const dn = Number(diaMatch[1]);
         const dt = FF_DIA_TIERS[dn];
-        if (dt) return img("ff", dt);
+        if (dt) return asset(dt);
       }
       return null;
     }
