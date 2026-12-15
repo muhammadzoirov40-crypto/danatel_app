@@ -550,34 +550,47 @@ function productArt(game: Game, p: Product): string | null {
     case "free-fire": {
       const sku = (p.sku || "").toLowerCase();
       const low = name.toLowerCase();
-      if (sku.startsWith("voucher") || low.includes("voucher")) {
-        if (sku.includes("week_lite") || low.includes("lite")) {
+      // Ваучерҳо: sku ё номи тоҷикӣ/русӣ
+      if (sku.startsWith("voucher") || low.includes("voucher") || low.includes("ваучер")) {
+        if (sku.includes("week_lite") || low.includes("lite") || low.includes("лайт")) {
           return img("ff", "voucher-lite");
         }
-        if (sku.includes("month") || low.includes("month")) {
+        if (sku.includes("month") || low.includes("month") || low.includes("месяц") || low.includes("моҳ")) {
           return img("ff", "voucher-month");
         }
-        if (sku.includes("week") || low.includes("week")) {
+        if (sku.includes("week") || low.includes("week") || low.includes("недел") || low.includes("ҳафта")) {
           return img("ff", "voucher-week");
         }
         return null;
       }
-      const lm = name.match(/Level Up(?: Pass)?\s*(\d+)/i);
+      // Пропускҳо: "Пропуск прокачки 6 LVL", "Level Up 6", "Level 6 LVL" ва ғайра
+      const lm = name.match(/(?:Level Up(?: Pass)?|Пропуск прокачки|Level)\s*(\d+)/i);
       if (lm) {
         const n = Number(lm[1]);
-        return [6, 10, 15, 20, 25, 30].includes(n) ? img("ff", `level-${n}`) : null;
+        if ([6, 10, 15, 20, 25, 30].includes(n)) return img("ff", `level-${n}`);
       }
+      // Evo Access
       if (/Evo Access/i.test(name)) {
         if (/\b3D\b/i.test(name)) return img("ff", "evo-3d");
         if (/\b7D\b/i.test(name)) return img("ff", "evo-7d");
         if (/\b30D\b/i.test(name)) return img("ff", "evo-30d");
         return null;
       }
+      // Booyah Pass
       if (/Booyah/i.test(name)) {
         return /premium/i.test(name) ? img("ff", "booyah-premium") : img("ff", "booyah");
       }
+      // Алмосҳо: аз рӯи amount (110, 341, 572, 1166, 2398, 6160)
       const tier = FF_DIA_TIERS[amount];
-      return tier ? img("ff", tier) : null;
+      if (tier) return img("ff", tier);
+      // Алмосҳо: аз рӯи ном агар amount=0 бошад
+      const diaMatch = low.match(/(\d+)\s*(?:алмос|алмаз|diamond)/);
+      if (diaMatch) {
+        const dn = Number(diaMatch[1]);
+        const dt = FF_DIA_TIERS[dn];
+        if (dt) return img("ff", dt);
+      }
+      return null;
     }
     case "pubg-mobile": {
       if (/^PUBG \d+ UC$/.test(name)) {
