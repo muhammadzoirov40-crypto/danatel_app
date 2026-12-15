@@ -9,12 +9,12 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import DashboardDetails from "../../components/admin/DashboardDetails";
 import { api } from "../../api/client";
 import type { StatsOverview } from "../../types";
 import type { LiveEvent } from "../../hooks/useAdminLive";
 import { formatSm } from "../../utils/money";
 import {
-  EmptyState,
   ErrorState,
   MiniBars,
   SkeletonCards,
@@ -97,23 +97,6 @@ export default function Dashboard({
   // ── 2) Боркунӣ (баъди боркуниши аввал) ────────────────────
   if (loading && !data) return <SkeletonCards count={6} />;
 
-  // ── 3) Холӣ ───────────────────────────────────────────────
-  if (data && data.orders === 0 && data.period === period) {
-    const noDataAtAll = data.orders === 0;
-    if (noDataAtAll && period !== "all") {
-      return (
-        <div className="space-y-3">
-          <Tabs items={PERIODS} value={period} onChange={setPeriod} ariaLabel="Давраи омор" />
-          <EmptyState
-            icon={CirclePlus}
-            title="Дар ин давра фармоиш нест"
-            hint="Давраи «Ҳама»-ро интихоб кунед ё вақтро тағир диҳед."
-          />
-        </div>
-      );
-    }
-  }
-
   if (!data) return <SkeletonCards count={6} />;
 
   const negative = data.profit_tjs < 0;
@@ -139,7 +122,7 @@ export default function Dashboard({
       tone: "blue",
     },
     {
-      label: "Харид",
+      label: "Хароҷот",
       value: formatSm(data.cost_tjs),
       icon: Wallet,
       tone: "yellow",
@@ -185,6 +168,8 @@ export default function Dashboard({
           />
         ))}
       </div>
+
+      <DashboardDetails refreshKey={refreshKey} />
 
       {/* 📈 Чарт: фоида дар ҳар соат (имрӯз) ё рӯз (боқимонда) */}
       <div className="card p-4">

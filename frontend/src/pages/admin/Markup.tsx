@@ -44,7 +44,7 @@ const TD = "px-3 py-2.5";
 
 /**
  * 💲 НАЦЕНКА (%) — танзими нархи фурӯш.
- * Формула: розница = закупка(TJS) × (1 + % / 100).
+ * Формула: розница = харид(TJS) × (1 + % / 100).
  * Муқаддама: ТОВАР → БОЗӢ → УМУМӢ (ҲЕҶ ГОҲ ҷамъ намешаванд).
  * Соҳиб: 14.12.2026 — ягона стили панели идора + тугмаи навсозӣ аз ALU.
  */
@@ -79,7 +79,7 @@ export default function Markup() {
       setPricingMode(String(r.pricing_mode || ""));
       setGames(r.games || []);
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     } finally {
       setLoading(false);
     }
@@ -96,7 +96,7 @@ export default function Markup() {
           : String(r.game.markup_percent),
       );
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     }
   };
 
@@ -125,12 +125,12 @@ export default function Markup() {
     try {
       const percent = Number(globalInput);
       const r: any = await api.markupSetGlobal({ percent, apply: true });
-      showMsg(`Глобальная ${percent}% — пересчитано: ${r?.recalc?.changed ?? 0}`);
+      showMsg(`Умумӣ ${percent}% — аз нав ҳисоб шуд: ${r?.recalc?.changed ?? 0}`);
       await load();
       if (selectedGame) await loadProducts(selectedGame);
       await loadHistory();
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     } finally {
       setBusy("");
     }
@@ -145,7 +145,7 @@ export default function Markup() {
       });
       setPreview(r);
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     } finally {
       setBusy("");
     }
@@ -162,13 +162,13 @@ export default function Markup() {
         apply: true,
       });
       showMsg(
-        `Наценка игры: ${percent ?? "общая"} — пересчитано: ${r?.recalc?.changed ?? 0}`,
+        `Фоизи иловагии бозӣ: ${percent ?? "умумӣ"} — аз нав ҳисоб шуд: ${r?.recalc?.changed ?? 0}`,
       );
       await load();
       await loadProducts(selectedGame);
       await loadHistory();
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     } finally {
       setBusy("");
     }
@@ -186,7 +186,7 @@ export default function Markup() {
       });
       setPreview(r);
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     } finally {
       setBusy("");
     }
@@ -200,12 +200,12 @@ export default function Markup() {
         percent: null,
         apply: true,
       });
-      showMsg(`Сброшено до общей — пересчитано: ${r?.recalc?.changed ?? 0}`);
+      showMsg(`Фоизи умумӣ барқарор шуд — аз нав ҳисоб шуд: ${r?.recalc?.changed ?? 0}`);
       await load();
       await loadProducts(selectedGame);
       await loadHistory();
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     } finally {
       setBusy("");
     }
@@ -220,7 +220,7 @@ export default function Markup() {
       await load();
       await loadHistory();
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     }
   };
 
@@ -230,25 +230,25 @@ export default function Markup() {
     setError("");
     try {
       await api.aluSyncNow();
-      showMsg("Синхронизация ALU оғоз ёфт — нархҳо дар чанд дақиқа нав мешаванд");
+      showMsg("Ҳамоҳангсозии ALU оғоз ёфт — нархҳо дар чанд дақиқа нав мешаванд");
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     } finally {
       setBusy("");
     }
   };
 
-  /** ♻️ Аз нав ҳисоб кардани ҳамаи нархҳо аз рӯи наценкаи кунунӣ. */
+  /** ♻️ Аз нав ҳисоб кардани ҳамаи нархҳо аз рӯи фоизи иловагӣи кунунӣ. */
   const recalcAll = async () => {
     setBusy("recalc");
     setError("");
     try {
       const r: any = await api.markupRecalc();
-      showMsg(`Пересчёт по наценке: обновлено ${r?.changed ?? 0}`);
+      showMsg(`Нархҳо аз нав ҳисоб шуданд: ${r?.changed ?? 0}`);
       await load();
       if (selectedGame) await loadProducts(selectedGame);
     } catch (e: any) {
-      setError(e?.message || "Error");
+      setError(e?.message || "Хатогӣ рух дод");
     } finally {
       setBusy("");
     }
@@ -281,18 +281,18 @@ export default function Markup() {
       {/* ── 1. УМУМӢ + тугмаҳои асосӣ ───────────────────────── */}
       <SectionCard
         icon={Percent}
-        title="Общая наценка"
+        title="Нархгузории умумӣ"
         action={
           <span className="ad-pill ad-pill--blue">{globalPercent}%</span>
         }
       >
         <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
-          Розница = закупка (TJS) × (1 + % / 100). Приоритет: <b>товар</b> →{" "}
-          <b>игра</b> → <b>общая</b>. Наценки <b>не суммируются</b>.
+          Фурӯш = харид (TJS) × (1 + % / 100). Афзалият: <b>маҳсулот</b> →{" "}
+          <b>бозӣ</b> → <b>умумӣ</b>. Фоизҳо <b>ҷамъ намешаванд</b>.
           {pricingMode && (
             <>
               {" "}
-              Режим цен: <b>{pricingMode}</b>.
+              Реҷаи нарх: <b>{pricingMode}</b>.
             </>
           )}
         </p>
@@ -315,14 +315,14 @@ export default function Markup() {
             loading={busy === "global"}
             onClick={() => void applyGlobal()}
           >
-            Сохранить и пересчитать
+            Сабт ва ҳисоб кардан
           </Button>
           <Button
             icon={Eye}
             loading={busy === "preview-g"}
             onClick={() => void previewGlobal()}
           >
-            Предпросмотр
+            Пешнамоиш
           </Button>
           <Button variant="ghost" onClick={() => setGlobalInput("0")}>
             0%
@@ -335,14 +335,14 @@ export default function Markup() {
             loading={busy === "alu"}
             onClick={() => void syncAlu()}
           >
-            Обновить цены из ALU API
+            Навсозии нархҳо аз ALU API
           </Button>
           <Button
             icon={RefreshCw}
             loading={busy === "recalc"}
             onClick={() => void recalcAll()}
           >
-            Пересчитать по наценке
+            Ҳисоби дубораи нархҳо
           </Button>
         </div>
       </SectionCard>
@@ -351,11 +351,11 @@ export default function Markup() {
       {preview && (
         <SectionCard
           icon={Eye}
-          title={`Предпросмотр (${preview.scope})`}
+          title={`Пешнамоиш (${preview.scope})`}
           count={preview.changed ?? 0}
           action={
             <Button variant="ghost" onClick={() => setPreview(null)}>
-              Закрыть
+              Пӯшидан
             </Button>
           }
         >
@@ -372,7 +372,7 @@ export default function Markup() {
                   : "var(--ad-muted)",
             }}
           >
-            Изменится: {preview.changed ?? 0} · ниже себестоимости:{" "}
+            Тағйир меёбад: {preview.changed ?? 0} · камтар аз арзиши харид:{" "}
             {preview.below_cost ?? 0}
           </div>
           <div className="card overflow-x-auto">
@@ -383,12 +383,12 @@ export default function Markup() {
               >
                 <tr>
                   <th className={TH}>ID</th>
-                  <th className={TH}>Товар</th>
-                  <th className={TH_R}>Закупка</th>
-                  <th className={TH_R}>Старая</th>
-                  <th className={TH_R}>Новая</th>
+                  <th className={TH}>Маҳсулот</th>
+                  <th className={TH_R}>Харид</th>
+                  <th className={TH_R}>Қаблӣ</th>
+                  <th className={TH_R}>Нав</th>
                   <th className={TH_R}>%</th>
-                  <th className={TH_R}>Прибыль</th>
+                  <th className={TH_R}>Фоида</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--ad-border)]">
@@ -420,7 +420,7 @@ export default function Markup() {
       {/* ── 3. НАЦЕНКА ПО ИГРАМ ──────────────────────────────── */}
       <SectionCard
         icon={Gamepad2}
-        title="Наценка по играм"
+        title="Нархгузории бозиҳо"
         count={games.length}
       >
         {loading ? (
@@ -435,13 +435,13 @@ export default function Markup() {
                 style={{ background: "var(--ad-canvas)", color: "var(--ad-muted)" }}
               >
                 <tr>
-                  <th className={TH}>Игра</th>
-                  <th className={TH_R}>Наценка</th>
-                  <th className={TH_R}>Товаров</th>
+                  <th className={TH}>Бозӣ</th>
+                  <th className={TH_R}>Фоизи иловагӣ</th>
+                  <th className={TH_R}>Маҳсулот</th>
                   <th className={TH_R}>С cost</th>
-                  <th className={TH_R}>Свои %</th>
-                  <th className={TH_R}>Ниже себест.</th>
-                  <th className={TH_R}>Прибыль</th>
+                  <th className={TH_R}>Фоизи махсус</th>
+                  <th className={TH_R}>Камтар аз харид</th>
+                  <th className={TH_R}>Фоида</th>
                   <th className={TH_R}></th>
                 </tr>
               </thead>
@@ -465,7 +465,7 @@ export default function Markup() {
                     </td>
                     <td className={`${TD} text-right`}>
                       {g.markup_percent === null ? (
-                        <span style={{ color: "var(--ad-muted)" }}>общая</span>
+                        <span style={{ color: "var(--ad-muted)" }}>умумӣ</span>
                       ) : (
                         <b>{g.markup_percent}%</b>
                       )}
@@ -489,7 +489,7 @@ export default function Markup() {
                         variant={selectedGame === g.id ? "primary" : "secondary"}
                         onClick={() => setSelectedGame(g.id)}
                       >
-                        Открыть
+                        Кушодан
                       </Button>
                     </td>
                   </tr>
@@ -500,26 +500,26 @@ export default function Markup() {
         )}
       </SectionCard>
 
-      {/* ── 4. ИГРА: наценка игры + наценка каждого товара ───── */}
+      {/* ── 4. ИГРА: фоизи иловагӣ игры + фоизи иловагӣ каждого маҳсулота ───── */}
       {selectedGame && (
         <SectionCard
           icon={Package}
-          title={`Игра: ${gameName}`}
+          title={`Бозӣ: ${gameName}`}
           action={
             <Button
               variant="ghost"
               loading={busy === "reset-game"}
               onClick={() => void resetGame()}
             >
-              Сбросить до общей
+              Барқарор кардани фоизи умумӣ
             </Button>
           }
         >
           <div className="mb-3 flex flex-wrap items-end gap-2">
             <Field
-              label="Наценка игры, %"
+              label="Фоизи иловагии бозӣ, %"
               htmlFor="markup-game"
-              hint="Пусто = общая"
+              hint="Холӣ = фоизи умумӣ"
             >
               <Input
                 id="markup-game"
@@ -529,7 +529,7 @@ export default function Markup() {
                 max={1000}
                 value={gameMarkup}
                 onChange={(e) => setGameMarkup(e.target.value)}
-                placeholder="общая"
+                placeholder="умумӣ"
                 className="w-40"
               />
             </Field>
@@ -538,14 +538,14 @@ export default function Markup() {
               loading={busy === "game"}
               onClick={() => void applyGame()}
             >
-              Сохранить
+              Сабт кардан
             </Button>
             <Button
               icon={Eye}
               loading={busy === "preview-game"}
               onClick={() => void previewGame()}
             >
-              Предпросмотр
+              Пешнамоиш
             </Button>
           </div>
 
@@ -556,13 +556,13 @@ export default function Markup() {
                 style={{ background: "var(--ad-canvas)", color: "var(--ad-muted)" }}
               >
                 <tr>
-                  <th className={TH}>Товар</th>
-                  <th className={TH_R}>Закупка</th>
-                  <th className={TH_R}>Наценка</th>
-                  <th className={TH}>Источник</th>
-                  <th className={TH_R}>Свои %</th>
-                  <th className={TH_R}>Розница</th>
-                  <th className={TH_R}>Прибыль</th>
+                  <th className={TH}>Маҳсулот</th>
+                  <th className={TH_R}>Харид</th>
+                  <th className={TH_R}>Фоизи иловагӣ</th>
+                  <th className={TH}>Манбаъ</th>
+                  <th className={TH_R}>Фоизи махсус</th>
+                  <th className={TH_R}>Фурӯш</th>
+                  <th className={TH_R}>Фоида</th>
                   <th className={TH_R}></th>
                 </tr>
               </thead>
@@ -593,10 +593,10 @@ export default function Markup() {
                       <input
                         type="number"
                         step="0.01"
-                        aria-label={`Наценка товара ${p.name}`}
+                        aria-label={`Фоизи иловагии маҳсулот ${p.name}`}
                         className="input w-24 px-2 py-1 text-right"
                         defaultValue={p.product_markup_percent ?? ""}
-                        placeholder="общая"
+                        placeholder="умумӣ"
                         onBlur={(e) => {
                           const v = e.target.value;
                           const cur =
@@ -619,7 +619,7 @@ export default function Markup() {
                           variant="ghost"
                           onClick={() => void setProduct(p.id, "")}
                         >
-                          Сброс
+                          Барқарор кардан
                         </Button>
                       )}
                     </td>
@@ -632,12 +632,12 @@ export default function Markup() {
       )}
 
       {/* ── 5. ТАЪРИХ ────────────────────────────────────────── */}
-      <SectionCard icon={History} title="История изменений" count={history.length}>
+      <SectionCard icon={History} title="Таърихи тағйирот" count={history.length}>
         {history.length === 0 ? (
           <EmptyState
             icon={History}
             title="Ҳанӯз тағйирот нест."
-            hint="Ҳар гуна тағйири наценка дар ин ҷо сабт мешавад."
+            hint="Ҳар гуна тағйири фоизи иловагӣ дар ин ҷо сабт мешавад."
           />
         ) : (
           <div className="card overflow-x-auto max-h-72">
@@ -647,13 +647,13 @@ export default function Markup() {
                 style={{ background: "var(--ad-canvas)", color: "var(--ad-muted)" }}
               >
                 <tr>
-                  <th className={TH}>Время</th>
-                  <th className={TH}>Область</th>
+                  <th className={TH}>Вақт</th>
+                  <th className={TH}>Бахш</th>
                   <th className={TH_R}>ID</th>
-                  <th className={TH_R}>Было</th>
-                  <th className={TH_R}>Стало</th>
-                  <th className={TH_R}>Админ</th>
-                  <th className={TH}>Примечание</th>
+                  <th className={TH_R}>Қаблӣ</th>
+                  <th className={TH_R}>Нав</th>
+                  <th className={TH_R}>Мудир</th>
+                  <th className={TH}>Тавзеҳ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--ad-border)]">

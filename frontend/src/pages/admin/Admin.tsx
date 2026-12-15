@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Loader2, LogIn, Menu, Settings, X, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "../../api/client";
 import { formatClock } from "../../utils/countdown";
 import { useLoginLock } from "../../hooks/useLoginLock";
-import { useApp } from "../../context/AppContext";
+import { AdminLanguage, useApp } from "../../context/AppContext";
+import "../../styles/admin-refresh.css";
 import { Ic } from "../../components/Icons";
-import StickyHeader from "../../components/StickyHeader";
+import SegmentedTabs from "../../components/admin/SegmentedTabs";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 import Dashboard from "./Dashboard";
 import Orders from "./Orders";
@@ -27,7 +28,7 @@ import BonusTiers from "../../components/BonusTiers";
 import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
-const ADMIN_VERSION = "v15.0 · 14.12.2026";
+const ADMIN_VERSION = "v16.0";
 
 type Tab =
   | "dashboard"
@@ -59,6 +60,8 @@ type SectionId =
   | "markup"
   | "orders"
   | "users"
+  | "topups"
+  | "reviews"
   | "supplier"
   | "settings";
 
@@ -72,10 +75,42 @@ interface SectionDef {
 
 /** Панели идора — танҳо бо вуруди админ */
 export default function Admin() {
+  return <AdminLanguage><AdminContent /></AdminLanguage>;
+}
+
+function AdminContent() {
   const { t, isAdmin } = useApp();
   const [tab, setTab] = useState<Tab>("dashboard");
   const [pendingTopups, setPendingTopups] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panelRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+      if (event.key === "Tab") {
+        const items = panelRef.current?.querySelectorAll<HTMLButtonElement>("button");
+        if (!items?.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    };
+    const media = window.matchMedia("(min-width: 768px)");
+    const resize = () => { if (media.matches) setSidebarOpen(false); };
+    media.addEventListener("change", resize);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", close);
+      media.removeEventListener("change", resize);
+      menuRef.current?.focus();
+    };
+  }, [sidebarOpen]);
 
   // 💳 Баджи зиндаи дархостҳои pending — ҳар 20 сония нав мешавад
   useEffect(() => {
@@ -170,12 +205,14 @@ export default function Admin() {
     { id: "orders", label: t("orders"), icon: ADMIN_ICONS.orders,
       subs: [
         { id: "orders", label: t("orders") },
-        { id: "topups", label: t("topupRequests") },
-        { id: "reviews", label: t("reviews") },
       ] },
+    { id: "topups", label: t("adminTopupRequests"), icon: ADMIN_ICONS.requests,
+      subs: [{ id: "topups", label: t("adminTopupRequests") }] },
+    { id: "reviews", label: t("reviews"), icon: ADMIN_ICONS.reviews,
+      subs: [{ id: "reviews", label: t("reviews") }] },
     { id: "users", label: t("users"), icon: ADMIN_ICONS.users,
       subs: [{ id: "users", label: t("users") }] },
-    { id: "supplier", label: t("adminSectionSupplier"), icon: ADMIN_ICONS.alu,
+    { id: "supplier", label: t("adminSuppliers"), icon: ADMIN_ICONS.alu,
       subs: [
         { id: "alu", label: "ALU" },
         { id: "fireloot", label: "FireLoot" },
@@ -211,32 +248,17 @@ export default function Admin() {
        ки дар /admin ПИНҲОН аст) — барқарории 80px дар мобилӣ. */
     <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-6 md:mb-0 -mb-0">
       {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026: «hama vaqt») */}
-      <StickyHeader title={t("adminPanel")} />
-      {/* 🟢/🔴 Нишонаи ОНЛАЙН / ОФЛАЙН — ҲАМЕША нишон дода мешавад
-          (талаби соҳиб 05.12.2026: «Online/offline status badge in the header») */}
-      <div className="mb-2 flex justify-end">
-        <span
-          className={`admin-live ${connected ? "" : "admin-live--off"}`}
-          role="status"
-          aria-live="polite"
-        >
+      <header className="ad-admin-header">
+        <button ref={menuRef} type="button" className="ad-mobile-menu-button" onClick={() => setSidebarOpen(true)}
+          aria-label={t("adminOpenMenu")} aria-expanded={sidebarOpen} aria-controls="admin-mobile-menu">
+          <Menu aria-hidden="true" size={22} />
+        </button>
+        <h1>{t("adminPanel")}</h1>
+        <span className={`admin-live ${connected ? "" : "admin-live--off"}`} role="status">
           <i className="admin-live-dot" aria-hidden="true" />
           {connected ? t("adminOnline") : t("adminOffline")}
         </span>
-      </div>
-      <div className="mb-3 flex items-center justify-between gap-2 md:hidden">
-        <button
-          type="button"
-          className="ad-mobile-menu-button"
-          onClick={() => setSidebarOpen((open) => !open)}
-          aria-label={sidebarOpen ? t("cancel") : t("adminMore")}
-          aria-expanded={sidebarOpen}
-        >
-          <Ic icon={sidebarOpen ? X : Menu} size="sm" />
-          <span>{sidebarOpen ? t("cancel") : t("adminMore")}</span>
-        </button>
-        <span className="text-xs font-semibold text-[var(--ad-muted)]">{t("adminNavigation")}</span>
-      </div>
+      </header>
       {/* Десктоп sidebar; дар мобилӣ sidebar бо тугмаи болоӣ кушода мешавад. */}
       <div className="flex flex-col gap-4 md:flex-row md:items-start">
         {/* 📚 Сайдбар — танҳо дар десктоп (≥768px) */}
@@ -258,34 +280,21 @@ export default function Admin() {
                   }}
                 >
                   <Ic icon={Icon} size="sm" strokeWidth={2} className="shrink-0" />
-                  <span className="truncate">{s.label}</span>
-                  {s.id === "orders" && pendingTopups > 0 && (
+                  <span className="ad-nav__label">{s.label}</span>
+                  {s.id === "topups" && pendingTopups > 0 && (
                     <span className="ad-nav__count">
                       {pendingTopups > 99 ? "99+" : pendingTopups}
                     </span>
                   )}
                 </button>
-                {active && s.subs.length > 1 && (
-                  <div className="ad-nav__subs">
-                    {s.subs.map((sub) => (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        className="ad-nav__sub"
-                        aria-pressed={tab === sub.id}
-                        onClick={() => selectTab(sub.id)}
-                      >
-                        {sub.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+
               </div>
             );
           })}
         </nav>
 
-        <div className="min-w-0 flex-1">
+        <div className="ad-main min-w-0 flex-1">
+          {current.subs.length > 1 && <SegmentedTabs items={current.subs} value={tab} onChange={selectTab} ariaLabel={t("adminSubsections")} />}
           {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
           {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
           {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
@@ -320,10 +329,10 @@ export default function Admin() {
       {sidebarOpen && (
         <div className="ad-mobile-sidebar md:hidden" role="dialog" aria-modal="true" aria-label={t("adminNavigation")}>
           <button type="button" className="ad-mobile-sidebar__backdrop" aria-label={t("cancel")} onClick={() => setSidebarOpen(false)} />
-          <nav className="ad-mobile-sidebar__panel" aria-label={t("adminNavigation")}>
+          <nav ref={panelRef} id="admin-mobile-menu" className="ad-mobile-sidebar__panel" aria-label={t("adminNavigation")}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold">{t("adminPanel")}</h2>
-              <button type="button" className="ad-mobile-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label={t("cancel")}><X size={20} /></button>
+              <button type="button" className="ad-mobile-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label={t("adminCloseMenu")}><X size={20} /></button>
             </div>
             {sections.map((section) => {
               const active = section.id === current.id;
@@ -333,9 +342,8 @@ export default function Admin() {
                   <button type="button" className="ad-nav__item" aria-pressed={active} onClick={() => gotoSection(section.id)}>
                     <Ic icon={Icon} size="sm" />
                     <span>{section.label}</span>
-                    {section.id === "orders" && pendingTopups > 0 ? <span className="ad-nav__count">{pendingTopups > 99 ? "99+" : pendingTopups}</span> : null}
+                    {section.id === "topups" && pendingTopups > 0 ? <span className="ad-nav__count">{pendingTopups > 99 ? "99+" : pendingTopups}</span> : null}
                   </button>
-                  {active && section.subs.length > 1 ? <div className="ad-nav__subs">{section.subs.map((sub) => <button key={sub.id} type="button" className="ad-nav__sub" aria-pressed={tab === sub.id} onClick={() => selectTab(sub.id)}>{sub.label}</button>)}</div> : null}
                 </div>
               );
             })}

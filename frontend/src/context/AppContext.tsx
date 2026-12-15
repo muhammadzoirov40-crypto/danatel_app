@@ -249,3 +249,10 @@ export function useApp(): AppState {
   if (!ctx) throw new Error("useApp must be used within AppProvider");
   return ctx;
 }
+
+/** Admin uses Tajik without changing the customer's saved language. */
+export function AdminLanguage({ children }: { children: ReactNode }) {
+  const app = useApp();
+  const value = useMemo(() => ({ ...app, lang: "tj" as const, t: (key: string) => translate("tj", key) }), [app]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
