@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Download,
   Goal,
+  Home,
   Info,
   LogIn,
   LogOut,
@@ -316,6 +317,17 @@ export default function SidebarMenu({
                 {t("adminPanel")}
               </button>
             )}
+
+            {/* 🏠 Ба менюи асосӣ — тугмаи нав пас аз «Танзимот» */}
+            <button
+              type="button"
+              onClick={() => go("/")}
+              className={`${rowCls} ${pathname === "/" ? "!bg-blue-50 !text-blue-700 dark:!bg-blue-900/30 dark:!text-blue-300" : ""}`}
+              aria-current={pathname === "/" ? "page" : undefined}
+            >
+              <Ic icon={Home} className={pathname === "/" ? "text-blue-600 dark:text-blue-300 shrink-0" : "text-slate-400 shrink-0"} />
+              {t("goHome")}
+            </button>
 
             {/* 📦 Насб кардани барнома (PWA) — танҳо вақте роҳи насб ВОҚЕӢ
                 мавҷуд: Android prompt / iPhone-дастур / http→HTTPS.

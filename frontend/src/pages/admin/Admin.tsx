@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Loader2, LogIn, Menu, Settings, X, type LucideIcon } from "lucide-react";
+import { Home, Loader2, LogIn, Menu, Settings, X, type LucideIcon } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../../api/client";
 import { formatClock } from "../../utils/countdown";
 import { useLoginLock } from "../../hooks/useLoginLock";
@@ -83,6 +84,7 @@ function AdminContent() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [pendingTopups, setPendingTopups] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const nav = useNavigate();
   const menuRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -243,6 +245,12 @@ function AdminContent() {
     setSidebarOpen(false);
   };
 
+  /** 🏠 Ба менюи асосӣ — пӯшидани sidebar + навигатсия ба `/` */
+  const goHome = () => {
+    setSidebarOpen(false);
+    nav("/");
+  };
+
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
        ки дар /admin ПИНҲОН аст) — барқарории 80px дар мобилӣ. */
@@ -291,6 +299,11 @@ function AdminContent() {
               </div>
             );
           })}
+          {/* 🏠 Ба менюи асосӣ — тугмаи нав пас аз «Танзимот» */}
+          <button type="button" className="ad-nav__item" onClick={goHome}>
+            <Ic icon={Home} size="sm" strokeWidth={2} className="shrink-0" />
+            <span className="ad-nav__label">{t("goHome")}</span>
+          </button>
         </nav>
 
         <div className="ad-main min-w-0 flex-1">
@@ -347,6 +360,11 @@ function AdminContent() {
                 </div>
               );
             })}
+            {/* 🏠 Ба менюи асосӣ — тугмаи нав пас аз «Танзимот» */}
+            <button type="button" className="ad-nav__item" onClick={goHome}>
+              <Ic icon={Home} size="sm" />
+              <span>{t("goHome")}</span>
+            </button>
           </nav>
         </div>
       )}
