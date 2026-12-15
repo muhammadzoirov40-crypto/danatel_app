@@ -44,7 +44,7 @@ Playwright лозим НАБУД — `curl` кофӣ буд.
 
 | Маҳсулот | Вазъият |
 |---|---|
-| **Prime (1 Week)** | Дар Eagleshop **вуҷуд надорад** (санҷида шуд: `pubg_prime_1w/1week/week/weekly/7d/7days.webp` → 404; дар каталог «Prime» танҳо 1/6/12 моҳ). Дар `donatov.net` ҳам нест. → фолбэк (куби кабуд). Агар файли `public/assets/pubg/prime-1w.webp` пайдо шавад, дар `OrderForm.tsx` (шохаи `pubg-mobile`) илова кунед. |
+| **Prime (1 Week)** | Дар Eagleshop **вуҷуд надорад** (санҷида шуд: `pubg_prime_1w/1week/week/weekly/7d/7days.webp` → 404; дар каталог «Prime» танҳо 1/6/12 моҳ). Дар `donatov.net`, FireLoot API ва `aluu.in` ҳам нест. → **сохта шуд** аз `prime-1m.webp` (тарҳи расмии корт, навишти MONTH → WEEK): `assets/pubg/prime-1w.webp`. Тафсилот: `icons-source/derived/README.md`. |
 
 ## Коркарди файлҳо
 

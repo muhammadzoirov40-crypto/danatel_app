@@ -625,9 +625,12 @@ function productArt(game: Game, p: Product): string | null {
       if (pm) return ["1", "3", "6", "12"].includes(pm[1]) ? assetPubg(`prime-plus-${pm[1]}m`) : null;
       const pr = name.match(/\bPrime \((\d+) Month/i);
       if (pr) return ["1", "3", "6", "12"].includes(pr[1]) ? assetPubg(`prime-${pr[1]}m`) : null;
-      /* ⚠️ «Prime (1 Week)»: дар eagleshop.kg ва donatov.net чунин иконка
-         вуҷуд НАДОРАД (санҷида шуд) → фолбэк (куби кабуд). Агар файл
-         `assets/pubg/prime-1w.webp` пайдо шавад, дар ин ҷо илова кунед. */
+      /* «Prime (1 Week)»: дар eagleshop.kg / donatov.net / FireLoot / aluu.in
+         чунин иконка вуҷуд НАДОРАД (ҳама манбаъҳо санҷида шудند).
+         `prime-1w.webp` аз корти расмии `prime-1m.webp` (ҳамон тарҳи корт,
+         танҳо навишти MONTH → WEEK) сохта шудааст — porówna дар
+         `icons-source/derived/`. */
+      if (/\bPrime \(1 Week\)/i.test(name)) return assetPubg("prime-1w");
       const pubgNamed: [RegExp, string][] = [
         [/weekly mythic emblem value pack/i, "weekly-mythic"],
         [/mythic emblem pack/i, "mythic-emblem"],
