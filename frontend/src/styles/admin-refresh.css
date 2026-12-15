@@ -38,6 +38,8 @@
 .admin-panel .card { background-image: none; }
 .admin-panel :is(button,input,select):focus-visible { outline: 2px solid var(--ad-primary-strong); outline-offset: 3px; }
 .admin-panel .ad-search .input { padding-left: 40px; padding-right: 44px; }
+.admin-panel .ad-search__clear { width: 44px; height: 44px; right: 0; }
+.admin-panel .ad-search__input::-webkit-search-cancel-button { appearance: none; }
 .ad-dashboard-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ad-dashboard-details h2 { font-size: 18px; margin-bottom: 8px; }
 .ad-caption { font-size: 13px; color: var(--ad-muted); margin-bottom: 16px; }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CirclePlus,
@@ -59,26 +59,23 @@ export default function Dashboard({
   const [data, setData] = useState<StatsOverview | null>(null);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
+  const requestVersion = useRef(0);
 
   const load = useCallback((p: Period) => {
+    const version = ++requestVersion.current;
     setLoading(true);
     setErr("");
     api
       .statsOverview(p)
-      .then((d) => setData(d))
-      .catch((e) => setErr((e as Error)?.message ?? "Хатогии номаълум"))
-      .finally(() => setLoading(false));
+      .then((d) => { if (version === requestVersion.current) setData(d); })
+      .catch((e) => { if (version === requestVersion.current) setErr((e as Error)?.message ?? "Хатогии номаълум"); })
+      .finally(() => { if (version === requestVersion.current) setLoading(false); });
   }, []);
 
   useEffect(() => {
     load(period);
-  }, [period, load]);
-
-  // 📡 Рақамҳо дар ҷояш нав мешаванд (бе reload)
-  useEffect(() => {
-    if (refreshKey == null || refreshKey === 0) return;
-    api.statsOverview(period).then(setData).catch(() => undefined);
-  }, [refreshKey, period]);
+    return () => { requestVersion.current += 1; };
+  }, [period, load, refreshKey]);
 
   useEffect(() => {
     const type = live?.msg.type;
@@ -87,9 +84,9 @@ export default function Dashboard({
       type === "user_registered" ||
       type === "balance_changed"
     ) {
-      api.statsOverview(period).then(setData).catch(() => undefined);
+      load(period);
     }
-  }, [live, period]);
+  }, [live, period, load]);
 
   // ── 1) Хатогӣ ─────────────────────────────────────────────
   if (err && !data) return <ErrorState message={err} onRetry={() => load(period)} />;
