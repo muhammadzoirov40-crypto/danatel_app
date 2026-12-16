@@ -492,21 +492,30 @@ def _is_alu_game(db: Session, slug: str) -> bool:
         return True  # хатогӣ → беҳтар ALU кӯшиш кунад
 
 
-async def _lookup_alu(slug: str, uid: str) -> PlayerLookupResponse | None:
-    """💠 Номи бозигар аз ALU Name Check. None → ба фолбэк гузар."""
+async def _lookup_alu(
+    slug: str, uid: str, region: str = ""
+) -> PlayerLookupResponse | None:
+    """💠 Номи бозигар аз ALU Name Check. None → ба фолбэк гузар.
+
+    🌐 16.12.2026: `region` барои Free Fire лозим аст —
+    `alu_gamecode("free-fire", "CIS")` → `freefire_global`,
+    бе минтақа → `freefire_bd` (пешфарз). Ҳарду санҷида шуданд;
+    коди минтақа бартарӣ дорад. Калиди cache низ минтақаро дорад.
+    """
     if not settings.ALU_API_KEY:
         return None
     uid_only, zone = _split_uid_zone(slug, uid)
     label = GAME_LABEL.get(slug, slug)
 
-    # ✅ Cache: ҳамон (бозӣ, ID) дар 24 соат → БЕ quota
-    cached, cached_val = _alu_cached(slug, uid)
+    # ✅ Cache: ҳамон (бозӣ, ID, минтақа) дар 24 соат → БЕ quota
+    cache_key = f"{slug}|{(region or '').strip().upper()}"
+    cached, cached_val = _alu_cached(cache_key, uid)
     if cached:
         return cached_val
 
     # 💠 ALU кодҳои худашро дорад (`freefire_bd`, `pubgm` …) —
     #    slug-и мо (`free-fire`) бевосита фиристода намешавад → табдил медиҳем.
-    alu_code = alu_gamecode(slug) or slug
+    alu_code = alu_gamecode(slug, region) or slug
     params: dict[str, str] = {"code": alu_code, "characterId": uid_only}
     if zone:
         params["server_code"] = zone
@@ -538,15 +547,15 @@ async def _lookup_alu(slug: str, uid: str) -> PlayerLookupResponse | None:
         )
 
     if str(data.get("valid") or "").lower() != "valid":
-        _alu_store(slug, uid, None)  # ✅ invalid → cache (баъд накӯшид)
+        _alu_store(cache_key, uid, None)  # ✅ invalid → cache (баъд накӯшид)
         return None
     name = str(data.get("name") or data.get("nickname") or "").strip()
     if not name or name.lower() == "na":
-        _alu_store(slug, uid, None)
+        _alu_store(cache_key, uid, None)
         return None
     logger.info("ALU name-check ok slug=%s uid=%s nick=%s", slug, uid_only, name)
     result = PlayerLookupResponse(found=True, uid=uid, game=label, nickname=name)
-    _alu_store(slug, uid, result)
+    _alu_store(cache_key, uid, result)
     return result
 
 
@@ -959,7 +968,21 @@ async def _lookup_impl(
                 found=True, uid=uid, game=GAME_LABEL.get(slug, slug),
                 nickname=detected_nick, region=true_region,
             )
-        return await _lookup_free_fire(uid)
+        # 🌐 16.12.2026 (соҳиб: «ID дуруст аст, вале хатогӣ медиҳад»):
+        #    epep-api → 404, api.epep → SSL, wzapiinfo → 500, FireLoot →
+        #    timeout → фолбэки кӯҳна ҳамеша «ёфт нашуд» медод.
+        #    ALU `freefire_*` бо ҲАМОН ID → `valid:"valid"` + ном
+        #    (санҷида шуд: 8848921527 → nickname + region RU).
+        #    ⚠️ Ин шоха ПЕШ аз блоки умумии ALU бозмегардад → бояд худам
+        #    бихӯрам. Танҳо вақте ки фолбэки кӯҳна ноком шуд → ALU,
+        #    то FireLoot ҳангоми барқароршавӣ ҳанӯз манбаи аввал бимонад.
+        res = await _lookup_free_fire(uid)
+        if res.found:
+            return res
+        alu_res = await _lookup_alu(slug, uid, region)
+        if alu_res is not None and alu_res.found:
+            return alu_res
+        return res
 
     # 1️⃣ FireLoot — манбаи асосӣ (бозиҳои ғайри-FF)
     try:
