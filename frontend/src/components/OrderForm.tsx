@@ -560,6 +560,18 @@ const PUBG_WOW_TIERS: Record<number, string> = {
   1800: "wow-1800", 3850: "wow-3850", 8100: "wow-8100",
 };
 
+/* 🚫 Бозиҳое, ки санҷиши номи бозигар ДАСТРАС НЕСТ (16.12.2026, санҷиши
+   воқеӣ бо ID-и 8848921527 аз сомонаи зинда):
+     · ALU  code=`bloodstrike` → HTTP 200, вале `host: -1 … role login failed`
+       (дар тарафи ALU вайрон; ҲАМОН ID бо `freefire_global` → valid ✓)
+     · FireLoot `partner.firelootshop.com` → timeout 25s (DNS беҳуда)
+     · wzapiinfo.vercel.app → HTTP 500
+   Ном гирифта намешавад → тафтиш НАБОЯД тугмаи пардохтро бандад
+   (`pidFound` → «Аввал Player ID-ро санҷед» + `disabled`) ва ҷустуҷӯи
+   беҳудаи 14–20 сония набояд иҷро шавад.
+   ⚠️ Танҳо UI/логикаи тафтиш; нарх, SKU, ном, API ва фармоиш ДАСТНОХӮРДА. */
+const NAME_CHECK_OFF: ReadonlySet<string> = new Set(["blood-strike"]);
+
 /** Расми воқеии маҳсулоти ҲАМАИ бозиҳоё null (расм нест → иконкаи ҳозира). */
 function productArt(game: Game, p: Product): string | null {
   // 🎯 Leak Studio (лайк/авто-лайк): расми бегона ҷо НАМЕШАВAD — «100 лайк»
@@ -1134,8 +1146,12 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   //    бозигар кушода мешавад (ва «Аввал Player ID-ро санҷед» нишон дода мешавад).
   //    `uid`-ро ҳам месанҷем, то натиҷаи Кӯҳна барои ID-и нав истифода нашавад.
   //    Бозии бе ID (`requires_player_id=false`) → ҳамеша «ёфт шуд».
+  //    🚫 16.12.2026: бозии бе санҷиши ном (`NAME_CHECK_OFF`) → ҳамеша
+  //    «ёфт шуд», вагарна Blood Strike ҲЕША ГОҲ фармоиш дода намешуд
+  //    (санҷиши воқеӣ: ном ҳеҷ гоҳ намеёбад → тугма барои ҳамеша хомӯш).
   const pidFound =
     game.requires_player_id === false ||
+    NAME_CHECK_OFF.has(game.slug) ||
     (!!nickLookup?.found &&
       (!nickLookup.uid || nickLookup.uid === uidValue));
 
@@ -1181,6 +1197,13 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     // 🌍 Минтақа аз ID худор иваз шуд → натиҷаи санҷиш аллакай тоза аст,
     //    дубора дархост накӯшем (дархости такрорӣ). Ref-ро clear-effect мегирад.
     if (autoRegionRef.current) return;
+
+    // 🚫 16.12.2026: бозии бе санҷиши ном (Blood Strike) → дархости
+    //    беҳудаи 14–20 сония НАКОШЕМ: ҷавоб ҳамеша «ёфт нашуд» аст.
+    if (NAME_CHECK_OFF.has(game.slug)) {
+      setNickLookup(null);
+      return;
+    }
 
     // Zone-бозиҳо (MLBB): мин 7 рақам; боқия: мин 8 (ҳамон backend).
     // ✅ 04.12.2026: бозиҳои бо МАТНӢ (GrowID / Username / @username) —
@@ -1855,6 +1878,24 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                         + badge-и регион. Агар ном пас аз тозакунӣ беҳуда
                         шавад → иконкаи ҳушдор + матн, вале ID ва регион
                         ҲАМЧУНОН нишон дода мешаванд. */}
+                    {/* ℹ️ 16.12.2026: бозии бе санҷиши ном — ҳеҷ API номро
+                        бармегардонад → ба ҷои корти сурхи «ёфт нашуд»
+                        (ва бастани тугма) паёми равшан + ID-и корбар. */}
+                    {NAME_CHECK_OFF.has(game.slug) &&
+                      playerId.trim().length >= 3 && (
+                        <div className="ck-res ck-res-ok">
+                          <Ic icon={CircleCheck} className="ck-res-ic" />
+                          <span className="ck-res-main">
+                            <span
+                              className="ck-res-nick"
+                              title={t("pidNameCheckOff")}
+                            >
+                              {t("pidNameCheckOff")}
+                            </span>
+                            <span className="ck-res-id">{playerId.trim()}</span>
+                          </span>
+                        </div>
+                      )}
                     {nickLookup?.found && (() => {
                       const nm = sanitizePlayerName(nickLookup.nickname);
                       const rid = playerId.trim();
