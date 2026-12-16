@@ -527,6 +527,17 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
 :root[data-theme="dark"] .ck-pid-paste:hover,
 html.dark .ck-pid-paste:hover { background: rgba(96, 165, 250, .16); }
 
+/* ⚠️ 17.12.2026 — Ислоҳи хатогии кушода: `ios.css:142` барои ҲАМАИ
+   тугмаҳо `button:active:not(:disabled) { transform: scale(.97) }` дорад.
+   Specificity-и он (0,0,2,1) аз `.ck-pid-paste` (0,0,1,0) баландтар буд →
+   ҳангоми задан `translateY(-50%)`-и марказгиро ИВАЗ мекард → тугмаи 📋
+   20px поён меҷаҳид ва рӯйдод ба `input` (падар) мебаромад → клик
+   бароварда намешуд. Дар ин ҷо (0,0,3,0) баландтар аст → марказгиро
+   нигоҳ дошта, танҳо фишурдашавии мулоим (.97) мемонад. */
+.ck-pid-paste:active:not(:disabled) {
+  transform: translateY(-50%) scale(.97);
+}
+
 /* Симии ҷудокунандаи ТУНУК байни 📋 (часпондан) ва 🕘 (таърих) */
 .ck-pid-sep {
   position: absolute;
@@ -537,6 +548,30 @@ html.dark .ck-pid-paste:hover { background: rgba(96, 165, 250, .16); }
   height: 1.375rem;
   background: var(--ck-input-line);
   pointer-events: none;
+}
+
+/* ── 🌊 МАВҶИ ЗАРБАҲАНГОМ (ripple) — 16.12.2026, дархости соҳиб ──────
+   Ҳангоми задани 📋 / 🕘 доираи синӣ аз маркази клик мепоёд ва ба
+   тадриҷ шаффоф мешавад. Иконка АЗ БОЛОИ мавҷ мемонад (з-индекс 1),
+   барои ҳамин дар акс он равшан ва хокистарӣ намоён аст.
+   `isolation: isolate` → фарзандон аз доираи тугма берун намебароянд. */
+.ck-pid-paste,
+.ck-pid-hist-btn { isolation: isolate; }
+.ck-pid-paste > svg,
+.ck-pid-hist-btn > svg { position: relative; z-index: 1; }
+
+.ck-rip {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  background: rgba(10, 92, 230, .38);
+  transform: scale(0);
+  opacity: .95;
+  pointer-events: none;
+  animation: ck-rip .6s ease-out forwards;
+}
+@keyframes ck-rip {
+  to { transform: scale(1); opacity: 0; }
 }
 
 /* Ёрӣ: «Танҳо рақамҳо» 0.75rem хокистарӣ, бе highlight */
@@ -905,5 +940,7 @@ html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155
   .ck-pid-hist-row { transition: none; }
   .ck-confirm-btn:active, .ck-pid-btn:active, .ck-qty-btn:active:not(:disabled),
   .ck-pid-hist-btn:active { transform: none; }
+  /* Мавҷи аниматсия барои онҳое, ки ҳаракати камтарро интихоб кардаанд */
+  .ck-rip { animation-duration: .01ms; }
   .ck-res, .ck-pid-saved, .ck-pid-hist-pop, .ck-pid-input { animation: none; }
 }

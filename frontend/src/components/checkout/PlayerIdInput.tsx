@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   type ChangeEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { ClipboardPaste, Check, Loader2, X, History } from "lucide-react";
@@ -16,12 +17,14 @@ import { usePlayerIdHistory } from "../../hooks/usePlayerIdHistory";
  * ────────────────────────────────────────────────────────────────
  * · Сарлавҳаи `Player ID` ДАР ОҒОЗИ корт, бе uppercase, бе letter-spacing,
  *   вазн 600 + **нуқтаи сурхи ҳатмӣ** дар канор.
- * · ЯК САТР: [ input .... ✕ 📋 ] — иконкаҳо ДАР ОХИРИ input.
+ * · ЯК САТР: [ input .... 📋 │ 🕘 ] — ҳамаи иконкаҳо ДАР ДОХИЛИ майдон.
  *   Тугмаи «Санҷидан» 09.12.2026 БАРДОШТА ШУД (талаби соҳиб): ҷустуҷӯ
  *   ХУДКОРОНА аст (дебаунс 700ms) + Enter; ҳангоми дархост спиннер дар
  *   минтақаи натиҷа нишон дода мешавад.
+ * · ✕ (тоза) 16.12.2026 БАРДОШТА ШУД → ҷои онро 📋 (часпондан) гирифт.
  * · 🕘 16.12.2026 (талаби соҳиб): **таърихи Player ID** — иконка дар
- *   сатри сарлавҳа → рӯйхати ID-ҳои қаблан истифодашуда. Ҳар бозӣ ва
+ *   дохили майдон, дар тарафи рост → рӯйхати ID-ҳои қаблан
+ *   истифодашуда. Ҳар бозӣ ва
  *   ҳар корбар АЛОҲИДА (`danatel_pid_hist:{user|guest}:{slug}`) →
  *   таърихи дигар корбар ҲЕЧ ГОҲ намоиш дода намешавад. Захираи
  *   худкори ID-и дуруст-форматӣ, бе дубликат, охирин дар боло,
@@ -121,6 +124,26 @@ export default function PlayerIdInput({
     onChange(next);
   };
 
+  /**
+   * 🌊 Мавҷи зарбаҳангоми (ripple) ҳангоми задани 📋 / 🕘
+   * (16.12.2026, дархости соҳиб): доираи синӣ аз маркази клик мепоёд,
+   * ба тадриҷ шаффоф мешавад ва нест мешавад. Ягона элементи муваққатӣ,
+   * ки 700ms баъд аз DOM хориҷ мешавад — DOM-и доимӣ иваз намеёбад.
+   */
+  const rip = (e: MouseEvent<HTMLButtonElement>) => {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const size = Math.round(Math.max(r.width, r.height) * 1.6);
+    const s = document.createElement("span");
+    s.className = "ck-rip";
+    s.style.width = `${size}px`;
+    s.style.height = `${size}px`;
+    s.style.left = `${Math.round(e.clientX - r.left - size / 2)}px`;
+    s.style.top = `${Math.round(e.clientY - r.top - size / 2)}px`;
+    el.insertBefore(s, el.firstChild);
+    window.setTimeout(() => s.remove(), 700);
+  };
+
   return (
     <div className="ck-pid">
       <div className="ck-pid-box">
@@ -165,7 +188,10 @@ export default function PlayerIdInput({
               className="ck-pid-paste"
               aria-label="Часпондан"
               title="Часпондан"
-              onClick={onPaste}
+              onClick={(e) => {
+                rip(e);
+                onPaste();
+              }}
             >
               <ClipboardPaste strokeWidth={2} aria-hidden="true" />
             </button>
@@ -181,7 +207,10 @@ export default function PlayerIdInput({
                 aria-expanded={histOpen}
                 aria-haspopup="true"
                 aria-controls={histOpen ? `${id}-hist` : undefined}
-                onClick={hist.toggle}
+                onClick={(e) => {
+                  rip(e);
+                  hist.toggle();
+                }}
               >
                 <History strokeWidth={2} aria-hidden="true" />
               </button>
