@@ -50,3 +50,25 @@
 Танҳо файлро иваз кунед ва шарҳро дар `OrderForm.tsx` (ҳолати
 `pubg-mobile`, реҷаи `/\bPrime \(1 Week\)/i`) нодуруст накунед — реҷа
 дар ҷои худ боқӣ мемонад.
+
+---
+
+## Blood Strike — 3 иконкаи сохташуда (15.12.2026)
+
+Ин се маҳсулоти Blood Strike дар **ҳамаи манбаъҳои санҷидашуда** расм надоранд:
+bonoxs.com (27 маҳсулот, ҳамаи 26 локали он + каталоги MENA), FireLoot
+partner API (ранг надорад), API-и aluu (ранг надорад), donatov.net (404).
+
+| Файли ниҳоӣ | Манбаъи аслӣ | Тағйир | Барои кадом пакет |
+|---|---|---|---|
+| `frontend/public/assets/bs/tg-voucher-ii.webp` | `bonoxs/bs-stash_voucher.webp` | hue +180° | Tokyo Ghoul Valor II Stash Voucher |
+| `frontend/public/assets/bs/snake-voucher.webp` | `bonoxs/bs-stash_voucher.webp` | hue +135° | Snake Movement Stash Voucher |
+| `frontend/public/assets/bs/snake-chest.webp` | `bonoxs/bs-upgrade_chest.webp` | hue +90° | Snake Movement Upgrade Point Lucky Chest |
+
+**Усули сохтан:** ранг дар фазои HSV 45…180° гардиш дода шуд (канали H
+модулӣ +256), канали S ва V дастнохӯрда, канали A (алфа) ҳифз шуд →
+**ҳамон намуди предмет** (ваучер ё сундуқ) боқӣ мемонад, факат ранг
+фарқ мекунад. Пас 256px WebP q88 ≤ 30 КБ.
+
+Файли аслии bonoxs дар `icons-source/bonoxs/` нигаҳдорӣ шудааст;
+матни пурра дар `icons-source/bonoxs/README.md`.

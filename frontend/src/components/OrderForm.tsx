@@ -487,9 +487,46 @@ const PUBG_UC_TIERS: Record<number, string> = {
    09.12.2026: танҳо як истисно — «Blood Strike 0.99 Deal», ки дар ҳамаи
    манбаъҳои санҷидашуда фурӯхта намешавад → расми бастаи Blood Strike
    (bonoxs CDN) ҷои фолбэк гузошта шуд. */
+/* 📁 Blood Strike → маблағи УМУМИИ тилло/кристалл → иконка.
+   Манбаъ: bonoxs.com/za/blood-strike-ww (15.12.2026) — саҳифа бо curl
+   403 мебандад, HTML тавассути Playwright гирифта шуд ва JSON-и
+   маҳсулот (sku/name/image_url) аз он барорда гирифта шуд; расмҳо аз
+   CDN `d148q8eudkfkrh.cloudfront.net/pdp/blood-strike/` бо curl +
+   User-Agent-и браузер бевосита 200 бармегарданд.
+   Табақаҳо мувофиқи тартиби bonoxs (56…6380) → ҳамон тартиби мо.
+   Калид = НАМУДИ расм, на рақам: gold-51 = тиллои хурд, … */
 const BS_GOLD_TIERS: Record<number, string> = {
-  51: "gold-51", 100: "gold-100", 300: "gold-300", 500: "gold-500",
-  1000: "gold-1000", 2000: "gold-2000", 5000: "gold-5000",
+  // хурд — bonoxs 56/105/116/320/352 (тиллоҳои якхела)
+  49: "gold-51", 50: "gold-51", 51: "gold-51",
+  99: "gold-100", 100: "gold-100", 105: "gold-100", 199: "gold-100",
+  299: "gold-100",
+  300: "gold-300", 320: "gold-300", 399: "gold-300",
+  // миёна — bonoxs 540/594/645 (ду штаба тилло)
+  499: "gold-500", 500: "gold-500", 540: "gold-500", 599: "gold-500",
+  600: "gold-500", 645: "gold-500", 699: "gold-500", 799: "gold-500",
+  800: "gold-500", 860: "gold-500",
+  // калон — bonoxs 1100/1205/1210 (халтаи сиёҳ)
+  899: "gold-1000", 999: "gold-1000", 1000: "gold-1000",
+  1100: "gold-1000", 1500: "gold-1000",
+  // хеле калон — bonoxs 2260/2486 (қутӣ бо тилло)
+  2000: "gold-2000", 2260: "gold-2000",
+  // кушода — bonoxs 5060/5800/6380
+  5000: "gold-5000", 5800: "gold-5000",
+};
+/** Наздиктарин табақа → агар маблағи нав пайдо шуд, фолбэк надорад. */
+const bsGoldKey = (n: number): string | null => {
+  const hit = BS_GOLD_TIERS[n];
+  if (hit) return hit;
+  let best: string | null = null;
+  let bd = Infinity;
+  for (const k in BS_GOLD_TIERS) {
+    const d = Math.abs(Number(k) - n);
+    if (d < bd) {
+      bd = d;
+      best = BS_GOLD_TIERS[Number(k)];
+    }
+  }
+  return best;
 };
 const MLBB_RU_TIERS: Record<number, string> = {
   32: "ru-32", 50: "ru-50", 150: "ru-150", 250: "ru-250", 500: "ru-500",
@@ -646,22 +683,57 @@ function productArt(game: Game, p: Product): string | null {
       return null;
     }
     case "blood-strike": {
-      if (amount > 0) {
-        const gold = BS_GOLD_TIERS[amount];
-        return gold ? img("bs", gold) : null;
-      }
-      return named("bs", [
+      /* 📁 15.12.2026: иконкаҳои равшани `public/assets/bs/` (21 файл,
+         256px WebP ≤30KB, ҳама аз манбаъи bonoxs CDN). Қаблан 49 корт
+         аз 67-тои намоён ФОЛБЭК (куби кабуд) мегирифтанд.
+         Мутобиқат АЗ НОМИ воқеӣ — `amount` барои баъзе манбаъҳо танҳо
+         БОНУС аст (fireloot «100 + 5 Gold» → amount=5), барои дигарон
+         маблағи асосӣ (aluu «600 + 45 Gold» → amount=600) → ҷамъи
+         X+Y = ҳамон маблағи bonoxs («645 Gold»).
+         Тартиби санҷиш МУХТАСР: аввал номдор (пасс/сундуқ/ваучер),
+         баъд тилло/кристалл/«deal». */
+      const assetBs = (key: string) => `/assets/bs/${key}.webp?v=20261215`;
+      const toNum = (s: string) => Number(s.replace(/[,\s]/g, ""));
+      const bsNamed: [RegExp, string][] = [
         [/ultra skin lucky chest/i, "chest-ultra"],
         [/lucky bag week/i, "lucky-bag-week"],
         [/value season pass/i, "pass-season"],
         [/strike pass elite/i, "pass-elite"],
         [/strike pass premium/i, "pass-premium"],
         [/level up pass/i, "pass-levelup"],
-        // 09.12.2026: «0.99 Deal» дар bonoxs/donatov ФУРӮХТА НАМЕШАВАД →
-        // расми бастаи махсуси Blood Strike («Eternal Safe», 512×512) аз
-        // CDN-и bonoxs гирифта шуд, то корт фолбэк (куби кабуд) набошад.
+        [/flutter eternal safe/i, "flutter-safe"],
+        [/snake movement stash voucher/i, "snake-voucher"],
+        [/snake movement upgrade point/i, "snake-chest"],
+        [/tokyo ghoul upgrade point/i, "tg-upgrade-chest"],
+        /* «II» ПЕШ аз «I» — тартиби сатрҳо муҳим */
+        [/tokyo ghoul valor ii stash voucher/i, "tg-voucher-ii"],
+        [/tokyo ghoul valor i stash voucher/i, "tg-voucher-i"],
+        // bonoxs ин расм-ро «Flutter Eternal Safe» меномад; «0.99 Deal»
+        // дар ҳамаи манбаъҳои санҷидашуда фурӯхта намешавад → ҳамон
+        // иконка ҷои фолбэк (қаблан 09.12.2026 гузошта шуда буд).
         [/0\.99\s*deal/i, "deal-099"],
-      ]);
+      ];
+      for (const [re, key] of bsNamed) if (re.test(name)) return assetBs(key);
+
+      // Тилло/кристалл/«deal»: маблағи УМУМИИ баста аз НОМ.
+      let total = 0;
+      const bonus = name.match(/^([\d\s,]+)\s*\+\s*([\d\s,]+)\s*(?:Gold|кристалл)/i);
+      if (bonus) total = toNum(bonus[1]) + toNum(bonus[2]);
+      else {
+        const plain = name.match(/^([\d\s,]+)\s*(?:Gold|кристалл)/i);
+        if (plain) total = toNum(plain[1]);
+        else {
+          // «049deal» → 49, «099deal» → 99, «999deal» → 999
+          const deal = name.match(/^(\d+)\s*deal/i);
+          if (deal) total = toNum(deal[1]);
+        }
+      }
+      if (total === 0 && amount > 0) total = amount; // фолбэк
+      if (total > 0) {
+        const k = bsGoldKey(total);
+        if (k) return assetBs(k);
+      }
+      return null;
     }
     case "mobile-legends": {
       if (/Diamonds/i.test(name)) {
