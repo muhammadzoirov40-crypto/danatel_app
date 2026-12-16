@@ -199,6 +199,9 @@ export function usePlayerIdHistory({
       const id = (v ?? valueRef.current).trim();
       if (!isPidFormatOk(id, numeric)) return;
       cancelPending();
+      // Корбар ХУДӢ ин ID-ро пок/хориц кард → blur-и баъдӣ набояд
+      // баргардонад (вагарна «Пок кардан» беҳуда ба назар мерасад).
+      if (skipRef.current === id) return;
       const prev = itemsRef.current;
       if (prev[0] === id) return;
       persist(
