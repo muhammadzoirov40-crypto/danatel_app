@@ -1,6 +1,15 @@
-import { useId, type ChangeEvent, type ReactNode } from "react";
-import { ClipboardPaste, Check, Loader2, X } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
+import { ClipboardPaste, Check, Loader2, X, History } from "lucide-react";
+import { useParams } from "react-router-dom";
 import { onlyDigits } from "../../utils/playerName";
+import { useApp } from "../../context/AppContext";
+import { usePlayerIdHistory } from "../../hooks/usePlayerIdHistory";
 
 /**
  * <PlayerIdInput> — қуттии Player ID (талаби соҳиб 09.12.2026, rem-based).
@@ -11,6 +20,12 @@ import { onlyDigits } from "../../utils/playerName";
  *   Тугмаи «Санҷидан» 09.12.2026 БАРДОШТА ШУД (талаби соҳиб): ҷустуҷӯ
  *   ХУДКОРОНА аст (дебаунс 700ms) + Enter; ҳангоми дархост спиннер дар
  *   минтақаи натиҷа нишон дода мешавад.
+ * · 🕘 16.12.2026 (талаби соҳиб): **таърихи Player ID** — иконка дар
+ *   сатри сарлавҳа → рӯйхати ID-ҳои қаблан истифодашуда. Ҳар бозӣ ва
+ *   ҳар корбар АЛОҲИДА (`danatel_pid_hist:{user|guest}:{slug}`) →
+ *   таърихи дигар корбар ҲЕЧ ГОҲ намоиш дода намешавад. Захираи
+ *   худкори ID-и дуруст-форматӣ, бе дубликат, охирин дар боло,
+ *   хорици ягона + пок кардани ҳама; холӣ → «Таърихча холӣ аст».
  * · `inputmode="numeric"` + `pattern="[0-9]*"` + тозаи фаврӣ (`onlyDigits`).
  * · Часпондан: clipboard → фақат рақамҳо; агар иҷозат дода нашавад ё
  *   дастгирӣ накунад → **хатогӣ намедиҳад**, танҳо input-ро интихоб мекунад.
@@ -60,10 +75,42 @@ export default function PlayerIdInput({
   savedLabel = "Сабт шуд",
 }: Props) {
   const id = useId();
+  const { t, user } = useApp();
+  /** Слоти бозӣ аз масир (`/game/:slug`) — бе тағйири `OrderForm` */
+  const { slug = "" } = useParams();
+
   const filled = value.trim().length > 0;
   /** Рақамӣ → танҳо рақам; матнӣ (Growtopia/Hypixel/Rubolx/Telegram) → озод */
   const numeric = inputMode === "numeric";
   const canSearch = !searchDisabled && !loading && filled;
+
+  // 🕘 Таърихи ID — ҳар бозӣ + ҳар корбар алоҳида
+  const histRef = useRef<HTMLDivElement | null>(null);
+  const hist = usePlayerIdHistory({
+    userId: user?.id ?? null,
+    gameSlug: slug,
+    value,
+    numeric,
+  });
+  const { open: histOpen, close: histClose } = hist;
+
+  // Кушодани рӯйхат → клик берун аз он → пӯшидан; Escape → пӯшидан
+  useEffect(() => {
+    if (!histOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const box = histRef.current;
+      if (box && e.target instanceof Node && !box.contains(e.target)) histClose();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") histClose();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [histOpen, histClose]);
 
   /** Фавран тоза: ҳар ҳарфи ғайр аз рақам нест мешавад (рақамӣ). */
   const handleInput = (e: ChangeEvent<HTMLInputElement>) => {
@@ -77,11 +124,78 @@ export default function PlayerIdInput({
   return (
     <div className="ck-pid">
       <div className={`ck-pid-box${filled ? " ck-pid-box--clear" : ""}`}>
-        {/* Сарлавҳа ДАР ОҒОЗИ корт + нуқтаи сурхи «ҳатмӣ» */}
-        <span className="ck-pid-top">
+        {/* Сарлавҳа ДАР ОҒОЗИ корт + нуқтаи сурхи «ҳатмӣ» + 🕘 таърих */}
+        <div className="ck-pid-top">
           <span className="ck-pid-top-label">{label}</span>
           <span className="ck-pid-dot" aria-hidden="true" />
-        </span>
+
+          <div className="ck-pid-hist" ref={histRef}>
+            <button
+              type="button"
+              className="ck-pid-hist-btn"
+              aria-label={t("pidHistoryTitle")}
+              title={t("pidHistoryTitle")}
+              aria-expanded={histOpen}
+              aria-haspopup="true"
+              aria-controls={histOpen ? `${id}-hist` : undefined}
+              onClick={hist.toggle}
+            >
+              <History strokeWidth={2} aria-hidden="true" />
+            </button>
+
+            {histOpen && (
+              <div
+                id={`${id}-hist`}
+                className="ck-pid-hist-pop"
+                role="group"
+                aria-label={t("pidHistoryTitle")}
+              >
+                <div className="ck-pid-hist-head">
+                  <span className="ck-pid-hist-title">{t("pidHistoryTitle")}</span>
+                  {hist.items.length > 0 && (
+                    <button
+                      type="button"
+                      className="ck-pid-hist-clear"
+                      onClick={hist.clear}
+                    >
+                      {t("pidHistoryClear")}
+                    </button>
+                  )}
+                </div>
+
+                {hist.items.length === 0 ? (
+                  <p className="ck-pid-hist-empty">{t("pidHistoryEmpty")}</p>
+                ) : (
+                  <ul className="ck-pid-hist-list">
+                    {hist.items.map((item) => (
+                      <li key={item} className="ck-pid-hist-row">
+                        <button
+                          type="button"
+                          className="ck-pid-hist-item"
+                          onClick={() => {
+                            hist.pick(item);
+                            onChange(item);
+                          }}
+                        >
+                          <span className="ck-pid-hist-id">{item}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="ck-pid-hist-del"
+                          aria-label={`${t("pidHistoryRemove")}: ${item}`}
+                          title={t("pidHistoryRemove")}
+                          onClick={() => hist.remove(item)}
+                        >
+                          <X strokeWidth={2.6} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* ЯК САТР: [ input … ✕ ] [paste] [search] */}
         <div className="ck-pid-row">
@@ -100,6 +214,8 @@ export default function PlayerIdInput({
               aria-label={label}
               aria-describedby={`${id}-help`}
               onChange={handleInput}
+              /* Баромадан аз майдон → захираи фаврии ID-и дуруст */
+              onBlur={() => hist.save()}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && canSearch) onSearch();
               }}

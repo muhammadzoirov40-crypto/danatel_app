@@ -31,7 +31,10 @@
   --ck-input-bg: #f7f8fc;
   --ck-input-line: #e4e7f2;
   --ck-pid-bg: #ffffff;
-  --ck-pid-border: #c4b5fd;
+  /* 🌐 16.12.2026 (талаби соҳиб): фирменный синий Donatshop
+     (пеш аз он ранги бунафши нолозим буд) */
+  --ck-pid-border: rgba(10, 92, 230, .4);
+  --ck-pid-ring: rgba(10, 92, 230, .14);
   --ck-ok-bg: #ecfdf3;
   --ck-ok-border: #bbf7d0;
   --ck-ok-ink: #14532d;
@@ -55,7 +58,8 @@
     --ck-input-bg: #131a2b;
     --ck-input-line: #2b3550;
     --ck-pid-bg: #0b1220;
-    --ck-pid-border: #7c6ce0;
+    --ck-pid-border: rgba(96, 165, 250, .55);
+  --ck-pid-ring: rgba(10, 92, 230, .3);
     --ck-ok-bg: rgba(16, 165, 107, .14);
     --ck-ok-border: rgba(34, 197, 94, .38);
     --ck-ok-ink: #86efac;
@@ -78,7 +82,8 @@ html.dark {
   --ck-input-bg: #131a2b;
   --ck-input-line: #2b3550;
   --ck-pid-bg: #0b1220;
-  --ck-pid-border: #7c6ce0;
+  --ck-pid-border: rgba(96, 165, 250, .55);
+  --ck-pid-ring: rgba(10, 92, 230, .3);
   --ck-ok-bg: rgba(16, 165, 107, .14);
   --ck-ok-border: rgba(34, 197, 94, .38);
   --ck-ok-ink: #86efac;
@@ -198,17 +203,20 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   min-width: 0;
   padding: var(--pad);
   background: var(--ck-pid-bg);
-  border: 1.5px dashed var(--ck-pid-border);
+  /* 🌐 16.12.2026 (талаби соҳиб): пунктир ХОРиҷ, сояи зиёдатӣ ХОРиҷ →
+     симии ягонаи тунуки мустаҳкам. Ранги бунафши пешин → фирменный
+     синий Donatshop. */
+  border: 1px solid var(--ck-line);
   border-radius: var(--radius);
-  box-shadow: var(--ck-shadow);
-  transition: border-color .15s ease, box-shadow .15s ease;
+  transition: border-color .22s ease, background-color .22s ease;
 }
 /* 09.12.2026 — талаби соҳиб: «ҳалқаи кабуди дуюми майдон нест кун».
    Пеш: focus → корти dashed САХТИ кабуд мешуд → ДУ ҳалқаи кабуд
-   (корти берунӣ + худи майдон). Ҳоло корт ҲАМЕША dashed-и мулоим мемонад
-   ва ягона ҳалқаи кабуд танҳо дар input мемонад (standard focus). */
+   (корти берунӣ + худи майдон). Ҳоло ягона ҳалқаи кабуд (glow) ТАНҲО
+   дар input мемонад; корт танҳо СИМИ худро ба синии фирменний иваз
+   мекунад — бе glow, бе такрори рамка. */
 .ck-pid-box:focus-within {
-  box-shadow: var(--ck-shadow);
+  border-color: var(--ck-pid-border);
 }
 
 /* Сарлавҳаи дар дохили корт (бе uppercase, бе letter-spacing) */
@@ -235,6 +243,161 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   border-radius: 50%;
   background: #ef4444;
 }
+
+/* ── 🕘 ТАЪРИХИ PLAYER ID (16.12.2026, талаби соҳиб) ──────────────
+   · Иконка дар сатри сарлавҳа, ДАР РОСТ (ба майдон часпида нест →
+     дар мобилӣ иконкаҳои ✕/📋 ҒАЙР намемонанд).
+   · Тач-таргет 2.75rem (44px); бо margin-и манфӣ сатр баланд НАМЕШАВАД.
+   · Рӯйхат: охирин ID дар боло, хорици ягона, пок кардани ҳама;
+     холӣ → «Таърихча холӣ аст». */
+.ck-pid-hist {
+  position: relative;
+  flex: 0 0 auto;
+  margin: -0.625rem -0.5rem -0.625rem auto;
+}
+.ck-pid-hist-btn {
+  width: var(--touch);
+  height: var(--touch);
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ck-muted);
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.ck-pid-hist-btn:hover {
+  background: rgba(10, 92, 230, .1);
+  color: var(--primary);
+}
+.ck-pid-hist-btn:active { transform: scale(.94); }
+.ck-pid-hist-btn[aria-expanded="true"] {
+  background: rgba(10, 92, 230, .13);
+  color: var(--primary);
+}
+.ck-pid-hist-btn svg { width: 1.1875rem; height: 1.1875rem; }
+
+.ck-pid-hist-pop {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: -0.75rem;
+  z-index: 40;
+  width: max-content;
+  min-width: 13rem;
+  max-width: min(21rem, calc(100vw - 2.5rem));
+  padding: 0.375rem;
+  background: var(--ck-card);
+  border: 1px solid var(--ck-line);
+  border-radius: 1rem;
+  box-shadow: 0 18px 40px -22px rgba(15, 23, 42, .55);
+  animation: ck-pid-pop-in .16s ease-out;
+}
+@keyframes ck-pid-pop-in {
+  from { opacity: 0; transform: translateY(-0.375rem) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+.ck-pid-hist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.375rem;
+}
+.ck-pid-hist-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ck-muted);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ck-pid-hist-clear {
+  padding: 0.25rem 0.4375rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: none;
+  font-family: var(--ck-font);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.ck-pid-hist-clear:hover { background: rgba(10, 92, 230, .1); }
+/* Холӣ → «Таърихча холӣ аст» */
+.ck-pid-hist-empty {
+  margin: 0;
+  padding: 1rem 0.625rem;
+  text-align: center;
+  font-family: var(--ck-font);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ck-muted);
+}
+.ck-pid-hist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  max-height: 14rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ck-pid-hist-row {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  border-radius: 0.75rem;
+  transition: background .15s ease;
+}
+.ck-pid-hist-row:hover { background: var(--ck-card-2); }
+.ck-pid-hist-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.ck-pid-hist-item:hover { background: rgba(10, 92, 230, .08); }
+.ck-pid-hist-id {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ck-ink);
+}
+.ck-pid-hist-del {
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--ck-muted);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.ck-pid-hist-del:hover {
+  background: rgba(239, 68, 68, .13);
+  color: #ef4444;
+}
+.ck-pid-hist-del svg { width: 1rem; height: 1rem; }
 
 /* Як сатр: [ input … ✕ ] [paste] [search] */
 .ck-pid-row {
@@ -264,15 +427,25 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   font-weight: 600;
   letter-spacing: 0;
   color: var(--ck-ink);
+  /* 🌐 16.12.2026 (талаби соҳиб): симии 2px-и хокистарӣ бардошта шуд →
+     майдони «филшуда»-и мулоим; рамка танҳо ҳангоми интихоб СИНӢ мешавад. */
   background: var(--ck-input-bg);
-  border: 2px solid var(--ck-input-line);
+  border: 1.5px solid transparent;
   border-radius: var(--radius-input);
   outline: none;
-  transition: border-color .15s ease, box-shadow .15s ease;
+  transition: border-color .22s ease, box-shadow .22s ease,
+    background-color .22s ease;
 }
+/* ✨ Аниматсияи «интихоби майдон» — ҳалқаи синӣ аз марказ мепоёд */
 .ck-pid-input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(10, 92, 230, .14);
+  background: var(--ck-pid-bg);
+  box-shadow: 0 0 0 4px var(--ck-pid-ring);
+  animation: ck-pid-focus .3s ease-out;
+}
+@keyframes ck-pid-focus {
+  from { box-shadow: 0 0 0 0 var(--ck-pid-ring); }
+  to { box-shadow: 0 0 0 4px var(--ck-pid-ring); }
 }
 .ck-pid-input::placeholder {
   font-family: var(--ck-font);
@@ -652,6 +825,10 @@ html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155
 .ck-pid-btn,
 .ck-pid-clear,
 .ck-pid-paste,
+.ck-pid-hist-btn,
+.ck-pid-hist-clear,
+.ck-pid-hist-item,
+.ck-pid-hist-del,
 .ck-confirm-btn {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -678,13 +855,17 @@ html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155
   outline: none !important;
   outline-offset: 0 !important;
 }
-.ck-pid-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(10, 92, 230, .16);
-}
+/* ⚠️ 16.12.2026: қоидаи такрории `box-shadow`-и кӯҳна (3px) аз ин ҷо
+   БАРДОШТА ШУД — вай `animation`-и нав (`ck-pid-focus`) -ро дар охири
+   аниматсия ба 3px бармегардонид → «ҷаҳиш». Ҳамаи стилҳи focus дар
+   секцияи 2 (`.ck-pid-input:focus` + `@keyframes ck-pid-focus`). */
 .ck-pid-btn:focus-visible,
 .ck-pid-clear:focus-visible,
 .ck-pid-paste:focus-visible,
+.ck-pid-hist-btn:focus-visible,
+.ck-pid-hist-clear:focus-visible,
+.ck-pid-hist-item:focus-visible,
+.ck-pid-hist-del:focus-visible,
 .ck-qty-btn:focus-visible,
 .ck-confirm-btn:focus-visible {
   outline: 2px solid var(--primary) !important;
@@ -705,9 +886,9 @@ html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155
 
 @media (prefers-reduced-motion: reduce) {
   .ck-confirm-btn, .ck-pid-input, .ck-pid-btn, .ck-pid-clear, .ck-pid-paste,
-  .ck-qty-btn, .ck-pid-box { transition: none; }
-  .ck-confirm-btn:active, .ck-pid-btn:active, .ck-qty-btn:active:not(:disabled) {
-    transform: none;
-  }
-  .ck-res, .ck-pid-saved { animation: none; }
+  .ck-qty-btn, .ck-pid-box, .ck-pid-hist-btn, .ck-pid-hist-clear,
+  .ck-pid-hist-item, .ck-pid-hist-del, .ck-pid-hist-row { transition: none; }
+  .ck-confirm-btn:active, .ck-pid-btn:active, .ck-qty-btn:active:not(:disabled),
+  .ck-pid-hist-btn:active { transform: none; }
+  .ck-res, .ck-pid-saved, .ck-pid-hist-pop, .ck-pid-input { animation: none; }
 }
