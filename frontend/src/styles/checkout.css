@@ -35,6 +35,8 @@
      (пеш аз он ранги бунафши нолозим буд) */
   --ck-pid-border: rgba(10, 92, 230, .4);
   --ck-pid-ring: rgba(10, 92, 230, .14);
+  /* Ғафси хокистарии худи майдон (талаби соҳиб 16.12.2026) */
+  --ck-pid-fill: rgba(10, 92, 230, .05);
   --ck-ok-bg: #ecfdf3;
   --ck-ok-border: #bbf7d0;
   --ck-ok-ink: #14532d;
@@ -59,7 +61,8 @@
     --ck-input-line: #2b3550;
     --ck-pid-bg: #0b1220;
     --ck-pid-border: rgba(96, 165, 250, .55);
-  --ck-pid-ring: rgba(10, 92, 230, .3);
+    --ck-pid-ring: rgba(10, 92, 230, .3);
+    --ck-pid-fill: rgba(96, 165, 250, .1);
     --ck-ok-bg: rgba(16, 165, 107, .14);
     --ck-ok-border: rgba(34, 197, 94, .38);
     --ck-ok-ink: #86efac;
@@ -84,6 +87,7 @@ html.dark {
   --ck-pid-bg: #0b1220;
   --ck-pid-border: rgba(96, 165, 250, .55);
   --ck-pid-ring: rgba(10, 92, 230, .3);
+  --ck-pid-fill: rgba(96, 165, 250, .1);
   --ck-ok-bg: rgba(16, 165, 107, .14);
   --ck-ok-border: rgba(34, 197, 94, .38);
   --ck-ok-ink: #86efac;
@@ -427,10 +431,11 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   font-weight: 600;
   letter-spacing: 0;
   color: var(--ck-ink);
-  /* 🌐 16.12.2026 (талаби соҳиб): симии 2px-и хокистарӣ бардошта шуд →
-     майдони «филшуда»-и мулоим; рамка танҳо ҳангоми интихоб СИНӢ мешавад. */
-  background: var(--ck-input-bg);
-  border: 1.5px solid transparent;
+  /* 🌐 16.12.2026 (талаби соҳиб, дархости дуюм): РАНГИ ФИРМЕННЫЙ СИНӢ
+     ҲАМЕША — на танҳо ҳангоми фокус. Рамкаи `--primary` + ғафси хокистарии
+     `--ck-pid-fill`; ҳангоми фокус иловагӣ ҳалқаи мулоим + заминазиёд. */
+  background: var(--ck-pid-fill);
+  border: 1.5px solid var(--primary);
   border-radius: var(--radius-input);
   outline: none;
   transition: border-color .22s ease, box-shadow .22s ease,
