@@ -123,81 +123,16 @@ export default function PlayerIdInput({
 
   return (
     <div className="ck-pid">
-      <div className={`ck-pid-box${filled ? " ck-pid-box--clear" : ""}`}>
-        {/* Сарлавҳа ДАР ОҒОЗИ корт + нуқтаи сурхи «ҳатмӣ» + 🕘 таърих */}
+      <div className="ck-pid-box">
+        {/* Сарлавҳа ДАР ОҒОЗИ корт + нуқтаи сурхи «ҳатмӣ»
+            16.12.2026: иконкаи таърих АЗ САРЛАВҲА БАРДОШТА ШУД →
+            ҳоло ДАР ДОХИЛИ майдон, дар тарафи рост аст. */}
         <div className="ck-pid-top">
           <span className="ck-pid-top-label">{label}</span>
           <span className="ck-pid-dot" aria-hidden="true" />
-
-          <div className="ck-pid-hist" ref={histRef}>
-            <button
-              type="button"
-              className="ck-pid-hist-btn"
-              aria-label={t("pidHistoryTitle")}
-              title={t("pidHistoryTitle")}
-              aria-expanded={histOpen}
-              aria-haspopup="true"
-              aria-controls={histOpen ? `${id}-hist` : undefined}
-              onClick={hist.toggle}
-            >
-              <History strokeWidth={2} aria-hidden="true" />
-            </button>
-
-            {histOpen && (
-              <div
-                id={`${id}-hist`}
-                className="ck-pid-hist-pop"
-                role="group"
-                aria-label={t("pidHistoryTitle")}
-              >
-                <div className="ck-pid-hist-head">
-                  <span className="ck-pid-hist-title">{t("pidHistoryTitle")}</span>
-                  {hist.items.length > 0 && (
-                    <button
-                      type="button"
-                      className="ck-pid-hist-clear"
-                      onClick={hist.clear}
-                    >
-                      {t("pidHistoryClear")}
-                    </button>
-                  )}
-                </div>
-
-                {hist.items.length === 0 ? (
-                  <p className="ck-pid-hist-empty">{t("pidHistoryEmpty")}</p>
-                ) : (
-                  <ul className="ck-pid-hist-list">
-                    {hist.items.map((item) => (
-                      <li key={item} className="ck-pid-hist-row">
-                        <button
-                          type="button"
-                          className="ck-pid-hist-item"
-                          onClick={() => {
-                            hist.pick(item);
-                            onChange(item);
-                          }}
-                        >
-                          <span className="ck-pid-hist-id">{item}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="ck-pid-hist-del"
-                          aria-label={`${t("pidHistoryRemove")}: ${item}`}
-                          title={t("pidHistoryRemove")}
-                          onClick={() => hist.remove(item)}
-                        >
-                          <X strokeWidth={2.6} aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* ЯК САТР: [ input … ✕ ] [paste] [search] */}
+        {/* ЯК САТР: [ input … 📋 │ 🕘 ] */}
         <div className="ck-pid-row">
           <div className="ck-pid-field">
             <input
@@ -220,19 +155,11 @@ export default function PlayerIdInput({
                 if (e.key === "Enter" && canSearch) onSearch();
               }}
             />
-            {/* Иконкаҳо ДАР ОХИРИ input (талаби соҳиб 09.12.2026):
-                танҳо ҳангоми пурра будан → ✕; ҳамеша → 📋 (часпондан) */}
-            {filled && (
-              <button
-                type="button"
-                className="ck-pid-clear"
-                aria-label="Тоза кардан"
-                title="Тоза кардан"
-                onClick={() => onChange("")}
-              >
-                <X strokeWidth={2.6} aria-hidden="true" />
-              </button>
-            )}
+            {/* 16.12.2026 (талаби соҳиб) — ҲАМА чиз ДАР ДОХИЛИ майдон,
+                аз рост ба чап:  [ .... 📋 │ 🕘 ]
+                ✕ (тоза) БАРДОШТА ШУД → ҷои онро 📋 (часпондан) гирифт;
+                таърих аз сарлавҳа ба ин ҷо кӯчид. Иконкаҳо ЯК АНДОЗА,
+                байни онҳо симии тунук. */}
             <button
               type="button"
               className="ck-pid-paste"
@@ -242,6 +169,75 @@ export default function PlayerIdInput({
             >
               <ClipboardPaste strokeWidth={2} aria-hidden="true" />
             </button>
+
+            <span className="ck-pid-sep" aria-hidden="true" />
+
+            <div className="ck-pid-hist" ref={histRef}>
+              <button
+                type="button"
+                className="ck-pid-hist-btn"
+                aria-label={t("pidHistoryTitle")}
+                title={t("pidHistoryTitle")}
+                aria-expanded={histOpen}
+                aria-haspopup="true"
+                aria-controls={histOpen ? `${id}-hist` : undefined}
+                onClick={hist.toggle}
+              >
+                <History strokeWidth={2} aria-hidden="true" />
+              </button>
+
+              {histOpen && (
+                <div
+                  id={`${id}-hist`}
+                  className="ck-pid-hist-pop"
+                  role="group"
+                  aria-label={t("pidHistoryTitle")}
+                >
+                  <div className="ck-pid-hist-head">
+                    <span className="ck-pid-hist-title">{t("pidHistoryTitle")}</span>
+                    {hist.items.length > 0 && (
+                      <button
+                        type="button"
+                        className="ck-pid-hist-clear"
+                        onClick={hist.clear}
+                      >
+                        {t("pidHistoryClear")}
+                      </button>
+                    )}
+                  </div>
+
+                  {hist.items.length === 0 ? (
+                    <p className="ck-pid-hist-empty">{t("pidHistoryEmpty")}</p>
+                  ) : (
+                    <ul className="ck-pid-hist-list">
+                      {hist.items.map((item) => (
+                        <li key={item} className="ck-pid-hist-row">
+                          <button
+                            type="button"
+                            className="ck-pid-hist-item"
+                            onClick={() => {
+                              hist.pick(item);
+                              onChange(item);
+                            }}
+                          >
+                            <span className="ck-pid-hist-id">{item}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="ck-pid-hist-del"
+                            aria-label={`${t("pidHistoryRemove")}: ${item}`}
+                            title={t("pidHistoryRemove")}
+                            onClick={() => hist.remove(item)}
+                          >
+                            <X strokeWidth={2.6} aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

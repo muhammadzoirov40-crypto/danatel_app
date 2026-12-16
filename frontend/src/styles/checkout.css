@@ -249,19 +249,23 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
 }
 
 /* ── 🕘 ТАЪРИХИ PLAYER ID (16.12.2026, талаби соҳиб) ──────────────
-   · Иконка дар сатри сарлавҳа, ДАР РОСТ (ба майдон часпида нест →
-     дар мобилӣ иконкаҳои ✕/📋 ҒАЙР намемонанд).
-   · Тач-таргет 2.75rem (44px); бо margin-и манфӣ сатр баланд НАМЕШАВАД.
+   · 16.12.2026 (дархости дуюм): иконка АЗ САРЛАВҲА БАРДОШТА ШУД →
+     ҳоло ДАР ДОХИЛИ майдон, дар тарафи рост, ҷудошуда бо симии тунук.
+   · Андозаи тугма 2.5rem (40px) — МУОВИҚ бо 📋 (часпондан);
+     иконкаҳо ЯК АНДОЗА (1.1875rem).
    · Рӯйхат: охирин ID дар боло, хорици ягона, пок кардани ҳама;
      холӣ → «Таърихча холӣ аст». */
 .ck-pid-hist {
-  position: relative;
-  flex: 0 0 auto;
-  margin: -0.625rem -0.5rem -0.625rem auto;
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.5rem;
+  height: 2.5rem;
 }
 .ck-pid-hist-btn {
-  width: var(--touch);
-  height: var(--touch);
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
   border: none;
@@ -285,7 +289,7 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
 .ck-pid-hist-pop {
   position: absolute;
   top: calc(100% + 0.375rem);
-  right: -0.75rem;
+  right: 0;
   z-index: 40;
   width: max-content;
   min-width: 13rem;
@@ -421,8 +425,10 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   width: 100%;
   min-width: 0;
   height: 3.25rem;
-  /* Охири рост: 📋 (часпондан) ҳамеша; ✕ (тоза) ҳангоми пурра будан */
-  padding: 0 3.125rem 0 0.875rem;
+  /* Охири рост: [ .... 📋 │ 🕘 ] — ҲАМА дар дохили майдон.
+     5.75rem = 📋 (2.5rem, right:3rem) + симӣ + 🕘 (2.5rem, right:0.25rem)
+     + фосилаи бехатарӣ → матн ҳеҷ гоҳ зери иконка намеравад. */
+  padding: 0 5.75rem 0 0.875rem;
   font-family: var(--ck-font);
   /* 1.25rem (17.5–21.25px) ҲАМЕША ≥16px → iOS зум-и клавиатура НАМЕКУНАД.
      `!important` барои мағлуб кардани `input { font-size:16px !important }`
@@ -460,8 +466,6 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   color: var(--ck-muted);
   opacity: 1;
 }
-.ck-pid-box--clear .ck-pid-input { padding-right: 6rem; }
-
 .ck-pid-actions {
   display: flex;
   align-items: center;
@@ -469,8 +473,7 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   flex: 0 0 auto;
   min-width: 0;
 }
-.ck-pid-btn,
-.ck-pid-clear {
+.ck-pid-btn {
   width: var(--touch);
   height: var(--touch);
   flex: 0 0 auto;
@@ -485,8 +488,7 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
     border-color .15s ease, opacity .15s ease;
 }
 .ck-pid-btn:active { transform: scale(.96); }
-.ck-pid-btn:focus-visible,
-.ck-pid-clear:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }.ck-pid-search {
+.ck-pid-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }.ck-pid-search {
   background: linear-gradient(135deg, var(--primary), var(--primary-2));
   border-color: transparent;
   color: #fff;
@@ -501,11 +503,13 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   transform: none;
 }
 .ck-pid-search.is-on:disabled { opacity: .85; cursor: progress; }
-/* Иконкаҳои ДАР ОХИРИ input — ҳама дар як сатр бо матн:
-   [  Масалан: 123456789 ......... ✕ 📋 ]  [🔍] */
-.ck-pid-clear,
+/* Иконкаҳои ДАР ДОХИЛИ input — ҳама дар як сатр бо матн:
+   [  Масалан: 123456789 ......... 📋 │ 🕘 ]
+   16.12.2026 (талаби соҳиб): ✕ (тоза) БАРДОШТА ШУД → ҷои онро 📋 гирифт;
+   таърих аз сарлавҳа ба ДОХИЛИ майдон кӯчид. Иконкаҳо ЯК АНДОЗА. */
 .ck-pid-paste {
   position: absolute;
+  right: 3rem;
   top: 50%;
   transform: translateY(-50%);
   width: 2.5rem;
@@ -519,14 +523,21 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   cursor: pointer;
   transition: background .15s ease, color .15s ease;
 }
-.ck-pid-paste { right: 0.375rem; }
-.ck-pid-clear { right: 3.25rem; }
-.ck-pid-clear:hover,
-.ck-pid-paste:hover { background: rgba(15, 23, 42, .08); }
-:root[data-theme="dark"] .ck-pid-clear:hover,
-html.dark .ck-pid-clear:hover,
+.ck-pid-paste:hover { background: rgba(10, 92, 230, .1); color: var(--primary); }
 :root[data-theme="dark"] .ck-pid-paste:hover,
-html.dark .ck-pid-paste:hover { background: rgba(255, 255, 255, .1); }
+html.dark .ck-pid-paste:hover { background: rgba(96, 165, 250, .16); }
+
+/* Симии ҷудокунандаи ТУНУК байни 📋 (часпондан) ва 🕘 (таърих) */
+.ck-pid-sep {
+  position: absolute;
+  right: 2.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 1.375rem;
+  background: var(--ck-input-line);
+  pointer-events: none;
+}
 
 /* Ёрӣ: «Танҳо рақамҳо» 0.75rem хокистарӣ, бе highlight */
 .ck-pid-helper {
@@ -828,7 +839,6 @@ html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155
    тугмаҳои − / + ФАВРАН ҷавоб медиҳанд (талаби соҳиб 09.12.2026). */
 .ck-qty-btn,
 .ck-pid-btn,
-.ck-pid-clear,
 .ck-pid-paste,
 .ck-pid-hist-btn,
 .ck-pid-hist-clear,
@@ -841,8 +851,8 @@ html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155
 
 /* ── 7. ИКОНКАҲО (аз CSS, на аз width/height-и SVG) ────────────── */
 .ck-pid-btn svg,
-.ck-pid-clear svg,
 .ck-pid-paste svg,
+.ck-pid-hist-btn svg,
 .ck-qty-btn svg { width: 1.1875rem; height: 1.1875rem; }
 .ck-confirm-btn svg { width: 1.125rem; height: 1.125rem; }
 .ck-res-ic svg { width: 1.125rem; height: 1.125rem; }
@@ -865,7 +875,6 @@ html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155
    аниматсия ба 3px бармегардонид → «ҷаҳиш». Ҳамаи стилҳи focus дар
    секцияи 2 (`.ck-pid-input:focus` + `@keyframes ck-pid-focus`). */
 .ck-pid-btn:focus-visible,
-.ck-pid-clear:focus-visible,
 .ck-pid-paste:focus-visible,
 .ck-pid-hist-btn:focus-visible,
 .ck-pid-hist-clear:focus-visible,
@@ -890,9 +899,10 @@ html.dark .ck-confirm-btn:disabled { background: linear-gradient(135deg, #334155
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ck-confirm-btn, .ck-pid-input, .ck-pid-btn, .ck-pid-clear, .ck-pid-paste,
-  .ck-qty-btn, .ck-pid-box, .ck-pid-hist-btn, .ck-pid-hist-clear,
-  .ck-pid-hist-item, .ck-pid-hist-del, .ck-pid-hist-row { transition: none; }
+  .ck-confirm-btn, .ck-pid-input, .ck-pid-btn, .ck-pid-paste,
+  .ck-qty-btn, .ck-pid-box, .ck-pid-hist, .ck-pid-hist-btn,
+  .ck-pid-hist-clear, .ck-pid-hist-item, .ck-pid-hist-del,
+  .ck-pid-hist-row { transition: none; }
   .ck-confirm-btn:active, .ck-pid-btn:active, .ck-qty-btn:active:not(:disabled),
   .ck-pid-hist-btn:active { transform: none; }
   .ck-res, .ck-pid-saved, .ck-pid-hist-pop, .ck-pid-input { animation: none; }
