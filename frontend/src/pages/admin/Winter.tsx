@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { api } from "../../api/client";
+import { ApiError, api } from "../../api/client";
+import { useApp } from "../../context/AppContext";
 import type {
   SnowIntensity,
   SnowSize,
@@ -349,6 +350,54 @@ function Preview({ draft }: { draft: WinterTheme }) {
   );
 }
 
+/* ───────────────────── Сабаби воқеии хатогӣ ───────────────────── */
+
+/**
+ * Ҳолати хатогӣ барои нишондани админ.
+ *
+ * Пеш ҲАР як нокомӣ → матни ягонаи гумнома
+ * «Хатогӣ — сервер ҷавоб надод (санҷиши иҷозат дар сервер)»,
+ * хатто агар сабаб токени кӯҳна (401) бошад. Ин соҳибро ба хато
+ * мебурд: сервер солим буд, вале UI гуфта истода буд «сервер
+ * ҷавоб надод». Акнун ҳолат (HTTP) + тафсилоти сервер нишон
+ * дода мешавад, барои 401-роҳи аз нав воридшавӣ пешниҳод мешавад.
+ */
+function errState(e: unknown): { status: number; text: string } {
+  const status = e instanceof ApiError ? e.status : 0;
+  const detail = e instanceof Error ? e.message : String(e);
+  if (status === 401) {
+    return {
+      status,
+      text: "Сессия кӯҳна шуд ё токен бекор шуд — аз нав ворид шавед.",
+    };
+  }
+  if (status === 403) {
+    return { status, text: "Иҷозат нест: ин ҳисоб админ нест." };
+  }
+  if (status === 404) {
+    return {
+      status,
+      text: "Эндпоинти танзими зимистон дар сервер ёфт нашуд.",
+    };
+  }
+  if (status === 422) {
+    return { status, text: `Додаҳо қабул нашуданд: ${detail}` };
+  }
+  if (status >= 500) {
+    return {
+      status,
+      text: `Сервер хатогӣ дод (HTTP ${status}) — сабаб дар сервер аст.`,
+    };
+  }
+  if (status === 0) {
+    return {
+      status,
+      text: "Ба сервер пайваст нашод — интернет ё сурати серверро санҷед.",
+    };
+  }
+  return { status, text: detail || `Хатогӣ (HTTP ${status})` };
+}
+
 /* ─────────────────────────── Саҳифа ─────────────────────────── */
 
 export default function Winter() {
@@ -356,9 +405,11 @@ export default function Winter() {
   const [saved, setSaved] = useState<WinterThemeAdmin | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState<{ status: number; text: string } | null>(null);
   const [restored, setRestored] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  /** Барои 401: клики «Аз нав ворид шавед» → LoginGate (Admin.tsx:194) */
+  const { logout } = useApp();
 
   const dirty = saved !== null && JSON.stringify(draft) !== JSON.stringify(toBase(saved));
 
@@ -427,9 +478,11 @@ export default function Winter() {
       setSaved(d);
       setDraft(next);
       setRestored(had);
-      setErr(false);
-    } catch {
-      setErr(true);
+      setErr(null);
+    } catch (e) {
+      // Сабаби воқеӣ (401/403/500/422/шабака) нигоҳ дошта мешавад —
+      // қаблан ҳамааш партофта мешуд ва матни гумнома нишон дода мешуд.
+      setErr(errState(e));
     } finally {
       setLoading(false);
     }
@@ -475,12 +528,15 @@ export default function Winter() {
       }
       dispatchWinterPreview(b);
       dispatchWinterChanged();
+      setErr(null);
       setToast({ kind: "ok", text: "Сабт шуд" });
     } catch (e) {
-      setToast({
-        kind: "err",
-        text: `Хато дар сабт: ${e instanceof Error ? e.message : String(e)}`,
-      });
+      // Ҳам дар қуттии доимӣ ва ҳам дар тост ҳамон сабаб нишон дода
+      // мешавад. Қаблан тост пас аз 3.5 сония нест мешуд ва қуттӣ
+      // матни гумномаю «сервер ҷавоб надод»-ро мегузошт.
+      const info = errState(e);
+      setErr(info);
+      setToast({ kind: "err", text: `Хато дар сабт: ${info.text}` });
     } finally {
       setSaving(false);
     }
@@ -550,9 +606,21 @@ export default function Winter() {
               size="lg"
             />
             {err ? (
-              <p className="mt-2 rounded-2xl bg-red-50 px-3 py-2 text-[12px] font-bold text-red-700 dark:bg-red-950/40 dark:text-red-300">
-                Хатогӣ — сервер ҷавоб надод (санҷиши иҷозат дар сервер).
-              </p>
+              <div
+                role="alert"
+                className="mt-2 rounded-2xl bg-red-50 px-3 py-2 text-[12px] font-bold text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              >
+                <p>{err.text}</p>
+                {err.status === 401 ? (
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="mt-2 rounded-xl bg-red-600 px-3 py-1.5 text-[12px] font-extrabold text-white transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                  >
+                    Аз нав ворид шавед
+                  </button>
+                ) : null}
+              </div>
             ) : null}
             {restored ? (
               <p className="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-[12px] font-bold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
