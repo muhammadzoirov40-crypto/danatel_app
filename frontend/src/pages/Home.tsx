@@ -202,24 +202,62 @@ export default function Home() {
 
   /** 🚀 ПЕШАКИ боркунӣ-и КОДИ саҳифаи бозӣ (chunk) ҳангоми истироҳати
    *    браузер. Пахш ба корти бозӣ → код аллакай дар браузер аст →
-   *    саҳифаи БЕ ТАЪХИР кушода мешавад (ҳатто дар 3G/4G-и сустр). */
+   *    саҳифаи БЕ ТАЪХИР кушода мешавад.
+   *
+   *    ⚠️ АҲМИЯТ барои 3G/4G: боркунӣ ТАНҲО пас аз `load` + 2 сония ва
+   *    танҳо агар шабака имкон диҳад. Вагарна chunk-и 18 KB бо расмҳои
+   *    LCP рақобат карда, аввалин кушодани саҳифа СУСТ мешавад.
+   *    `saveData` (пули кам) ва 2G → ҲЕҶ ГОҲ пешакӣ бор намешавад. */
   useEffect(() => {
     let cancelled = false;
+    let idleHandle: number | undefined;
+    let timer: number | undefined;
+
     const w = window as unknown as {
       requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
       cancelIdleCallback?: (h: number) => void;
     };
-    const run = () => {
-      if (cancelled) return;
-      void import("./GameDetail").catch(() => {});
+
+    /** Оё шабака барои боркунӣ имкон дорад? (2G / saveData → не) */
+    const networkOk = (): boolean => {
+      const c = (navigator as unknown as {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }).connection;
+      if (!c) return true; // браузари бе Network Information API
+      if (c.saveData) return false;
+      return c.effectiveType !== "2g" && c.effectiveType !== "slow-2g";
     };
-    const handle: number = w.requestIdleCallback
-      ? w.requestIdleCallback(run, { timeout: 4000 })
-      : (window.setTimeout(run, 2000) as unknown as number);
+
+    const start = () => {
+      if (cancelled || !networkOk()) return;
+      const run = () => {
+        if (cancelled) return;
+        void import("./GameDetail").catch(() => {});
+      };
+      idleHandle = w.requestIdleCallback
+        ? w.requestIdleCallback(run, { timeout: 4000 })
+        : (window.setTimeout(run, 1500) as unknown as number);
+    };
+
+    // 1) аввал саҳифа пурра пур шавад (load) → 2) 2 сония → 3) истироҳат
+    const onLoad = () => {
+      window.removeEventListener("load", onLoad);
+      if (!cancelled) timer = window.setTimeout(start, 2000);
+    };
+    if (document.readyState === "complete") {
+      timer = window.setTimeout(start, 2000);
+    } else {
+      window.addEventListener("load", onLoad, { once: true });
+    }
+
     return () => {
       cancelled = true;
-      if (w.requestIdleCallback && w.cancelIdleCallback) w.cancelIdleCallback(handle);
-      else window.clearTimeout(handle);
+      window.removeEventListener("load", onLoad);
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (idleHandle !== undefined) {
+        if (w.requestIdleCallback && w.cancelIdleCallback) w.cancelIdleCallback(idleHandle);
+        else window.clearTimeout(idleHandle);
+      }
     };
   }, []);
 
