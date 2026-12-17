@@ -200,6 +200,29 @@ export default function Home() {
     warmGameImages(games);
   }, [games]);
 
+  /** 🚀 ПЕШАКИ боркунӣ-и КОДИ саҳифаи бозӣ (chunk) ҳангоми истироҳати
+   *    браузер. Пахш ба корти бозӣ → код аллакай дар браузер аст →
+   *    саҳифаи БЕ ТАЪХИР кушода мешавад (ҳатто дар 3G/4G-и сустр). */
+  useEffect(() => {
+    let cancelled = false;
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      cancelIdleCallback?: (h: number) => void;
+    };
+    const run = () => {
+      if (cancelled) return;
+      void import("./GameDetail").catch(() => {});
+    };
+    const handle: number = w.requestIdleCallback
+      ? w.requestIdleCallback(run, { timeout: 4000 })
+      : (window.setTimeout(run, 2000) as unknown as number);
+    return () => {
+      cancelled = true;
+      if (w.requestIdleCallback && w.cancelIdleCallback) w.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
+    };
+  }, []);
+
   /** Ҷустуҷӯи зинда — ҳамаи бозиҳо бо филтри матнӣ */
   const handleRetry = () => {
     // Clear error state and set loading to trigger refetch

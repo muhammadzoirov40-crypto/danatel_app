@@ -201,9 +201,152 @@ async function request<T>(
   return (await res.json()) as T;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   🚀 КЭШИ МАОЛУМОТИ КАТАЛОГ (SWR — stale-while-revalidate)
+   ───────────────────────────────────────────────────────────────
+   Ҳадаф (талаби соҳиб): «Маълумоти қаблан боршударо аз Cache фавран
+   нишон деҳ ва дар замина навсозӣ кун» → саҳифаи бозӣ дар бозгашт
+   БЕ ТАЪХИР кушода мешавад.
+
+   · тоза (<30 сония)  → аз кэш, БЕ ягон дархости нав
+   · кӯҳна (<5 дақиқа) → ҳамон лаҳза аз кэш + навсозӣ дар замина
+   · холӣ              → дархост + сабт
+   · дархости ҳамзамон → ЯК дархост барои ҳама (Navbar+Home = 1)
+
+   ⚠️ АМИНИИТ: ТАНҲО роҳҳои оммавии хондашаванда (каталог) кэш мешаванд.
+      /lookup, /admin, /orders, /me ҲЕҶ ГОҲ кэш намешаванд.
+      Калид токенро ДОРОД → нархи шахсии корбар бо корбари дигар
+      дар ҳамон браузер ҲАРГИЗ омехта намешавад.
+   ═══════════════════════════════════════════════════════════════ */
+
+type ReadEntry = { data: unknown; at: number; inflight?: Promise<unknown> };
+const readCache = new Map<string, ReadEntry>();
+
+/** Тоза = 30s (мисли Cache-Controlи сервер), кӯҳна = 5 дақиқа. */
+const READ_FRESH_MS = 30_000;
+const READ_STALE_MS = 300_000;
+/** Ҳадди шумораи наворҳо → аз фаромӯшкунӣ (leak) ҳифз мекунад. */
+const READ_CACHE_MAX = 160;
+
+/** Роҳҳои оммавии хондашаванда — ТАНҲО инҳо кэш мешаванд. */
+function isCacheablePath(path: string): boolean {
+  const p = path.split("?")[0];
+  if (p.includes("/lookup")) return false;        // 🚫 ҷустуҷӯи ник — шахсӣ
+  if (p.startsWith("/admin")) return false;       // 🚫 админ
+  if (p === "/games") return true;                // рӯйхати бозиҳо
+  if (/^\/games\/[^/]+$/.test(p)) return true;    // як бозӣ бо маҳсулот
+  if (p === "/reviews/summary") return true;      // рейтинги умумӣ
+  if (p === "/stats") return true;                // омори оммавӣ
+  return false;
+}
+
+/** Калид = токен + роҳ → нархи шахсӣ ҳеҷ гоҳ омехта намешавад. */
+function cacheKey(path: string): string {
+  return `${token || "anon"}|${path}`;
+}
+
+function cachePut(key: string, data: unknown): void {
+  if (readCache.size >= READ_CACHE_MAX && !readCache.has(key)) {
+    // аввалин калиди кӯҳнаторинро партофтан
+    const first = readCache.keys().next().value;
+    if (first !== undefined) readCache.delete(first);
+  }
+  readCache.set(key, { data, at: Date.now() });
+}
+
+/**
+ * Дархости каталог бо SWR. Барои ҳамаи даъваткунандагон ЯК дархост.
+ */
+function cachedRequest<T>(path: string): Promise<T> {
+  // 🛡️ Дифъи дуюм: агар роҳ дар рӯйхат набошад → бе кэш, мисли пешин
+  if (!isCacheablePath(path)) return request<T>(path);
+
+  const key = cacheKey(path);
+  const now = Date.now();
+  const hit = readCache.get(key);
+
+  // 1️⃣ Дархости ҷорӣ дорад → ҳамон ваъда (dedupe)
+  if (hit?.inflight) {
+    // агар маълумоти кӯҳна ҳаст → ҳамон лаҳза бармегардонем
+    if (hit.data !== undefined) return Promise.resolve(hit.data as T);
+    return hit.inflight as Promise<T>;
+  }
+
+  // 2️⃣ Маълумоти ТОЗА ҳаст → БЕ ягон дархости нав
+  if (hit && hit.data !== undefined && now - hit.at < READ_FRESH_MS) {
+    return Promise.resolve(hit.data as T);
+  }
+
+  const start = (): Promise<T> => {
+    const entry = readCache.get(key) ?? { data: undefined as unknown, at: 0 };
+    const p = request<T>(path)
+      .then((d) => {
+        entry.data = d;
+        entry.at = Date.now();
+        cachePut(key, d);
+        return d;
+      })
+      .catch((e: unknown) => {
+        // навсозӣ ноком → маълумоти кӯҳнаро нигоҳ медорем;
+        // агар холӣ буд → наворро нест мекунем, то дафъаи баъдӣ боз кӯшад
+        if (entry.data === undefined) readCache.delete(key);
+        throw e;
+      })
+      .finally(() => {
+        entry.inflight = undefined;
+      });
+    entry.inflight = p;
+    readCache.set(key, entry);
+    return p;
+  };
+
+  // 3️⃣ Маълумоти КӮҲНА ҳаст → ҳамон лаҳза бармегаронем + дар замина навсозӣ
+  if (hit && hit.data !== undefined) {
+    void start().catch(() => {});
+    return Promise.resolve(hit.data as T);
+  }
+
+  // 4️⃣ Холӣ → дархост ва интизор шав
+  return start();
+}
+
+/**
+ * Гирифти synchronous аз кэш (барои аввалин render БЕ ягон таъхир).
+ * `undefined` = кэш нест / хеле кӯҳна.
+ */
+export function peekCached<T>(path: string): T | undefined {
+  if (!isCacheablePath(path)) return undefined;
+  const hit = readCache.get(cacheKey(path));
+  if (!hit || hit.data === undefined) return undefined;
+  if (Date.now() - hit.at >= READ_STALE_MS) return undefined;
+  return hit.data as T;
+}
+
+/** Партофти кэш. Бе пешванд → ҳама; бо пешванд → танҳо он роҳҳо
+ *  (масалан `/reviews` → `/reviews/summary` ҳам пок мешавад). */
+export function invalidateReadCache(prefix?: string): void {
+  if (!prefix) {
+    readCache.clear();
+    return;
+  }
+  for (const k of [...readCache.keys()]) {
+    const i = k.indexOf("|"); // калид = `${token}|${path}`
+    const path = i >= 0 ? k.slice(i + 1) : k;
+    if (path === prefix || path.startsWith(prefix)) readCache.delete(k);
+  }
+}
+
+/**
+ * Роҳи ягонаи саҳифаи бозӣ → `api.game()` ва `peekCached()` ҲАМЕША
+ * як калиди кэш месозанд (агар форматҳо фарқ кунанд → кэш бекор мешавад).
+ */
+export function gamePath(slug: string, lang: string): string {
+  return `/games/${encodeURIComponent(slug)}?lang=${lang}`;
+}
+
 // ========================== БОЗИҲО ==========================
 export const api = {
-  games: (lang: string) => request<Game[]>(`/games?lang=${lang}`),
+  games: (lang: string) => cachedRequest<Game[]>(`/games?lang=${lang}`),
   /** 📊 Омори воқеӣ: фармоишҳои иҷрочуда + муштариён */
   publicStats: () =>
     request<{ orders_delivered: number; users_total: number }>("/stats"),
@@ -218,7 +361,7 @@ export const api = {
 
   // ========================== ⭐ ОТЗЫВҲО ==========================
   reviews: (limit = 12) => request<Review[]>(`/reviews?limit=${limit}`),
-  reviewSummary: () => request<ReviewSummary>("/reviews/summary"),
+  reviewSummary: () => cachedRequest<ReviewSummary>("/reviews/summary"),
   createReview: (data: {
     rating: number;
     text: string;
@@ -238,8 +381,7 @@ export const api = {
     }),
   deleteReview: (id: number) =>
     request<void>(`/admin/reviews/${id}`, { method: "DELETE" }),
-  game: (slug: string, lang: string) =>
-    request<Game>(`/games/${encodeURIComponent(slug)}?lang=${lang}`),
+  game: (slug: string, lang: string) => cachedRequest<Game>(gamePath(slug, lang)),
 
   // ========================== 🔍 ЛОГИНИ НИК ==========================
   lookupPlayer: (slug: string, uid: string, region = "") =>

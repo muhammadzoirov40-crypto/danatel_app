@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Loader2, Send, Star } from "lucide-react";
-import { api } from "../api/client";
+import { api, invalidateReadCache } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { Ic } from "./Icons";
 
@@ -41,6 +41,9 @@ export default function ReviewForm({
       });
       setDone(true);
       setText("");
+      // 🔄 Рейтинги нав → кэши тақризҳоро пок мекунем, то рақами нав
+      //    ҲАМОН ЛАҲЗА дар Navbar ва саҳифаҳо пайдо шавад.
+      invalidateReadCache("/reviews");
       onSubmitted?.();
     } catch (e2) {
       setErr((e2 as Error).message);

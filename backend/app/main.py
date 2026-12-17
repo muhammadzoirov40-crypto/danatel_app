@@ -110,6 +110,42 @@ async def security_headers(request, call_next):
     #    Барои роҳҳои ҳассос танҳо Referrer-Policy + nosniff кофӣ аст.
     return response
 
+
+# ========================== 🚀 304 (бозгашт БЕ маълумот) ==========================
+@app.middleware("http")
+async def normalize_if_none_match(request, call_next):
+    """Ислоҳи 304 барои ҲАМАИ роҳҳо (ҳам HTML, ҳам API).
+
+    🔴 Масъала: nginx ҳангоми gzip ETag-и қавиро ба ифтилоӣ мебарад
+       (`"abc..."` → `W/"abc..."`), вале барнома муқоисаро ДАҚИҚАН
+       иҷро мекунад → `W/"abc"` != `"abc"` → **304 ҲЕҶ ГОҲ
+       барнамегардад** → ҳар бор ҷавоби пурра меомад:
+         · `index.html` ≈ 9.7 KB
+         · `GET /api/games` ≈ 9.2 KB
+       (чунин санҷиш шуд: дархост бо ҳамон ETag → 200 + 9189B).
+
+    ✅ Ин middleware сари роҳ префикси `W/`-ро аз `If-None-Match` мебурад.
+       Мувофиқи RFC 7232 барои `If-None-Match` **муқоисаи ифтилоӣ**
+       дуруст аст → 304 бармегардад → **0 байт**.
+       Мазмун ва ҷавоб ҲЕҶ ГОҲ тағйир намеёбанд; танҳо сари роҳ.
+    """
+    headers = request.scope.get("headers")
+    if headers:
+        for i, (k, v) in enumerate(headers):
+            if k == b"if-none-match":
+                parts: list[bytes] = []
+                for p in v.split(b","):
+                    p = p.strip()
+                    if p.startswith(b"W/"):
+                        p = p[2:]
+                    if p:
+                        parts.append(p)
+                if parts:
+                    headers[i] = (k, b", ".join(parts))
+                break
+    return await call_next(request)
+
+
 # ========================== Роутерҳо ==========================
 app.include_router(auth.router)
 app.include_router(game_ids.router)

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { Frown, Gem } from "lucide-react";
-import { api } from "../api/client";
+import { api, gamePath, peekCached } from "../api/client";
 import type { Game, Product } from "../types";
 import OrderForm from "../components/OrderForm";
 import GameLogo from "../components/GameLogo";
@@ -52,25 +52,44 @@ export default function GameDetail() {
   const { t, lang } = useApp();
   const nav = useNavigate();
 
-  const [game, setGame] = useState<Game | null>(null);
-  const [loading, setLoading] = useState(true);
+  // 🚀 Аз кэш: агар бозӣ қаблан бор шуда бошад → ҲАМОН ЛАҲЗА нишон
+  //    дода мешавад (бе скелетон, бе таъхир). Баъд дар замина навсозӣ
+  //    мешавад (SWR). Роҳ = `gamePath()` → кэш ва дархост як калид доранд.
+  const path = gamePath(slug, lang);
+  const cached0 = peekCached<Game>(path);
+  const [game, setGame] = useState<Game | null>(() => cached0 ?? null);
+  const [loading, setLoading] = useState(() => cached0 == null);
   const [error, setError] = useState("");
   // 💰 Интихоби маҳсулот барои sticky-сумма дар сарчашма
   const [selected, setSelected] = useState<Product | null>(null);
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
+    const cached = peekCached<Game>(path);
+    if (cached) {
+      // Кэш ҳаст → фавран нишон мекунем ва скелетонро хомӯш мекунем
+      setGame(cached);
+      setLoading(false);
+      setError("");
+    } else {
+      setGame(null);
+      setLoading(true);
+      setError("");
+    }
     setSelected(null);
     api
       .game(slug, lang)
       .then((d) => alive && setGame(d))
-      .catch((e) => alive && setError(e?.message ?? t("error")))
+      .catch((e) => {
+        // Нокомӣ: агар кэш доштем → маълумоти кӯҳна мемонад (хатогӣ нишон
+        // дода намешавад); агар холӣ буд → мисли пешин хатогӣ нишон медиҳем.
+        if (alive && !cached) setError(e?.message ?? t("error"));
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [slug, lang, t]);
+  }, [slug, lang, t, path]);
 
   const theme = useMemo(() => THEMES[slug] ?? {}, [slug]);
   const bg = theme.bg ?? FALLBACK_BG;
