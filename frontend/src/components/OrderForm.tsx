@@ -28,7 +28,20 @@ import BankPicker from "./BankPicker";
 import { Ic } from "./Icons";
 import { PlayerIdInput, PriceSummary, ConfirmButton } from "./checkout";
 import PackList from "./PackList";
+import { productArt } from "../utils/productArt";
 import { sanitizePlayerName, onlyDigits } from "../utils/playerName";
+
+/* 🚫 Бозиҳое, ки санҷиши номи бозигар ДАСТРАС НЕСТ (16.12.2026, санҷиши
+   воқеӣ бо ID-и 8848921527 аз сомонаи зинда):
+     · ALU  code=`bloodstrike` → HTTP 200, вале `host: -1 … role login failed`
+       (дар тарафи ALU вайрон; ҲАМОН ID бо `freefire_global` → valid ✓)
+     · FireLoot `partner.firelootshop.com` → timeout 25s (DNS беҳуда)
+     · wzapiinfo.vercel.app → HTTP 500
+   Ном гирифта намешавад → тафтиш НАБОЯД тугмаи пардохтро бандад
+   (`pidFound` → «Аввал Player ID-ро санҷед» + `disabled`) ва ҷустуҷӯи
+   беҳудаи 14–20 сония набояд иҷро шавад.
+   ⚠️ Танҳо UI/логикаи тафтиш; нарх, SKU, ном, API ва фармоиш ДАСТНОХӮРДА. */
+const NAME_CHECK_OFF: ReadonlySet<string> = new Set(["blood-strike"]);
 
 interface Props {
   game: Game;
@@ -439,374 +452,6 @@ function groupOf(p: Product): GroupKey {
   return "packs";
 }
 
-/*🖼️ Расмҳои воқеии маҳсулотҳои Free Fire (талаби соҳиб 11.11.2026:
-   «va dar vaycherho inro mon … inhoro … tanho suratho va almazhoro») —
-   расмҳо аз скриншоти соҳиб бурида шуданд: узвиятҳои FF (кортҳои W/M)
-   + бастаҳои алмос. Танҳо барои `free-fire`; бозии дигар → иконкаи ҳозира.
-   Нархи $ аз скриншот НОГИРИФТА шуд (нархи мо TJS воқеӣ мемонад). */
-/* 📁 15.12.2026: расмҳои расмии `icons-source/` (zip-и соҳиб, номгузории
-   талабшуда: diamond-110 / pass-6-lvl / voucher-weekly) ба
-   `public/assets/ff/` кӯчонда шуданд — 256×256 WebP + фони шаффоф,
-   ҳама ≤30KB. Кӯҳнаҳо дар `public/images/ff/` барои Evo/Booyah мемонанд. */
-const FF_DIA_TIERS: Record<number, string> = {
-  100: "diamond-110", 110: "diamond-110",
-  310: "diamond-341", 341: "diamond-341",
-  520: "diamond-572", 572: "diamond-572",
-  1060: "diamond-1166", 1166: "diamond-1166",
-  2180: "diamond-2398", 2398: "diamond-2398",
-  5600: "diamond-6160", 6160: "diamond-6160",
-};
-
-/*🖼️ Расмҳои воқеии бастаҳои UCи PUBG (талаби соҳиб 11.11.2026
-   «inhoro mon dar pugj» + «dar injo ho ham mon») — расмҳои воқеии
-   мағозаи UC (buffbuff.com): ҲАМАИ 10 баста, ҳамонҳое ки бо
-   маълумоти мо мутобиқанд (12000+4200=16200 … 30000+10500=40500 —
-   ҷамъи бонус маҳз бастаҳои мо ҳастанд). Нархҳо НАБУРИДА шуд. */
-const PUBG_UC_TIERS: Record<number, string> = {
-  60: "uc-60",
-  325: "uc-325",
-  660: "uc-660",
-  1800: "uc-1800",
-  3850: "uc-3850",
-  8100: "uc-8100",
-  16200: "uc-16200",
-  24300: "uc-24300",
-  32400: "uc-32400",
-  40500: "uc-40500",
-};
-
-/*🖼️ Расмҳои воқеии ҳамаи бозиҳо (талаби соҳиб 12.11.2026:
-   «va ba daruni boziho daromada hamamaro realni kun … xulosa ki
-   hamai bozihoro kun»). Расмҳо аз мағозаҳои воқеӣ (firelootshop,
-   buffbuff, seagm, mtcgame, epinby, gamecore, voodoo, get4card,
-   famly, shefo-games, tokogame) гирифта, дар `public/images/{game}/`.
-   Мутобиқат АЗ НОМИ воқеии маҳсулот + `amount` (284/284 ном дар
-   4 забон якхела санҷида шуд → аз рӯи забон хатогӣ намешавад).
-   Ҷои расм вуҷуд надорад (Honor Point) → иконкаи ҳозира
-   (фолбэки рост) — расми бегона ҷо НАМЕШАВАД.
-   09.12.2026: танҳо як истисно — «Blood Strike 0.99 Deal», ки дар ҳамаи
-   манбаъҳои санҷидашуда фурӯхта намешавад → расми бастаи Blood Strike
-   (bonoxs CDN) ҷои фолбэк гузошта шуд. */
-/* 📁 Blood Strike → маблағи УМУМИИ тилло/кристалл → иконка.
-   Манбаъ: bonoxs.com/za/blood-strike-ww (15.12.2026) — саҳифа бо curl
-   403 мебандад, HTML тавассути Playwright гирифта шуд ва JSON-и
-   маҳсулот (sku/name/image_url) аз он барорда гирифта шуд; расмҳо аз
-   CDN `d148q8eudkfkrh.cloudfront.net/pdp/blood-strike/` бо curl +
-   User-Agent-и браузер бевосита 200 бармегарданд.
-   Табақаҳо мувофиқи тартиби bonoxs (56…6380) → ҳамон тартиби мо.
-   Калид = НАМУДИ расм, на рақам: gold-51 = тиллои хурд, … */
-const BS_GOLD_TIERS: Record<number, string> = {
-  // хурд — bonoxs 56/105/116/320/352 (тиллоҳои якхела)
-  49: "gold-51", 50: "gold-51", 51: "gold-51",
-  99: "gold-100", 100: "gold-100", 105: "gold-100", 199: "gold-100",
-  299: "gold-100",
-  300: "gold-300", 320: "gold-300", 399: "gold-300",
-  // миёна — bonoxs 540/594/645 (ду штаба тилло)
-  499: "gold-500", 500: "gold-500", 540: "gold-500", 599: "gold-500",
-  600: "gold-500", 645: "gold-500", 699: "gold-500", 799: "gold-500",
-  800: "gold-500", 860: "gold-500",
-  // калон — bonoxs 1100/1205/1210 (халтаи сиёҳ)
-  899: "gold-1000", 999: "gold-1000", 1000: "gold-1000",
-  1100: "gold-1000", 1500: "gold-1000",
-  // хеле калон — bonoxs 2260/2486 (қутӣ бо тилло)
-  2000: "gold-2000", 2260: "gold-2000",
-  // кушода — bonoxs 5060/5800/6380
-  5000: "gold-5000", 5800: "gold-5000",
-};
-/** Наздиктарин табақа → агар маблағи нав пайдо шуд, фолбэк надорад. */
-const bsGoldKey = (n: number): string | null => {
-  const hit = BS_GOLD_TIERS[n];
-  if (hit) return hit;
-  let best: string | null = null;
-  let bd = Infinity;
-  for (const k in BS_GOLD_TIERS) {
-    const d = Math.abs(Number(k) - n);
-    if (d < bd) {
-      bd = d;
-      best = BS_GOLD_TIERS[Number(k)];
-    }
-  }
-  return best;
-};
-const MLBB_RU_TIERS: Record<number, string> = {
-  32: "ru-32", 50: "ru-50", 150: "ru-150", 250: "ru-250", 500: "ru-500",
-  1000: "ru-1000", 1500: "ru-1500", 2500: "ru-2500", 5000: "ru-5000",
-};
-/* CIS 50/150 → ҳамон расми RU (ҷамъи бонус 55/165 = ҳамон бастаҳо) */
-const MLBB_CIS_TIERS: Record<number, string> = {
-  50: "ru-50", 78: "cis-78", 150: "ru-150", 156: "cis-156", 234: "cis-234",
-  625: "cis-625", 1860: "cis-1860", 3099: "cis-3099", 4649: "cis-4649",
-  7740: "cis-7740",
-};
-const HOK_TOKEN_TIERS: Record<number, string> = {
-  16: "tokens-16", 80: "tokens-80", 240: "tokens-240", 400: "tokens-400",
-  560: "tokens-560", 800: "tokens-800", 1200: "tokens-1200",
-  2400: "tokens-2400", 4000: "tokens-4000", 8000: "tokens-8000",
-};
-const AB_BOND_TIERS: Record<number, string> = {
-  60: "bonds-60", 310: "bonds-310", 630: "bonds-630", 1580: "bonds-1580",
-  3200: "bonds-3200", 6500: "bonds-6500",
-};
-const ABI_BOND_TIERS: Record<number, string> = {
-  100: "bonds-100", 500: "bonds-500", 1000: "bonds-1000",
-  2500: "bonds-2500", 5000: "bonds-5000", 10000: "bonds-10000",
-};
-const MR_LATTICE_TIERS: Record<number, string> = {
-  100: "lattice-100", 500: "lattice-500", 1000: "lattice-1000",
-  2180: "lattice-2180", 5680: "lattice-5680", 11680: "lattice-11680",
-};
-const PUBG_WOW_TIERS: Record<number, string> = {
-  60: "wow-60", 325: "wow-325", 660: "wow-660",
-  1800: "wow-1800", 3850: "wow-3850", 8100: "wow-8100",
-};
-
-/* 🚫 Бозиҳое, ки санҷиши номи бозигар ДАСТРАС НЕСТ (16.12.2026, санҷиши
-   воқеӣ бо ID-и 8848921527 аз сомонаи зинда):
-     · ALU  code=`bloodstrike` → HTTP 200, вале `host: -1 … role login failed`
-       (дар тарафи ALU вайрон; ҲАМОН ID бо `freefire_global` → valid ✓)
-     · FireLoot `partner.firelootshop.com` → timeout 25s (DNS беҳуда)
-     · wzapiinfo.vercel.app → HTTP 500
-   Ном гирифта намешавад → тафтиш НАБОЯД тугмаи пардохтро бандад
-   (`pidFound` → «Аввал Player ID-ро санҷед» + `disabled`) ва ҷустуҷӯи
-   беҳудаи 14–20 сония набояд иҷро шавад.
-   ⚠️ Танҳо UI/логикаи тафтиш; нарх, SKU, ном, API ва фармоиш ДАСТНОХӮРДА. */
-const NAME_CHECK_OFF: ReadonlySet<string> = new Set(["blood-strike"]);
-
-/** Расми воқеии маҳсулоти ҲАМАИ бозиҳоё null (расм нест → иконкаи ҳозира). */
-function productArt(game: Game, p: Product): string | null {
-  // 🎯 Leak Studio (лайк/авто-лайк): расми бегона ҷо НАМЕШАВAD — «100 лайк»
-  //    ба 100 алмос зада, расми Алмаз мегирифт (задамаи FF_DIA_TIERS,
-  //    20.11.2026) → иконкаи Heart/CalendarClock-и худи бахш мемонад
-  //    (мисли «220 лайк» ки art=null дошт — якхела кард)
-  // 20.11.2026 (соҳиб «monandi bashad»): иконкаи сабзи воқеӣ
-  //    «Пакеты лайков» — ҳамон расм дар ҳарду корт (аз акси соҳиб)
-  if (p.ls_kind === "likes" || p.ls_kind === "auto_likes")
-    return "/images/likes/like-thumb.webp?v=20261120";
-  const name = p.name.trim();
-  const amount = Number(p.amount || 0);
-  // ?v= → cache-bust: сервер /images/* = max-age 7 рӯз медиҳад, соҳиб дар
-  // телефони худ расми кӯҳнаро то 7 рӯз мебинад. 18.11.2026: фонҳои тирфа
-  // аз расмҳои маҳсулот бардошта шуд → ҳангоми тағйири расм v = БАЛАНД кунед.
-  // 09.12.2026: 15 иконкаи Free Fire + 11 иконкаи Blood Strike бо 512×512
-  // иваз шуд (танҳо `ff` ва `bs`), дигар бозиҳо ҲЕҘ НАБУД → v-и онҳо дастнок.
-  const img = (dir: string, key: string) =>
-    `/images/${dir}/${key}.webp?v=${
-      dir === "ff" || dir === "bs" ? "20261209" : "20261119"
-    }`;
-  /** 📁 Расми локалӣ аз `public/assets/ff/` (манбаъ: icons-source) —
-      танҳо файлҳои маҳаллӣ, ягон пайвастагии берунӣ нест. */
-  const asset = (key: string) => `/assets/ff/${key}.webp?v=20261215b`;
-  /** Мутобиқати номдор → расм (тартиби сатрҳо муҳим: «Plus» пеш аз оддӣ) */
-  const named = (dir: string, map: [RegExp, string][]): string | null => {
-    for (const [re, key] of map) if (re.test(name)) return img(dir, key);
-    return null;
-  };
-
-  switch (game.slug) {
-    case "free-fire": {
-      const sku = (p.sku || "").toLowerCase();
-      const low = name.toLowerCase();
-      // Ваучерҳо: sku ё номи тоҷикӣ/русӣ
-      if (sku.startsWith("voucher") || low.includes("voucher") || low.includes("ваучер")) {
-        if (sku.includes("week_lite") || low.includes("lite") || low.includes("лайт")) {
-          return asset("voucher-lite");
-        }
-        if (sku.includes("month") || low.includes("month") || low.includes("месяц") || low.includes("моҳ")) {
-          return asset("voucher-monthly");
-        }
-        if (sku.includes("week") || low.includes("week") || low.includes("недел") || low.includes("ҳафта")) {
-          return asset("voucher-weekly");
-        }
-        return null;
-      }
-      // Пропускҳо: "Пропуск прокачки 6 LVL", "Level Up 6", "Level 6 LVL" ва ғайра
-      const lm = name.match(/(?:Level Up(?: Pass)?|Пропуск прокачки|Level)\s*(\d+)/i);
-      if (lm) {
-        const n = Number(lm[1]);
-        if ([6, 10, 15, 20, 25, 30].includes(n)) return asset(`pass-${n}-lvl`);
-      }
-      // Evo Access (расми нав дар icons-source НЕСТ → файлҳои кӯҳна)
-      if (/Evo Access/i.test(name)) {
-        if (/\b3D\b/i.test(name)) return img("ff", "evo-3d");
-        if (/\b7D\b/i.test(name)) return img("ff", "evo-7d");
-        if (/\b30D\b/i.test(name)) return img("ff", "evo-30d");
-        return null;
-      }
-      // Booyah Pass (расми нав дар icons-source НЕСТ → файлҳои кӯҳна)
-      if (/Booyah/i.test(name)) {
-        return /premium/i.test(name) ? img("ff", "booyah-premium") : img("ff", "booyah");
-      }
-      // Алмосҳо: аз рӯи amount (110, 341, 572, 1166, 2398, 6160)
-      const tier = FF_DIA_TIERS[amount];
-      if (tier) return asset(tier);
-      // Алмосҳо: аз рӯи ном агар amount=0 бошад
-      const diaMatch = low.match(/(\d+)\s*(?:алмос|алмаз|diamond)/);
-      if (diaMatch) {
-        const dn = Number(diaMatch[1]);
-        const dt = FF_DIA_TIERS[dn];
-        if (dt) return asset(dt);
-      }
-      return null;
-    }
-    case "pubg-mobile": {
-      /* 📁 15.12.2026: иконкаҳои равшани `public/assets/pubg/` (манбаъ:
-         eagleshop.kg/catalog/pubg → api.eagleshop.kg/media/products/*).
-         Номҳои воқеӣ «60 UC», «1,800 Web UC», «300 + 25 UC» ҳастанд —
-         БЕ пешвонди «PUBG » (regex-и кӯҳна `^PUBG \d+ UC$` кор НАМЕКАРД →
-         ҳамаи бастаҳои UC/WOW фолбэк мегирифтанд).
-         Бастаи бонусӣ «X + Y UC» → X+Y = ҳамон бастаи UC (325 … 40500). */
-      const assetPubg = (key: string) => `/assets/pubg/${key}.webp?v=20261215c`;
-      const toNum = (s: string) => Number(s.replace(/[,\s]/g, ""));
-      // WOW Coins пеш аз UC (тартиби санҷиш муҳим аст)
-      const wowM = name.match(/^([\d,]+)\s*WOW Coins$/i);
-      if (wowM) {
-        const k = PUBG_WOW_TIERS[toNum(wowM[1])];
-        return k ? assetPubg(k) : null;
-      }
-      // «60 UC» / «1,800 Web UC» / «300 + 25 UC» → ҷамъ = маблағи баста
-      const ucM = name.match(/^([\d,]+)\s*(?:\+\s*([\d,]+)\s*)?(?:Web\s+)?UC$/i);
-      if (ucM) {
-        const total = toNum(ucM[1]) + (ucM[2] ? toNum(ucM[2]) : 0);
-        const k = PUBG_UC_TIERS[total];
-        return k ? assetPubg(k) : null;
-      }
-      const pm = name.match(/Prime Plus \((\d+) Month/i);
-      if (pm) return ["1", "3", "6", "12"].includes(pm[1]) ? assetPubg(`prime-plus-${pm[1]}m`) : null;
-      const pr = name.match(/\bPrime \((\d+) Month/i);
-      if (pr) return ["1", "3", "6", "12"].includes(pr[1]) ? assetPubg(`prime-${pr[1]}m`) : null;
-      /* «Prime (1 Week)»: дар eagleshop.kg / donatov.net / FireLoot / aluu.in
-         чунин иконка вуҷуд НАДОРАД (ҳама манбаъҳо санҷида шудند).
-         `prime-1w.webp` аз корти расмии `prime-1m.webp` (ҳамон тарҳи корт,
-         танҳо навишти MONTH → WEEK) сохта шудааст — porówna дар
-         `icons-source/derived/`. */
-      if (/\bPrime \(1 Week\)/i.test(name)) return assetPubg("prime-1w");
-      const pubgNamed: [RegExp, string][] = [
-        [/weekly mythic emblem value pack/i, "weekly-mythic"],
-        [/mythic emblem pack/i, "mythic-emblem"],
-        [/upgradable firearm materials/i, "firearm-materials"],
-        [/first purchase/i, "first-purchase"],
-        [/weekly deal pack 1/i, "weekly-deal-1"],
-        [/weekly deal pack 2/i, "weekly-deal-2"],
-        [/elite pass plus/i, "elite-plus"],
-        [/elite pass lv1-100/i, "elite-100"],
-        [/elite pass lv1-50/i, "elite-50"],
-      ];
-      for (const [re, key] of pubgNamed) if (re.test(name)) return assetPubg(key);
-      return null;
-    }
-    case "blood-strike": {
-      /* 📁 15.12.2026: иконкаҳои равшани `public/assets/bs/` (21 файл,
-         256px WebP ≤30KB, ҳама аз манбаъи bonoxs CDN). Қаблан 49 корт
-         аз 67-тои намоён ФОЛБЭК (куби кабуд) мегирифтанд.
-         Мутобиқат АЗ НОМИ воқеӣ — `amount` барои баъзе манбаъҳо танҳо
-         БОНУС аст (fireloot «100 + 5 Gold» → amount=5), барои дигарон
-         маблағи асосӣ (aluu «600 + 45 Gold» → amount=600) → ҷамъи
-         X+Y = ҳамон маблағи bonoxs («645 Gold»).
-         Тартиби санҷиш МУХТАСР: аввал номдор (пасс/сундуқ/ваучер),
-         баъд тилло/кристалл/«deal». */
-      const assetBs = (key: string) => `/assets/bs/${key}.webp?v=20261215`;
-      const toNum = (s: string) => Number(s.replace(/[,\s]/g, ""));
-      const bsNamed: [RegExp, string][] = [
-        [/ultra skin lucky chest/i, "chest-ultra"],
-        [/lucky bag week/i, "lucky-bag-week"],
-        [/value season pass/i, "pass-season"],
-        [/strike pass elite/i, "pass-elite"],
-        [/strike pass premium/i, "pass-premium"],
-        [/level up pass/i, "pass-levelup"],
-        [/flutter eternal safe/i, "flutter-safe"],
-        [/snake movement stash voucher/i, "snake-voucher"],
-        [/snake movement upgrade point/i, "snake-chest"],
-        [/tokyo ghoul upgrade point/i, "tg-upgrade-chest"],
-        /* «II» ПЕШ аз «I» — тартиби сатрҳо муҳим */
-        [/tokyo ghoul valor ii stash voucher/i, "tg-voucher-ii"],
-        [/tokyo ghoul valor i stash voucher/i, "tg-voucher-i"],
-        // bonoxs ин расм-ро «Flutter Eternal Safe» меномад; «0.99 Deal»
-        // дар ҳамаи манбаъҳои санҷидашуда фурӯхта намешавад → ҳамон
-        // иконка ҷои фолбэк (қаблан 09.12.2026 гузошта шуда буд).
-        [/0\.99\s*deal/i, "deal-099"],
-      ];
-      for (const [re, key] of bsNamed) if (re.test(name)) return assetBs(key);
-
-      // Тилло/кристалл/«deal»: маблағи УМУМИИ баста аз НОМ.
-      let total = 0;
-      const bonus = name.match(/^([\d\s,]+)\s*\+\s*([\d\s,]+)\s*(?:Gold|кристалл)/i);
-      if (bonus) total = toNum(bonus[1]) + toNum(bonus[2]);
-      else {
-        const plain = name.match(/^([\d\s,]+)\s*(?:Gold|кристалл)/i);
-        if (plain) total = toNum(plain[1]);
-        else {
-          // «049deal» → 49, «099deal» → 99, «999deal» → 999
-          const deal = name.match(/^(\d+)\s*deal/i);
-          if (deal) total = toNum(deal[1]);
-        }
-      }
-      if (total === 0 && amount > 0) total = amount; // фолбэк
-      if (total > 0) {
-        const k = bsGoldKey(total);
-        if (k) return assetBs(k);
-      }
-      return null;
-    }
-    case "mobile-legends": {
-      if (/Diamonds/i.test(name)) {
-        const cis = /^MLBB CIS\b/.test(name);
-        const tier = (cis ? MLBB_CIS_TIERS : MLBB_RU_TIERS)[amount];
-        return tier ? img("mlbb", tier) : null;
-      }
-      return named("mlbb", [
-        [/super value pass/i, "super-value"],
-        [/weekly elite pack/i, "weekly-elite"],
-        [/monthly elite pack/i, "monthly-elite"],
-        [/twilight/i, "cis-twilight"],
-        [/^MLBB CIS Weekly$/i, "cis-weekly"],
-        [/^MLBB RU Weekly$/i, "ru-weekly"],
-      ]);
-    }
-    case "honor-of-kings": {
-      if (/Tokens/i.test(name) && amount > 0) {
-        const tier = HOK_TOKEN_TIERS[amount];
-        return tier ? img("hok", tier) : null;
-      }
-      return named("hok", [
-        [/weekly card plus/i, "weekly-card-plus"],
-        [/weekly card/i, "weekly-card"],
-        [/double token lucky bag/i, "double-token"],
-        // «Honor Point Value Pack» → расм рост нест → фолбэк
-      ]);
-    }
-    case "arena-breakout": {
-      if (amount > 0) {
-        const tier = AB_BOND_TIERS[amount];
-        return tier ? img("ab", tier) : null;
-      }
-      return named("ab", [
-        [/beginner select/i, "beginner"],
-        [/advanced battle pass/i, "advanced-bp"],
-        [/premium battle pass/i, "premium-bp"],
-      ]);
-    }
-    case "arena-breakout-infinite": {
-      if (amount > 0) {
-        const tier = ABI_BOND_TIERS[amount];
-        return tier ? img("abi", tier) : null;
-      }
-      return named("abi", [
-        [/craftsmanship skin bundle ii/i, "craft-2"],
-        [/craftsmanship skin bundle i\b/i, "craft-1"],
-        [/copper works skin bundle ii/i, "copper-2"],
-        [/copper works skin bundle i\b/i, "copper-1"],
-        [/advanced battle pass/i, "advanced-bp"],
-        [/premium battle pass/i, "premium-bp"],
-      ]);
-    }
-    case "marvel-rivals": {
-      const tier = MR_LATTICE_TIERS[amount];
-      return tier ? img("mr", tier) : null;
-    }
-    default:
-      return null;
-  }
-}
 
 /** 💎 Арзиши алмази узвият — аз скриншоти соҳиб11.11.2026 (воқеии FF):
  *   Weekly Lite =90 · Weekly =450 · Monthly =2600 (танҳо нишондод,
@@ -1516,6 +1161,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                       // корти «Фармоиши шумо» пеш аз пардохт мемонад.
                       <button
                         key={p.id}
+                        data-product-id={p.id}
                         onClick={() => setSelected(p)}
                         aria-pressed={active}
                         aria-label={p.name}
@@ -1613,7 +1259,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                         {key === "likes" ? (
                           <span className="lk-body">
                             <span className="lk-badge" aria-hidden>
-                              <Ic icon={ThumbsUp} size="sm" />
+                              {art ? <img src={art} alt="" width={64} height={64} className="product-art" /> : <Ic icon={ThumbsUp} size="sm" />}
                             </span>
                             <span className="lk-text">
                               <span className="lk-amount">
