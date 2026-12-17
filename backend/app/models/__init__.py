@@ -1060,6 +1060,35 @@ class AluSettings(Base):
 
 
 # =====================================================================
+# ❄️ ЗИМИСТОН — танзимоти мавзӯи зимистон (як сатр id=1)
+# =====================================================================
+class WinterSettings(Base):
+    """❄️ ONE row id=1. Ҳамаи тағйирот танҳо аз панели идора.
+
+    «Хомӯш» (enabled=0) → ҲАМАИ эффектҳо нест мешаванд: на барф,
+    на шохаи барф, на услуби ях — ҳатто як осори боқимонда намемонад.
+    """
+    __tablename__ = "winter_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # 🎚️ асосӣ: фурӯзон / хомӯш
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    # 🌨️ шиддати барф: low | medium | high
+    snow_intensity: Mapped[str] = mapped_column(String(8), default="medium")
+    # ⛰️ шохаи барф (snow cap) дар кортҳои бозӣ/маҳсулот
+    snow_caps: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # 🧊 услуби яхдӯшта (frosty UI) — ларзиши сард дар рамзҳо
+    icy_style: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # 📱 барф дар мобил — АЛОҲИДА аз компютер (таҳлили қаблӣ: дар мобил зиёд аст)
+    mobile_snow: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # 📅 санаҳои худкори фурӯзон/хомӯш (холӣ = ҳамеша, то он даме ки enabled=1)
+    auto_start: Mapped[date | None] = mapped_column(Date, nullable=True)
+    auto_end: Mapped[date | None] = mapped_column(Date, nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    updated_by: Mapped[int | None] = mapped_column(Integer)
+
+
+# =====================================================================
 # DUEL 1v1 (last import: duel_models needs User from this module)
 # =====================================================================
 from app.models import duel_models as _duel_models  # noqa: E402,F401

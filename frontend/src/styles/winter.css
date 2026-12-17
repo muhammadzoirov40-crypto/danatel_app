@@ -1,0 +1,283 @@
+/* ============================================================================
+ *  ❄️ МАВЗӮИ ЗИМИСТОН — FAYLI АЛОҲИДА (winter.css)
+ *
+ *  ҚОИДАИ АСОСӢ: ҳамаи эффектҳо ТАНҲО дар ҳузури класси `winter` дар
+ *  `<html>` кор мекунанд. Вақте админ «Хомӯш» мекунад → класс дур карда
+ *  мешавад → ҲЕҶ ГОҲ як осори боқимона намемонад (на барф, на ях,
+ *  на шохаи барф, на дурахш).
+ *
+ *  Ҳама бо CSS-перемандаҳо — ранг/андоза/шиддат аз як ҷо идора мешавад.
+ *  Ҳеҷ тағйирот дар `index.css` нест (файли алоҳида, осон баргардонидан).
+ *
+ *  ДАРВОЗА:
+ *   html.winter              → мавзӯи зимистон ФАЪОЛ (маълумот аз сервер)
+ *   html.winter.winter-caps  → шохаи барф дар кортҳо
+ *   html.winter.winter-icy   → услуби яхдӯшта (frosty UI)
+ *   html.winter.winter-snow-<low|medium|high> → шиддати барф
+ *
+ *  СЕЛЕКТОРҲОИ КОРКУНА (санҷида шуд):
+ *   .pk-card              → корти маҳсулот / баста (PackList)
+ *   .grid > a[href^="/game/"]     → корти бозӣ (GameCard ягона класси иловагӣ
+ *                           НАДОРАД → тавассути линк шинохта мешавад)
+ *   ⚠️ `.game-card` / `.bonus-card` / `.review-card` ДАР ЛОИҲА ВУҶУД
+ *      НАДОРАНД → истифодаи онҳо беҳуда буд.
+ *
+ *  КОМПЛАЕНС:
+ *   • CLS = 0  → танҳо pseudo-element-ҳои `position:absolute`, ҳеҷ
+ *                тағйири ҷойгиркунии ҷузъҳои воқеӣ нест.
+ *   • WCAG AA  → ранги матн/нарх ҲЕҶ ГОҲ иваз намешавад; ях танҳо дар
+ *                сарҳад/соя/қисми БАКГРАУНД (`z-index:-1`, зери матн).
+ *   • aria     → pseudo-element дар деревои a11y нест; canvas aria-hidden.
+ *   • Reduced motion → ҳамаи ғалтакҳо хомӯш мешаванд.
+ * ========================================================================== */
+
+:root {
+  /* 🎨 Рангҳои зимистон */
+  --w-snow: 0 0% 100%;          /* барф — сафеди соф */
+  --w-frost: 195 100% 97%;      /* яхи равшан */
+  --w-ice: 197 92% 84%;         /* яхи кабуд */
+  --w-ice-deep: 202 90% 60%;    /* яхи чуқур (контур) */
+
+  /* 📐 Андозаҳо */
+  --w-cap-h: 26px;              /* баландии шохаи барф */
+  --w-cap-op: 0.96;             /* шаффофияти шоха */
+  --w-drift-h: 34px;            /* баландии тухмипоҳандаи барф */
+  --w-icicle-h: 16px;           /* баландии ларзишҳои ях */
+
+  /* ✨ Шиддати дурахши ях (0..1) */
+  --w-glow: 0.30;
+
+  /* 🕐 Гузариши мулоим */
+  --w-t: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------------------------------------------------------------------
+ *  🌬️ ШИДДАТ — аз ҷониби JS класс гузошта мешавад
+ * ------------------------------------------------------------------------ */
+html.winter.winter-snow-low {
+  --w-glow: 0.16;
+  --w-cap-op: 0.88;
+}
+html.winter.winter-snow-high {
+  --w-glow: 0.5;
+  --w-cap-op: 1;
+}
+
+/* ============================================================================
+ *  1. 🧊 УСЛУБИ ЯХДӦШТА (frosty UI) — сарҳадҳо, сояи сард, дурахши ях
+ *
+ *  ⚠️ ВАЖАН: ҳеҷ ранги матн иваз НАМЕШАВАД → контраст (WCAG AA) ҳифз.
+ * ========================================================================== */
+html.winter.winter-icy .pk-card,
+html.winter.winter-icy .grid > a[href^="/game/"] {
+  /* Контекст ҷудошаванда → `::after` (z:-1) АЗ БАКГРАУНД БОЛОСТ ВАЛК
+     ЗЕРИ МАТН мемонад → контраст ҲЕҶ ГОҲ кам намешавад. */
+  isolation: isolate;
+  border-color: hsl(var(--w-ice-deep) / 0.35);
+  box-shadow:
+    inset 0 1px 0 hsl(var(--w-snow) / 0.85),
+    0 0 0 1px hsl(var(--w-ice) / 0.35),
+    0 10px 26px -14px hsl(var(--w-ice-deep) / calc(var(--w-glow) * 1.6));
+  transition: box-shadow var(--w-t), border-color var(--w-t);
+}
+
+/* Дурахши яхи борик — ТАНҲО АЗ БАКГРАУНД, зери матн (z-index:-1) */
+html.winter.winter-icy .pk-card::after,
+html.winter.winter-icy .grid > a[href^="/game/"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 42%;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    hsl(var(--w-ice) / 0.5) 0%,
+    hsl(var(--w-ice) / 0.16) 45%,
+    transparent 100%
+  );
+  opacity: calc(0.45 + var(--w-glow) * 0.7);
+  transition: opacity var(--w-t);
+}
+
+/* Сарҳади сарди тугмаҳо — БЕ иваз кардани ранги матн */
+html.winter.winter-icy .primary-btn,
+html.winter.winter-icy .ck-submit {
+  box-shadow:
+    0 0 0 1px hsl(var(--w-ice) / 0.55),
+    0 8px 20px -10px hsl(var(--w-ice-deep) / 0.75);
+}
+
+/* ============================================================================
+ *  2. ⛰️ ШОХАИ БАРФ (snow cap) ДАР КОРТҲО
+ *
+ *  4 ФОРМАИ ГУНОГУН → такроршавӣ нест.
+ *  Ҷойгиркунии манфӣ → агар корт `overflow:hidden` дошта бошад, қисми
+ *  берунӣ бурида мешавад ВАЛК қисми дарунӣ боқӣ мемонад (бе вайроншавӣ).
+ *
+ *  ВАЖАН: барф САФЕД аст ва кортҳо низ сафед → бе контур/соя дида
+ *  НАМЕШАВАД. Трикҳои истифодашуда:
+ *    (a) градиенти дарунӣ дар худи SVG (сафед → яхи кубуд) = ҳаҷм;
+ *    (b) контури кабуд-хокистарӣ дар рӯи мавҷ = хондани шакл дар ҳамаи фон;
+ *    (c) дурахши поёнӣ (drop-shadow) = шоха «дар болои» сатр менишонад.
+ * ========================================================================== */
+
+html.winter.winter-caps .pk-card,
+html.winter.winter-caps .grid > a[href^="/game/"] {
+  position: relative;
+}
+
+html.winter.winter-caps .pk-card::before,
+html.winter.winter-caps .grid > a[href^="/game/"]::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: calc(-1 * var(--w-cap-h) * 0.55);
+  height: var(--w-cap-h);
+  pointer-events: none;
+  /* ⚠️ НЕ z-index:1 — вай бейҷи «Популярӣ» (position:absolute, z:auto)-ро
+     мепӯшонд. `z-index:auto` → ҳамаи элементҳои ҷойгиршуда ДАР ЯК қабат
+     ва танҳо тартиби DOM: ::before аввал → бейҷ (кӯдаки баъдӣ) БОЛОСТ.
+     Ғайр аз ин, positioned element ҳамеша аз ғайри-positioned (матн) болост. */
+  opacity: var(--w-cap-op);
+  /* ⚠️ БЕ background-color: он тамоми росткунҷаро пур мекард → шакли
+     мавҷии барф пинҳон мешуд. Ранг ТАНҲО дар дохили SVG (градиент) аст. */
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  filter: drop-shadow(0 1.5px 0 hsl(202 85% 74% / 0.95))
+    drop-shadow(0 5px 8px hsl(205 85% 40% / 0.42));
+}
+
+/* Корти бозӣ: логотип дар БАЛОЙ корт аст → шоха каме бештар БЕРУН
+   мемонад (5px дарунӣ) → сарпӯши логотип пӯшида намешавад. */
+html.winter.winter-caps .grid > a[href^="/game/"]::before {
+  top: calc(-1 * var(--w-cap-h) * 0.78);
+}
+
+/* --- 4 ФОРМАИ ГУНОГУН (такроршавӣ нест) ------------------------------- *
+ * Ҳар як — контури органикӣ: мавҷ, ларзиш, паҳлӯи нобаробар.
+ * Ҷойгиркунии `M0 -8` → лаҳзаи росткунҷаи боло АЗ viewBox берун аст →
+ * контури росткунҷаи боло намедида мешавад (танҳо мавҷ).               */
+html.winter.winter-caps .pk-card:nth-child(4n + 1)::before,
+html.winter.winter-caps .grid > a[href^="/game/"]:nth-child(4n + 1)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 -8h120v19c-7 6-13-2-20 3s-12-4-19 1-13-3-20 2-12-4-19 1-13-3-20 2S7 15 0 17Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html.winter.winter-caps .pk-card:nth-child(4n + 2)::before,
+html.winter.winter-caps .grid > a[href^="/game/"]:nth-child(4n + 2)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 -8h120v17c-6 9-14 1-21 6s-11-5-18 0-14-2-21 3-11-6-18-1S6 14 0 13Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html.winter.winter-caps .pk-card:nth-child(4n + 3)::before,
+html.winter.winter-caps .grid > a[href^="/game/"]:nth-child(4n + 3)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 -8h120v21c-8 3-12-4-20 1s-13-5-20 0-12-3-19 2-13-5-20 0-12-4-19 1S6 16 0 18Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html.winter.winter-caps .pk-card:nth-child(4n)::before,
+html.winter.winter-caps .grid > a[href^="/game/"]:nth-child(4n)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 -8h120v16c-5 7-11 2-17 6s-13-3-20 2-12-5-19 0-13-2-20 3-11-5-18-1S7 12 0 12Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Барф дар мобил — каме хурдтар, то айконро пӯшонад */
+@media (max-width: 640px) {
+  html.winter.winter-caps {
+    --w-cap-h: 20px;
+  }
+}
+
+/* ============================================================================
+ *  3. 🏔️ ТУХМИПОҲАНДАИ БАРФ (snowdrift) — дар поёни блокҳои калон
+ * ========================================================================== */
+html.winter.winter-caps section[id="games"] {
+  position: relative;
+}
+
+html.winter.winter-caps section[id="games"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: var(--w-drift-h);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.9;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 34' preserveAspectRatio='none'%3E%3Cpath d='M0 34V19c34-9 60 5 96-2s62 7 98 1 64 6 100-1 62 4 106-4v21Z' fill='%23ffffff' stroke='%23b9dcf5' stroke-width='1.2'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 -3px 6px hsl(var(--w-ice-deep) / 0.3));
+}
+
+/* ============================================================================
+ *  4. 🌡️ ЛАРЗИШҲОИ ЯХ (icicles) — дар поёни сарлавҳа (насоси ороишӣ)
+ * ========================================================================== */
+html.winter.winter-icy header.nav-blue::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--w-icicle-h);
+  pointer-events: none;
+  z-index: 1;
+  opacity: calc(0.35 + var(--w-glow) * 0.7);
+  background-repeat: repeat-x;
+  background-size: 64px 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0h64v3c-5 0-6 6-11 6s-5-6-10-6-6 9-11 9-5-9-10-9-6 5-11 5-5-5-10-5Z' fill='%23eaf7ff' stroke='%23bfe2f8' stroke-width='0.8'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+ *  5. 📱 МОБИЛ — сабуктар
+ * ========================================================================== */
+@media (max-width: 640px) {
+  html.winter.winter-icy .pk-card,
+  html.winter.winter-icy .grid > a[href^="/game/"] {
+    box-shadow:
+      inset 0 1px 0 hsl(var(--w-snow) / 0.7),
+      0 6px 16px -12px hsl(var(--w-ice-deep) / calc(var(--w-glow) * 1.4));
+  }
+}
+
+/* ============================================================================
+ *  6. 🎬 АНИМАТСИЯИ КАМ / ХОМӮШ — ҳамаи ғалтакҳо нест мешаванд
+ * ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html.winter *,
+  html.winter *::before,
+  html.winter *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+html[data-anim="reduced"] *,
+html[data-anim="reduced"] *::before,
+html[data-anim="reduced"] *::after,
+html[data-anim="off"] *,
+html[data-anim="off"] *::before,
+html[data-anim="off"] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* ============================================================================
+ *  7. ☃️ CANVAS-И БАРФ — ҷойгоҳ ва қабат (код дар SnowCanvas.tsx)
+ *
+ *  z-index: 15 → дар болои контенти оддӣ (0..9, 20, 25) ВАЛК ДАР ЗЕРИ
+ *  ҳамаи модалҳо (30, 46, 47, 50, 60, 70) → ҳангоми кушодани попап
+ *  ё тасдиқ, барф аз пушти онҳо мегузарад ва кликро ҳам намегирад.
+ * ========================================================================== */
+#winter-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;   /* ҲЕҶ ГОҲ кликро намегирад */
+  z-index: 15;            /* зери модалҳо (≥30) */
+}

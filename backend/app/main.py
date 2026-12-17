@@ -35,6 +35,7 @@ from app.routers import (
     topup_bonus,
     user_prices,
     webhook,
+    winter,
     ws,
 )
 from app.routers import admin_alu
@@ -174,6 +175,9 @@ app.include_router(topup_bonus.router)
 app.include_router(topup_bonus.admin_router)
 app.include_router(errors.router)
 app.include_router(ws.router)
+# ❄️ Мавзӯи зимистон: PUBLIC (/api/public/theme) + ADMIN (/api/admin/winter-settings)
+app.include_router(winter.router)
+app.include_router(winter.admin_router)
 
 
 # ========================== Роутҳои умумӣ ==========================

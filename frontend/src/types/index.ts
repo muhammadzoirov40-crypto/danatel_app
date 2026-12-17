@@ -876,3 +876,47 @@ export interface BonusOverview {
   resets_at: string;
   kind: string; // "bonus" (на "daily_bonus")
 }
+
+// ========================== ❄️ ЗИМИСТОН ==========================
+/** Шиддати барф — танҳо ин се арзиш аз ҷониби сервер иҷозат дода мешавад */
+export type SnowIntensity = "low" | "medium" | "high";
+
+/**
+ * Танзимоти мавзӯи зимистон — АЗ СЕРВЕР (`GET /api/public/theme`).
+ *
+ * `enabled`     = ҲАҚИҚИИ ҳозира (админ фаъол кардааст ВА санаҳо иҷозат
+ *                медиҳанд) → танҳо ин майдон canvas-ро фурӯзон мекунад.
+ * `configured`  = он чизе ки админ гузоштааст.
+ * Ҳамаи инҳо ороишӣ ҳастанд — ҳеҷ маълумоти шахсӣ дар он нест.
+ */
+export interface WinterTheme {
+  enabled: boolean;
+  configured: boolean;
+  snowIntensity: SnowIntensity;
+  snowCaps: boolean;
+  icyStyle: boolean;
+  mobileSnow: boolean;
+  autoStart: string | null;
+  autoEnd: string | null;
+}
+
+/** Ҳамон + маълумоти идораӣ (танҳо барои панели админ) */
+export interface WinterThemeAdmin extends WinterTheme {
+  updatedAt: string | null;
+  updatedBy: number | null;
+}
+
+/**
+ * Он чиро ба `PUT /api/admin/winter-settings` мефиристем.
+ * ⚠️ `configured` ДАР ИН ҶО НЕСТ — он аз ҷониби сервер ҳисоб мешавад;
+ *    фиристодани он → 422 (strict model, `extra="forbid"`).
+ */
+export interface WinterThemeInput {
+  enabled: boolean;
+  snowIntensity: SnowIntensity;
+  snowCaps: boolean;
+  icyStyle: boolean;
+  mobileSnow: boolean;
+  autoStart: string | null;
+  autoEnd: string | null;
+}

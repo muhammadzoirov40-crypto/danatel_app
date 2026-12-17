@@ -27,6 +27,7 @@ import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
 import { formatSm } from "../../utils/money";
 import BonusTiers from "../../components/BonusTiers";
 import TopupBonusAdmin from "../../components/TopupBonusAdmin";
+import Winter from "./Winter";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
 const ADMIN_VERSION = "v16.0";
@@ -47,7 +48,8 @@ type Tab =
   | "penalty"
   | "security"
   | "bonus"
-  | "topupbonus";
+  | "topupbonus"
+  | "winter";
 
 /**
  * 🧭 САРБАХШҲОИ ПАНЕЛ (талаби соҳиб 14.12.2026): 8 бахш равшан.
@@ -225,6 +227,7 @@ function AdminContent() {
         { id: "bonus", label: t("adminBonusTiers") },
         { id: "topupbonus", label: t("adminTopupBonus") },
         { id: "penalty", label: t("adminPenalty") },
+        { id: "winter", label: "Зимняя тема" },
         { id: "security", label: t("security") },
       ] },
   ];
@@ -321,6 +324,7 @@ function AdminContent() {
           {tab === "leakstudio" && <Leakstudio />}
           {tab === "regions" && <Regions />}
           {tab === "penalty" && <PenaltyAdmin />}
+          {tab === "winter" && <Winter />}
           {tab === "security" && <Security live={liveEvent} refreshKey={refreshKey} />}
           {tab === "bonus" && <BonusTiers live={liveEvent} refreshKey={refreshKey} />}
           {tab === "topupbonus" && <TopupBonusAdmin live={liveEvent} refreshKey={refreshKey} />}

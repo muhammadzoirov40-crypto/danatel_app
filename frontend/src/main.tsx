@@ -5,6 +5,7 @@ import App from "./App";
 import "./index.css";
 import "./styles/admin-tokens.css";
 import "./styles/checkout.css";
+import "./styles/winter.css";
 import "./ios.css";
 
 registerChunkErrorHandler();

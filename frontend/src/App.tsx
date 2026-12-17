@@ -14,6 +14,7 @@ import ScrollProgress from "./components/ScrollProgress";
 import Footer from "./components/Footer";
 
 import UpdateToast from "./components/UpdateToast";
+import WinterTheme from "./components/winter/WinterTheme";
 import Home from "./pages/Home";
 import { getRouteLayout } from "./routeConfig";
 import { ToastProvider } from "./components/ui/micro";
@@ -140,6 +141,10 @@ function AppShell() {
 
       {/* 🦶 Футер — ТАНҲО дар саҳифаи асосӣ */}
       {!hideChrome && <FooterOnlyHome />}
+
+      {/* ❄️ Мавзӯи зимистон — танзимот аз СЕРВЕР (`/api/public/theme`).
+          Ҳангоми «Хомӯш» ҳеҷ чиз содда намешавад (на canvas, на класс). */}
+      <WinterTheme />
     </>
   );
 }

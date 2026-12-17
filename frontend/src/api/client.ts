@@ -56,6 +56,9 @@ import type {
   LoginBlock,
   ProductBuyers,
   UserDetails,
+  WinterTheme,
+  WinterThemeAdmin,
+  WinterThemeInput,
 } from "../types";
 
 const BASE = "/api";
@@ -350,6 +353,23 @@ export const api = {
   /** 📊 Омори воқеӣ: фармоишҳои иҷрочуда + муштариён */
   publicStats: () =>
     request<{ orders_delivered: number; users_total: number }>("/stats"),
+
+  // ========================== ❄️ ЗИМИСТОН ==========================
+  /** ☃️ Танзими мавзӯи зимистон БАРОИ ҲАМА (бе иҷозат).
+   *  Аз ДАТАБЕС меояд → тағйироти админ БЕ reload дар ҳамон лаҳза
+   *  дар саҳифа пайдо мешавад (код аз нав бор намешавад). */
+  theme: () => request<WinterTheme>("/public/theme"),
+
+  /** 🔧 Танзими зимистон барои админ (401/403 аз сервер) */
+  winterSettings: () => request<WinterThemeAdmin>("/admin/winter-settings"),
+
+  /** 💾 Нигаҳдории танзими зимистон (санҷиши иҷозат ДАР СЕРВЕР).
+   *  `configured` намефристем — сервер худаш ҳисоб мекунад (422 вагарна) */
+  putWinterSettings: (data: WinterThemeInput) =>
+    request<WinterThemeAdmin>("/admin/winter-settings", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
 
   /** 📡 Логи хатогҳои клиент (боргирӣ/танзим) — барои админ */
   logError: (data: {
