@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { SnowIntensity } from "../../types";
+import type { SnowIntensity, SnowSize, SnowSpeed } from "../../types";
 
 /**
  * ☃️ CANVAS-И БАРФ — ягона canvas барои тамоми саҳифа.
@@ -23,6 +23,20 @@ const RATE: Record<SnowIntensity, number> = {
   low: 0.000055,
   medium: 0.000105,
   high: 0.00017,
+};
+
+/** Андозаи зарра (коэффициент ба шишаи миёна) */
+const SIZE_K: Record<SnowSize, number> = {
+  small: 0.68,
+  medium: 1,
+  large: 1.55,
+};
+
+/** Суръати афтодан (коэффициент) */
+const SPEED_K: Record<SnowSpeed, number> = {
+  slow: 0.55,
+  medium: 1,
+  fast: 1.8,
 };
 
 /** Ҳадди шумораи зарраҳо (то performance бад нашавад) */
@@ -59,9 +73,13 @@ function makeSoftSprite(size: number): HTMLCanvasElement {
 
 export default function SnowCanvas({
   intensity,
+  size,
+  speed,
   mobileSnow,
 }: {
   intensity: SnowIntensity;
+  size: SnowSize;
+  speed: SnowSpeed;
   mobileSnow: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -83,6 +101,8 @@ export default function SnowCanvas({
     if (animOff) return;
     if (isMobile() && !mobileSnow) return;
 
+    const sizeK = SIZE_K[size];
+    const speedK = SPEED_K[speed];
     const soft = makeSoftSprite(32);
     let flakes: Flake[] = [];
     let w = 0;
@@ -94,12 +114,13 @@ export default function SnowCanvas({
     const makeFlake = (anywhere: boolean): Flake => {
       // Дур = хурд + суст + каме шаффоф → таҳш-и чуқурӣ (depth)
       const far = Math.random() < 0.45;
-      const r = far ? 0.7 + Math.random() * 1.1 : 1.7 + Math.random() * 2.1;
+      const r = (far ? 0.7 + Math.random() * 1.1 : 1.7 + Math.random() * 2.1) * sizeK;
       return {
         x: Math.random() * w,
         y: anywhere ? Math.random() * h : -r - Math.random() * 40,
         r,
-        sp: (far ? 0.22 : 0.55) + Math.random() * (far ? 0.35 : 0.75),
+        sp:
+          ((far ? 0.22 : 0.55) + Math.random() * (far ? 0.35 : 0.75)) * speedK,
         dr: 0.12 + Math.random() * 0.5,
         ph: Math.random() * Math.PI * 2,
         al: far ? 0.3 + Math.random() * 0.3 : 0.6 + Math.random() * 0.4,
@@ -191,7 +212,7 @@ export default function SnowCanvas({
       document.removeEventListener("visibilitychange", onVisibility);
       ctx.clearRect(0, 0, w, h);
     };
-  }, [intensity, mobileSnow]);
+  }, [intensity, size, speed, mobileSnow]);
 
   // Компонент ТАНҲО ҳангоми `enabled=true` содда мешавад →
   // ҳангоми «Хомӯш» ҳеҷ canvas вуҷуд надорад (осори боқимона = 0).
@@ -201,6 +222,8 @@ export default function SnowCanvas({
       ref={ref}
       aria-hidden="true"
       data-intensity={intensity}
+      data-size={size}
+      data-speed={speed}
     />
   );
 }

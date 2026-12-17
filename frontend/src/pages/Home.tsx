@@ -482,7 +482,7 @@ const filtered = useMemo(() => {
             <Link
               to="/game/free-fire?group=likes"
               aria-label={t("secLikes")}
-              className="group relative flex flex-col items-center gap-1.5
+              className="w-tile group relative flex flex-col items-center gap-1.5
                          w-full max-w-[100px] sm:max-w-[110px] mx-auto
                          transition active:scale-[0.96] focus-visible:outline-none
                          focus-visible:ring-2 focus-visible:ring-brand-400 rounded-xl"
@@ -499,6 +499,10 @@ const filtered = useMemo(() => {
                   className="w-full h-full object-cover"
                 />
               </span>
+              {/* ❄️ ШОХАИ БАРФИ ҲАР ПЛИТКА (дефект 1) — узви худи плитка,
+                  aria-hidden, pointer-events:none, CLS = 0.
+                  `overflow-hidden` дар иконка НЕСТ → шоха бурида намешавад. */}
+              <span aria-hidden="true" data-variant={2} className="w-tile-cap" />
                 {/* 🆕 NEW — 10 рӯз (20—30.11.2026); берун аз расм, то бурида нашавад */}
                 {Date.now() < Date.parse("2026-11-30T23:59:59+05:00") && (
                   <span className="absolute -top-2 -right-3 z-10 inline-flex items-center justify-center

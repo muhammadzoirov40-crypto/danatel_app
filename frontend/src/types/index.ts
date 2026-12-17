@@ -880,6 +880,10 @@ export interface BonusOverview {
 // ========================== ❄️ ЗИМИСТОН ==========================
 /** Шиддати барф — танҳо ин се арзиш аз ҷониби сервер иҷозат дода мешавад */
 export type SnowIntensity = "low" | "medium" | "high";
+/** Андозаи зарраи барф */
+export type SnowSize = "small" | "medium" | "large";
+/** Суръати афтодани барф */
+export type SnowSpeed = "slow" | "medium" | "fast";
 
 /**
  * Танзимоти мавзӯи зимистон — АЗ СЕРВЕР (`GET /api/public/theme`).
@@ -893,9 +897,20 @@ export interface WinterTheme {
   enabled: boolean;
   configured: boolean;
   snowIntensity: SnowIntensity;
+  snowSize: SnowSize;
+  snowSpeed: SnowSpeed;
+  /** Шохаи барф дар кортҳои маҳсулот */
   snowCaps: boolean;
+  /** Шохаи барф дар плиткаҳои бозӣ (ҳар як алоҳида) */
+  tileCaps: boolean;
+  /** Ларзишҳои ях (сосульки) дар поёни сарлавҳа */
+  icicles: boolean;
+  /** Тухмипоҳандаи барф дар поёни саҳифа */
+  drifts: boolean;
   icyStyle: boolean;
   mobileSnow: boolean;
+  /** Ҷадвали худкор — танҳо вақте ки true, санаҳо кор мекунанд */
+  scheduleEnabled: boolean;
   autoStart: string | null;
   autoEnd: string | null;
 }
@@ -914,9 +929,15 @@ export interface WinterThemeAdmin extends WinterTheme {
 export interface WinterThemeInput {
   enabled: boolean;
   snowIntensity: SnowIntensity;
+  snowSize: SnowSize;
+  snowSpeed: SnowSpeed;
   snowCaps: boolean;
+  tileCaps: boolean;
+  icicles: boolean;
+  drifts: boolean;
   icyStyle: boolean;
   mobileSnow: boolean;
+  scheduleEnabled: boolean;
   autoStart: string | null;
   autoEnd: string | null;
 }

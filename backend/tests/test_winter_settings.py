@@ -44,6 +44,13 @@ def _valid(**over) -> dict:
         "mobileSnow": True,
         "autoStart": None,
         "autoEnd": None,
+        # ── майдонҳои нав (дефект 3) ──
+        "snowSize": "medium",
+        "snowSpeed": "medium",
+        "tileCaps": True,
+        "icicles": True,
+        "drifts": True,
+        "scheduleEnabled": False,
     }
     body.update(over)
     return body
@@ -214,11 +221,34 @@ def test_auto_start_in_future_means_disabled(client: TestClient):
         client,
         token,
         enabled=True,
+        scheduleEnabled=True,
         autoStart=(today + timedelta(days=5)).isoformat(),
     )
     pub = _public(client)
     assert pub["configured"] is True, "админ фаъол кардааст"
     assert pub["enabled"] is False, "вале сана ҳанӯз нарасидааст → барф нест"
+    _put(client, token)
+
+
+def test_schedule_off_ignores_dates(client: TestClient):
+    """Ҷадвали хомӯш → санаҳо нодуруст ҳисоб намешаванд (барф ҳамеша)."""
+    token = admin_token(client)
+    today = date.today()
+    _put(
+        client,
+        token,
+        enabled=True,
+        scheduleEnabled=False,
+        autoStart=(today + timedelta(days=5)).isoformat(),
+    )
+    assert _public(client)["enabled"] is True, "schedule_enabled=0 → санаҳо кор намекунанд"
+    _put(client, token)
+
+
+def test_schedule_enabled_without_dates_always_on(client: TestClient):
+    token = admin_token(client)
+    _put(client, token, enabled=True, scheduleEnabled=True)
+    assert _public(client)["enabled"] is True, "санаҳо холӣ = ҳамеша"
     _put(client, token)
 
 
@@ -229,6 +259,7 @@ def test_auto_end_in_past_means_disabled(client: TestClient):
         client,
         token,
         enabled=True,
+        scheduleEnabled=True,
         autoEnd=(today - timedelta(days=1)).isoformat(),
     )
     pub = _public(client)
@@ -244,6 +275,7 @@ def test_auto_window_currently_open(client: TestClient):
         client,
         token,
         enabled=True,
+        scheduleEnabled=True,
         autoStart=(today - timedelta(days=1)).isoformat(),
         autoEnd=(today + timedelta(days=1)).isoformat(),
     )
@@ -271,3 +303,126 @@ def test_turning_off_removes_everything(client: TestClient):
     assert pub["snowCaps"] is False
     assert pub["icyStyle"] is False
     _put(client, token)
+
+
+# =====================================================================
+# 6. МАЙДОНҲОИ НАВ (дефект 3: гурӯҳҳои админка)
+# =====================================================================
+def test_new_fields_roundtrip(client: TestClient):
+    """Ҳамаи майдонҳои нав дар DB нигоҳ ва бозхонд мешаванд."""
+    token = admin_token(client)
+    saved = _put(
+        client,
+        token,
+        enabled=True,
+        snowSize="large",
+        snowSpeed="fast",
+        tileCaps=False,
+        icicles=False,
+        drifts=False,
+        scheduleEnabled=True,
+        autoStart=None,
+        autoEnd=None,
+    )
+    assert saved["snowSize"] == "large"
+    assert saved["snowSpeed"] == "fast"
+    assert saved["tileCaps"] is False
+    assert saved["icicles"] is False
+    assert saved["drifts"] is False
+    assert saved["scheduleEnabled"] is True
+
+    pub = _public(client)
+    assert pub["snowSize"] == "large"
+    assert pub["snowSpeed"] == "fast"
+    assert pub["tileCaps"] is False
+    assert pub["icicles"] is False
+    assert pub["drifts"] is False
+
+    _put(client, token)  # баргардондан
+
+
+def test_new_fields_have_defaults_in_public(client: TestClient):
+    token = admin_token(client)
+    _put(client, token)
+    pub = _public(client)
+    assert pub["snowSize"] == "medium"
+    assert pub["snowSpeed"] == "medium"
+    assert pub["tileCaps"] is True
+    assert pub["icicles"] is True
+    assert pub["drifts"] is True
+    assert pub["scheduleEnabled"] is False
+
+
+def test_put_rejects_bad_snow_size(client: TestClient):
+    token = admin_token(client)
+    r = client.put(
+        "/api/admin/winter-settings",
+        headers=auth(token),
+        json=_valid(snowSize="huge"),
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_put_rejects_bad_snow_speed(client: TestClient):
+    token = admin_token(client)
+    r = client.put(
+        "/api/admin/winter-settings",
+        headers=auth(token),
+        json=_valid(snowSpeed="warp"),
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_put_without_new_fields_still_accepted(client: TestClient):
+    """frontend-ӣ кӯҳна (бе майдонҳои нав) бояд кор кунад → на 422."""
+    token = admin_token(client)
+    body = {
+        "enabled": False,
+        "snowIntensity": "medium",
+        "snowCaps": True,
+        "icyStyle": True,
+        "mobileSnow": True,
+        "autoStart": None,
+        "autoEnd": None,
+    }
+    r = client.put(
+        "/api/admin/winter-settings",
+        headers=auth(token),
+        json=body,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["tileCaps"] is True, "пешфарз бояд нигоҳ дошта шавад"
+
+
+def test_admin_sees_raw_enabled_when_schedule_in_future(client: TestClient):
+    """Админ бояд ХУДИ калиди кориро бинад, на натиҷаи расписаниро.
+
+    Хатогии воқеии ислоҳшуда: `_admin_out` аз `_public_out` истифода
+    мебурд → бо расписани санаи оянда ҷавоб `enabled=false` бармегашт →
+    формаи админ онро баргардонда мегирифт ва ҳангоми «Сабт»-и
+    танзимҳо, калиди асосӣ БЕИХТИЁР хомӯш мешуд.
+    """
+    token = admin_token(client)
+    _put(
+        client,
+        token,
+        enabled=True,
+        scheduleEnabled=True,
+        autoStart=str(date.today() + timedelta(days=30)),
+        autoEnd=str(date.today() + timedelta(days=60)),
+    )
+
+    # Мизоқ мебинад: расписание ҳанӯз оғоз нашуда → хомӯш
+    pub = _public(client)
+    assert pub["enabled"] is False, pub
+
+    # Админ мебинад: калиди корӣ ҳанӯз ФУРОЗОН аст
+    adm = _admin(client, token)
+    assert adm["enabled"] is True, adm
+    assert adm["configured"] is True, adm
+    assert adm["scheduleEnabled"] is True, adm
+
+    # Баргардони ҳамон шакл (мисли тугмаи «Сабт» дар админ) → фурӯзон мемонад
+    again = _put(client, token, **{k: adm[k] for k in _valid()})
+    assert again["enabled"] is True, again
+    assert _public(client)["enabled"] is False, "расписание ҳанӯз кор мекунад"

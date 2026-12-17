@@ -1075,12 +1075,24 @@ class WinterSettings(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     # 🌨️ шиддати барф: low | medium | high
     snow_intensity: Mapped[str] = mapped_column(String(8), default="medium")
-    # ⛰️ шохаи барф (snow cap) дар кортҳои бозӣ/маҳсулот
+    # 🔵 андозаи зарраи барф: small | medium | large
+    snow_size: Mapped[str] = mapped_column(String(8), default="medium", server_default=text("'medium'"))
+    # 🐢 суръати афтодани барф: slow | medium | fast
+    snow_speed: Mapped[str] = mapped_column(String(8), default="medium", server_default=text("'medium'"))
+    # ⛰️ шохаи барф (snow cap) дар КОРТҲОИ МАҲСУЛОТ
     snow_caps: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # 🎮 шохаи барф дар ПЛИТКАҲОИ БОЗИ (ҳар як плитка алоҳида)
+    tile_caps: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     # 🧊 услуби яхдӯшта (frosty UI) — ларзиши сард дар рамзҳо
     icy_style: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # 🌲 ларзишҳои ях (сосульки) дар поёни сарлавҳаи сайт
+    icicles: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # ⛰️ тухмипоҳандаи барф (сугробы) дар поёни саҳифа
+    drifts: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     # 📱 барф дар мобил — АЛОҲИДА аз компютер (таҳлили қаблӣ: дар мобил зиёд аст)
     mobile_snow: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # 📅 ҷадвали худкор: танҳо вақте ки schedule_enabled=1 санаҳо кор мекунанд
+    schedule_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     # 📅 санаҳои худкори фурӯзон/хомӯш (холӣ = ҳамеша, то он даме ки enabled=1)
     auto_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     auto_end: Mapped[date | None] = mapped_column(Date, nullable=True)
