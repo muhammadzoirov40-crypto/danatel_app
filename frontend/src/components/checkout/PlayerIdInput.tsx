@@ -153,6 +153,16 @@ export default function PlayerIdInput({
         <div className="ck-pid-top">
           <span className="ck-pid-top-label">{label}</span>
           <span className="ck-pid-dot" aria-hidden="true" />
+          {/* 17.12.2026 (талаби соҳиб): нишондиҳандаи «Сабт шуд» АЗ ЗЕРИ
+              рӯйхати таърих ба САРЛАВҲА кӯчид → ҷои алоҳида дар болои
+              майдон, ҳеҷ гоҳ бо «Таърихи ID» ҳампушӣ НАМЕШАВАД ва
+              кликро низ мегирад. Намоён то 3 сония, баъд нопадид. */}
+          {saved && (
+            <span className="ck-pid-saved" role="status">
+              <Check strokeWidth={3.2} aria-hidden="true" />
+              {savedLabel}
+            </span>
+          )}
         </div>
 
         {/* ЯК САТР: [ input … 📋 │ 🕘 ] */}
@@ -271,15 +281,10 @@ export default function PlayerIdInput({
         </div>
       </div>
 
-      {/* Ёрӣ: «Танҳо рақамҳо» + нишондиҳандаи «Сабт шуд» */}
+      {/* Ёрӣ: «Танҳо рақамҳо» — ТАНҲО дар ин ҷо («Сабт шуд» ба сарлавҳа
+          кӯчид, то бо рӯйхати таърих ҳампушӣ нашавад) */}
       <p id={`${id}-help`} className="ck-pid-helper">
         {helperText && <span className="ck-pid-hint">{helperText}</span>}
-        {saved && (
-          <span className="ck-pid-saved" role="status">
-            <Check strokeWidth={3.2} aria-hidden="true" />
-            {savedLabel}
-          </span>
-        )}
       </p>
 
       {children}

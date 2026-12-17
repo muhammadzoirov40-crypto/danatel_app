@@ -223,11 +223,15 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   border-color: var(--ck-pid-border);
 }
 
-/* Сарлавҳаи дар дохили корт (бе uppercase, бе letter-spacing) */
+/* Сарлавҳаи дар дохили корт (бе uppercase, бе letter-spacing)
+   17.12.2026: ба тарафи рост нишондиҳандаи «Сабт шуд» гузошта шуд →
+   агар ҷой набошад, ба сатри нав мепечад (бе ҳампушӣ). */
 .ck-pid-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
+  row-gap: 0.25rem;
   margin-bottom: 0.5rem;
   user-select: none;
   -webkit-user-select: none;
@@ -290,7 +294,10 @@ html.dark .ck-ph-mult-x { background: #1e3a8a; color: #dbeafe; }
   position: absolute;
   top: calc(100% + 0.375rem);
   right: 0;
-  z-index: 40;
+  /* 17.12.2026: 40 → 60 — дар болои ҲАМАИ қабатҳои корти фармоиш,
+     аз ҷумла `.ck-confirm` (sticky, z-index:30). Ҳеҷ элементи дигари
+     корт наметавонад рӯйхатро пӯшонад. */
+  z-index: 60;
   width: max-content;
   min-width: 13rem;
   max-width: min(21rem, calc(100vw - 2.5rem));
@@ -593,10 +600,14 @@ html.dark .ck-pid-paste:hover { background: rgba(96, 165, 250, .16); }
 .ck-pid-hint { color: var(--ck-muted); }
 .ck-pid-helper:empty { display: none; }
 
+/* 17.12.2026 — ҷои АЛОҲИДА дар сарлавҳа (дар тарафи рости «Player ID»):
+   ҳеҷ гоҳ бо рӯйхати «Таърихи ID» (дар зери майдон) ҳампушӣ намешавад. */
 .ck-pid-saved {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  margin-left: auto;
+  flex: 0 0 auto;
   padding: 0.125rem 0.5625rem;
   border-radius: 999px;
   background: #dcfce7;
