@@ -1,0 +1,1091 @@
+{
+  "checkedAt": "2026-12-18T08:57:02.871806+00:00",
+  "base": "https://dcn709.dcn.tj",
+  "mode": "real-site-read-only",
+  "pages": [
+    {
+      "game": "free-fire",
+      "width": 375,
+      "status": 200,
+      "cards": [
+        {
+          "id": "6121",
+          "path": "/assets/products/dbbaa0e8b12dbd86b42d.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6122",
+          "path": "/assets/products/f2172c6a29c4eeb00b43.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6123",
+          "path": "/assets/products/c4f21050a739d336788a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6124",
+          "path": "/assets/products/8195201643f7f9ae223b.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6125",
+          "path": "/assets/products/12e79ab7a8849a8a2c47.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6126",
+          "path": "/assets/products/dcd46a618e63f123354b.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        }
+      ],
+      "horizontalOverflow": false,
+      "mappingMatches": true,
+      "passed": true,
+      "browserErrors": []
+    },
+    {
+      "game": "pubg-mobile",
+      "width": 375,
+      "status": 200,
+      "cards": [
+        {
+          "id": "6107",
+          "path": "/assets/products/bc0366e8ad51f934c7a1.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6114",
+          "path": "/assets/products/273444eece4ea9fa5b47.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6106",
+          "path": "/assets/products/56b49a80b2fceb0f2e00.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6110",
+          "path": "/assets/products/8069b4c054d84aef47e8.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6115",
+          "path": "/assets/products/ad30b788881fecc94b66.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        }
+      ],
+      "horizontalOverflow": false,
+      "mappingMatches": true,
+      "passed": true,
+      "browserErrors": []
+    },
+    {
+      "game": "blood-strike",
+      "width": 375,
+      "status": 200,
+      "cards": [
+        {
+          "id": "5377",
+          "path": "/assets/products/e23512689eb1298b0887.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1237",
+          "path": "/assets/products/90d0f5ae89aaac5e4eab.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5378",
+          "path": "/assets/products/f89a10ce32d92138bc85.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1238",
+          "path": "/assets/products/229a38f8db861335a0cc.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5382",
+          "path": "/assets/products/5a19381e2884a4147813.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1241",
+          "path": "/assets/products/0a1a2203ff453263142c.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5384",
+          "path": "/assets/products/523eb7d1139a7169d70a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1243",
+          "path": "/assets/products/7fa37b4f5344d5e84486.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5387",
+          "path": "/assets/products/8f5c769a66bfa535e752.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1245",
+          "path": "/assets/products/c8225db161997a60c11e.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5388",
+          "path": "/assets/products/da7752c96e88884064ec.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1246",
+          "path": "/assets/products/df692eca84ee6d944ee4.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5393",
+          "path": "/assets/products/e9c3de74e85c67e5401f.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1250",
+          "path": "/assets/products/c394015164ca32651063.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5395",
+          "path": "/assets/products/265832f0392ca3476e8f.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1251",
+          "path": "/assets/products/e27b7eb1963ca303bc03.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5396",
+          "path": "/assets/products/509cc5f2d522d88403aa.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1252",
+          "path": "/assets/products/c7747fc383d6d2239b9c.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5398",
+          "path": "/assets/products/949153a70887966b2a75.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1253",
+          "path": "/assets/products/10e84355bf4ff5117e8b.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5399",
+          "path": "/assets/products/6689a05343fd25021d06.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1254",
+          "path": "/assets/products/660207d3a2ed73ecad97.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        }
+      ],
+      "horizontalOverflow": false,
+      "mappingMatches": true,
+      "passed": true,
+      "browserErrors": []
+    },
+    {
+      "game": "mobile-legends",
+      "width": 375,
+      "status": 200,
+      "cards": [
+        {
+          "id": "5519",
+          "path": "/assets/products/828e8b44637738c52295.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "42",
+          "path": "/assets/products/4b856e36b57230345b2a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "26",
+          "path": "/assets/products/5e9a008c25ad00b7ec9a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "27",
+          "path": "/assets/products/82d8ce8a67971a748faa.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "28",
+          "path": "/assets/products/a756adf0c1ff924c55b3.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "29",
+          "path": "/assets/products/dd84c55f2c4f3d3090e0.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "30",
+          "path": "/assets/products/b38694be3fa865091ecf.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5518",
+          "path": "/assets/products/c6d43b237599f42b64b0.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5520",
+          "path": "/assets/products/66fbae3525cdf920f7c3.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        }
+      ],
+      "horizontalOverflow": false,
+      "mappingMatches": true,
+      "passed": true,
+      "browserErrors": []
+    },
+    {
+      "game": "free-fire",
+      "width": 1366,
+      "status": 200,
+      "cards": [
+        {
+          "id": "6121",
+          "path": "/assets/products/dbbaa0e8b12dbd86b42d.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6122",
+          "path": "/assets/products/f2172c6a29c4eeb00b43.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6123",
+          "path": "/assets/products/c4f21050a739d336788a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6124",
+          "path": "/assets/products/8195201643f7f9ae223b.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6125",
+          "path": "/assets/products/12e79ab7a8849a8a2c47.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6126",
+          "path": "/assets/products/dcd46a618e63f123354b.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6127",
+          "path": "/assets/products/e55e74966aaafef123ad.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6128",
+          "path": "/assets/products/26ec72307d2d78e9727c.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6129",
+          "path": "/assets/products/597a4a28154aae23ae29.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6130",
+          "path": "/assets/products/a7b879d9e5f8535e0980.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "35",
+          "path": "/assets/products/19ebd1e168f3c75958ca.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6131",
+          "path": "/assets/products/4bfac4d7fcff17fa7048.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6132",
+          "path": "/assets/products/b967e6c84f0d4486a3d2.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6133",
+          "path": "/assets/products/2705079823f94fe1fb17.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6134",
+          "path": "/assets/products/6b52839a00ef15b993e4.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        }
+      ],
+      "horizontalOverflow": false,
+      "mappingMatches": true,
+      "passed": true,
+      "browserErrors": []
+    },
+    {
+      "game": "pubg-mobile",
+      "width": 1366,
+      "status": 200,
+      "cards": [
+        {
+          "id": "6107",
+          "path": "/assets/products/bc0366e8ad51f934c7a1.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6114",
+          "path": "/assets/products/273444eece4ea9fa5b47.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6106",
+          "path": "/assets/products/56b49a80b2fceb0f2e00.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6110",
+          "path": "/assets/products/8069b4c054d84aef47e8.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6115",
+          "path": "/assets/products/ad30b788881fecc94b66.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6104",
+          "path": "/assets/products/062fb9148a5e827d61aa.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6113",
+          "path": "/assets/products/a59ed6847884f9708389.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "6105",
+          "path": "/assets/products/e2b20bb787facee692f5.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        }
+      ],
+      "horizontalOverflow": false,
+      "mappingMatches": true,
+      "passed": true,
+      "browserErrors": []
+    },
+    {
+      "game": "blood-strike",
+      "width": 1366,
+      "status": 200,
+      "cards": [
+        {
+          "id": "5377",
+          "path": "/assets/products/e23512689eb1298b0887.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1237",
+          "path": "/assets/products/90d0f5ae89aaac5e4eab.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5378",
+          "path": "/assets/products/f89a10ce32d92138bc85.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1238",
+          "path": "/assets/products/229a38f8db861335a0cc.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5382",
+          "path": "/assets/products/5a19381e2884a4147813.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1241",
+          "path": "/assets/products/0a1a2203ff453263142c.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5384",
+          "path": "/assets/products/523eb7d1139a7169d70a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1243",
+          "path": "/assets/products/7fa37b4f5344d5e84486.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5387",
+          "path": "/assets/products/8f5c769a66bfa535e752.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1245",
+          "path": "/assets/products/c8225db161997a60c11e.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5388",
+          "path": "/assets/products/da7752c96e88884064ec.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1246",
+          "path": "/assets/products/df692eca84ee6d944ee4.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5393",
+          "path": "/assets/products/e9c3de74e85c67e5401f.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1250",
+          "path": "/assets/products/c394015164ca32651063.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5395",
+          "path": "/assets/products/265832f0392ca3476e8f.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1251",
+          "path": "/assets/products/e27b7eb1963ca303bc03.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5396",
+          "path": "/assets/products/509cc5f2d522d88403aa.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1252",
+          "path": "/assets/products/c7747fc383d6d2239b9c.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5398",
+          "path": "/assets/products/949153a70887966b2a75.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1253",
+          "path": "/assets/products/10e84355bf4ff5117e8b.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5399",
+          "path": "/assets/products/6689a05343fd25021d06.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1254",
+          "path": "/assets/products/660207d3a2ed73ecad97.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5403",
+          "path": "/assets/products/00078a6c4fdb7f872f31.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5408",
+          "path": "/assets/products/ef1789d578b50a1ce1a7.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5409",
+          "path": "/assets/products/3432f487ea540d06ad15.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1258",
+          "path": "/assets/products/ddc3f36a7fc4e8234db9.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1263",
+          "path": "/assets/products/f922a89d0f35fff75a72.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1264",
+          "path": "/assets/products/14fb48fe998515ca1844.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5401",
+          "path": "/assets/products/ede0016c6cd5cb2949df.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1256",
+          "path": "/assets/products/558a848bbc602f424ac6.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5405",
+          "path": "/assets/products/ecc3d3dc38eed353a114.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1260",
+          "path": "/assets/products/65b32683bd637f942e38.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5406",
+          "path": "/assets/products/af36480107998aa80764.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1261",
+          "path": "/assets/products/d2afbd32737f5f807b89.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5410",
+          "path": "/assets/products/43eb8dfa1ab981325e5a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1265",
+          "path": "/assets/products/9d26836572635761b1a1.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5404",
+          "path": "/assets/products/e04c8956896fbf9f0622.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5407",
+          "path": "/assets/products/87af94f119523660795f.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1259",
+          "path": "/assets/products/8ad8f16f4cf6db28e7a5.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "1262",
+          "path": "/assets/products/d7e2558d645199d3810a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        }
+      ],
+      "horizontalOverflow": false,
+      "mappingMatches": true,
+      "passed": true,
+      "browserErrors": []
+    },
+    {
+      "game": "mobile-legends",
+      "width": 1366,
+      "status": 200,
+      "cards": [
+        {
+          "id": "5519",
+          "path": "/assets/products/828e8b44637738c52295.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "42",
+          "path": "/assets/products/4b856e36b57230345b2a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "26",
+          "path": "/assets/products/5e9a008c25ad00b7ec9a.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "27",
+          "path": "/assets/products/82d8ce8a67971a748faa.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "28",
+          "path": "/assets/products/a756adf0c1ff924c55b3.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "29",
+          "path": "/assets/products/dd84c55f2c4f3d3090e0.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "30",
+          "path": "/assets/products/b38694be3fa865091ecf.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5518",
+          "path": "/assets/products/c6d43b237599f42b64b0.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5520",
+          "path": "/assets/products/66fbae3525cdf920f7c3.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "4201",
+          "path": "/assets/products/9614339a06465097823d.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "4215",
+          "path": "/assets/products/97184a3899c0a8d9b5a7.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "4231",
+          "path": "/assets/products/4b00422c3dc422a6a9b8.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "4248",
+          "path": "/assets/products/33a33cf3fe41391a28c1.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "4271",
+          "path": "/assets/products/f7d615afaa7a8d5d4377.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        },
+        {
+          "id": "5521",
+          "path": "/assets/products/4d56f61e6fe6dc7fe879.webp",
+          "loaded": true,
+          "contain": true,
+          "withinViewport": true
+        }
+      ],
+      "horizontalOverflow": false,
+      "mappingMatches": true,
+      "passed": true,
+      "browserErrors": []
+    }
+  ],
+  "assets": [
+    {
+      "path": "/assets/products/000165cc7ef04fcac71d.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/0c36f2552b825c820661.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/17f4f86c573a70cc87ee.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/24f183d78153df58e82c.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/31c2e9f36b553bc574eb.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/3f2bed6ec5464e54c01e.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/4bec9ad2c5f581b7c35d.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/598e842b0d309b255aa3.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/65f3630afcf1c45d5b14.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/73171cefdf4a74060789.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/8069b4c054d84aef47e8.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/8c74857f33400df979a6.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/99e45ffb9614c554ab90.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/a6fcdd37885e1df4f936.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/b35944a2eea13532c79e.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/c0b2a5df06175a6547cd.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/cd1fef8e77d396b64662.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/d99a35b6b5a074b11a26.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/e64f2f624560519ece18.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/f35541d19929a119429b.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    },
+    {
+      "path": "/assets/products/ffa9fbaa2959231f4d08.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "cacheControl": "max-age=86400",
+      "sha256Matches": true
+    }
+  ],
+  "index": {
+    "status": 200,
+    "sha256": "5947efad445be962caa8867c79c8c5e505e003ca6cfb6e2128d96ee5a99a312f",
+    "cacheControl": "no-cache",
+    "productionBuildMatches": true
+  },
+  "passed": true
+}
