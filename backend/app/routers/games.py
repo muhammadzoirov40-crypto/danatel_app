@@ -1,6 +1,8 @@
 """Роутери рӯйхати бозиҳо ва маҳсулотҳо."""
+import asyncio
 import hashlib
 import json
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
@@ -15,6 +17,29 @@ from app.security import get_current_user_optional
 from app.services.user_prices import overrides_for, price_of
 
 router = APIRouter(prefix="/api", tags=["games"])
+
+# 🔥 FireLoot: аз ин сервер TCP:443 маҳкам аст (аломатҳо аз 15.12.2026) →
+#    ҳар дархости саҳифаи бозӣ 5 сония (connect timeout) мемонд →
+#    иконкаи бозӣ ва контент «дароз холӣ» меомад.
+#    1) мӯҳлати максималӣ 3 сония; 2) баъд аз нокомӣ 60 сония аз нав
+#    напурсидан (натиҷа [] → ҳамон фолбэк-и минтақаҳо, ки ҳозир ҳаст).
+_REGIONS_TIMEOUT = 3.0
+_REGIONS_COOLDOWN = 60.0
+_regions_retry_at = 0.0
+
+
+async def _regions_fast(slug: str) -> list[str]:
+    """Минтақаҳои бозӣ бе банд шудани саҳифа (FireLoot дастрас набошад ҳам)."""
+    global _regions_retry_at
+    if time.monotonic() < _regions_retry_at:
+        return []
+    try:
+        return await asyncio.wait_for(
+            regions_for_slug(slug), timeout=_REGIONS_TIMEOUT
+        )
+    except asyncio.TimeoutError:
+        _regions_retry_at = time.monotonic() + _REGIONS_COOLDOWN
+        return []
 
 # 📦 Рӯйхати бозиҳо барои саҳифаи асосӣ.
 #    `private` — ҷавоб барои корбари вурудшуда шахсӣ аст (нархи шахсӣ),
@@ -251,7 +276,7 @@ async def game_detail(
 
     # 🌍 Минтақаҳои каталоги FireLoot (хатогӣ/холӣ → [] → интихоб пинҳон мемонад)
     try:
-        regions = await regions_for_slug(game.slug)
+        regions = await _regions_fast(game.slug)
     except Exception:  # noqa: BLE001
         regions = []
     # 🔙 Фолбэк: аз маҳсулотҳои мо бо талабкунандаи FireLoot

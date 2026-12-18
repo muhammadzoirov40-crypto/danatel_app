@@ -189,7 +189,9 @@ export default function GameDetail() {
           </div>
           <div className="flex items-start gap-4 sm:gap-6">
             <div className="shrink-0">
-              <GameLogo game={game} size="hero" />
+              {/* 🚀 priority → eager + fetchPriority=high: иконкаи бозӣ
+                  дар саҳифаи фармоиш ҲЕШАМАН бор мешавад (на lazy/IO). */}
+              <GameLogo game={game} size="hero" priority />
             </div>
           </div>
         </div>
