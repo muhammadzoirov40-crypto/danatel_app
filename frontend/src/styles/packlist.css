@@ -121,7 +121,8 @@
 /* ── Расм ───────────────────────────────────────────────────── */
 .pk-icon {
   width: 100%;
-  height: 3.25rem;
+  aspect-ratio: 1;
+  height: auto;
   min-width: 0;
   display: inline-flex;
   align-items: center;
@@ -174,6 +175,7 @@
      `nbsp()` якҷоя мемонанд → «2 398 алмос» ҳанӯз дар як сатр. */
   white-space: normal;
   overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .pk-bonus {

@@ -10,6 +10,7 @@ env/
 # ===== Node =====
 node_modules/
 dist/
+frontend/dist-image-audit/
 .vite/
 
 # ===== DB / IDE =====

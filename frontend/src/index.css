@@ -1367,11 +1367,34 @@ nav.ios-bar {
   align-items: center;
   gap: 10px;
 }
+.lk-badge:has(.product-art) {
+  width: 4rem;
+  height: 4rem;
+  background: transparent;
+  box-shadow: none;
+}
+.product-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
 .lk-text {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+@media (max-width: 639px) {
+  .lk-body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .lk-text {
+    width: 100%;
+  }
 }
 /* Рақам калон + «лайк» — ҲЕЧ ГОҲ бурида намешавад (ellipsis нест) */
 .lk-amount {

@@ -127,6 +127,7 @@ export function PackList({
             return (
               <button
                 key={key}
+                data-product-id={it.id}
                 type="button"
                 className={`pk-card${on ? " is-on" : ""}`}
                 aria-pressed={on}
@@ -144,7 +145,7 @@ export function PackList({
                       src={src}
                       alt={it.iconAlt ?? it.name}
                       width={64}
-                      height={52}
+                      height={64}
                       loading="lazy"
                       decoding="async"
                       draggable={false}
