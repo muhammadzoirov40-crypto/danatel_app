@@ -556,9 +556,21 @@ scheduleEnabled:false, autoStart/End:null`) **идентично исходно�
   запускается **из корня репозитория**, а `conftest.py` импортирует `app` →
   `ModuleNotFoundError: No module named 'app'`.
 * Из `backend/` те же тесты: **418 passed, 3 skipped**.
-* **Исправлено** в `.github/workflows/ci.yml`: у job `backend` добавлен
-  `defaults.run.working-directory: backend`, команда стала `pytest tests -q
-  --disable-warnings` (стиль уже использовался в job `frontend`).
+* **Исправлено** в `.github/workflows/ci.yml` (три причины, найдены по логам
+  job'ов на GitHub):
+  1. у job `backend` добавлен `defaults.run.working-directory: backend`
+     (как уже было у job `frontend`);
+  2. `pytest` **не входил** в `backend/requirements.txt` → в логе
+     `pytest: command not found` (exit 127) → в шаг `pip install` добавлен
+     `pytest`;
+  3. команда запуска заменена с `pytest tests` на **`python -m pytest tests`**:
+     консольный скрипт `pytest` не кладёт CWD в `sys.path`, а `conftest.py`
+     делает `from app import ratelimit` → `ModuleNotFoundError: No module named
+     'app'`. (`python -m pytest` кладёт CWD — ровно так тесты и гонялись
+     локально.)
+* **Проверено:** запуск `369ebcb7` → **CI = success**, оба job'а зелёные
+  (backend: `418 passed, 3 skipped`; frontend: `check:no-emoji` + `npm test`
+  + `build`). Первый зелёный CI минимум с 14.12.2026.
 
 ### 10.5. Известные проблемы, НЕ входившие в задачу (не трогались)
 
