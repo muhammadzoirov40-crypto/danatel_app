@@ -1,5 +1,6 @@
 """Read-only post-deployment smoke check; real API responses, no fixture routes."""
 import asyncio
+import argparse
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -10,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = 'https://dcn709.dcn.tj'
 
 async def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--expected-index-sha', required=True, help='SHA-256 of the verified production build index.html')
+    args = parser.parse_args()
     mapping = json.loads((ROOT / 'frontend/src/data/product-images.json').read_text(encoding='utf-8'))
     output = ROOT / 'audit/screenshots/live'
     output.mkdir(parents=True, exist_ok=True)
@@ -20,7 +24,7 @@ async def main():
         await context.add_init_script("localStorage.setItem('danatel_lang','tj');")
         response = await context.request.get(BASE + '/?image-deploy-check=1')
         body = await response.body()
-        report['index'] = {'status': response.status, 'sha256': hashlib.sha256(body).hexdigest(), 'cacheControl': response.headers.get('cache-control'), 'localBuildMatches': body == (ROOT / 'frontend/dist/index.html').read_bytes()}
+        report['index'] = {'status': response.status, 'sha256': hashlib.sha256(body).hexdigest(), 'cacheControl': response.headers.get('cache-control'), 'productionBuildMatches': hashlib.sha256(body).hexdigest() == args.expected_index_sha}
         paths = sorted(set(mapping.values()))
         for path in paths[::max(1,len(paths)//20)]:
             response = await context.request.get(BASE + path)
@@ -55,7 +59,7 @@ async def main():
                 print(json.dumps({k:v for k,v in row.items() if k!='cards'},ensure_ascii=True), flush=True)
             await page.close()
         await browser.close()
-    report['passed'] = report['index']['status']==200 and report['index']['localBuildMatches'] and all(a['status']==200 and a['sha256Matches'] and a['contentType'].startswith('image/webp') for a in report['assets']) and all(r['passed'] and not r['browserErrors'] for r in report['pages'])
+    report['passed'] = report['index']['status']==200 and report['index']['productionBuildMatches'] and all(a['status']==200 and a['sha256Matches'] and a['contentType'].startswith('image/webp') for a in report['assets']) and all(r['passed'] and not r['browserErrors'] for r in report['pages'])
     (ROOT / 'audit/deployment-live.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'passed':report['passed'],'pages':len(report['pages']),'assets':len(report['assets']),'index':report['index']}))
     if not report['passed']:
