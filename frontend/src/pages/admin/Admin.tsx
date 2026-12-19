@@ -6,6 +6,7 @@ import { formatClock } from "../../utils/countdown";
 import { useLoginLock } from "../../hooks/useLoginLock";
 import { AdminLanguage, useApp } from "../../context/AppContext";
 import "../../styles/admin-refresh.css";
+import "../../styles/admin-unified.css";
 import { Ic } from "../../components/Icons";
 import SegmentedTabs from "../../components/admin/SegmentedTabs";
 import { ADMIN_ICONS } from "../../components/admin/icons";
