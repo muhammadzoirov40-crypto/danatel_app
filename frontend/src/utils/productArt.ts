@@ -1,7 +1,180 @@
 import images from "../data/product-images.json";
 import type { Game, Product } from "../types";
 
-/** Image selection only. The catalog ID and game slug are stable across translations. */
-export function productArt(game: Pick<Game, "slug">, product: Pick<Product, "id">): string | null {
-  return (images as Record<string, string>)[`${game.slug}/${product.id}`] ?? null;
+type ProductArtInput = Pick<Product, "id" | "name" | "amount" | "sku">;
+
+const genericImages = images as Record<string, string>;
+
+/** Иконкаҳои тасдиқшудаи маҳаллии Donatov барои бастаҳои Free Fire. */
+const ffAsset = (name: string): string => `/assets/ff/${name}.webp?v=20261215b`;
+const bsAsset = (name: string): string => `/assets/bs/${name}.webp?v=20261220a`;
+const pubgAsset = (name: string): string => `/assets/pubg/${name}.webp?v=20261220a`;
+
+const FF_DIAMOND_TIERS: Record<number, string> = {
+  100: "diamond-110",
+  110: "diamond-110",
+  310: "diamond-341",
+  341: "diamond-341",
+  520: "diamond-572",
+  572: "diamond-572",
+  1060: "diamond-1166",
+  1166: "diamond-1166",
+  2180: "diamond-2398",
+  2398: "diamond-2398",
+  5600: "diamond-6160",
+  6160: "diamond-6160",
+};
+
+const FF_DIAMOND_CANONICAL = [100, 310, 520, 1060, 2180, 5600] as const;
+
+function normalized(value: string | null | undefined): string {
+  return (value ?? "").toLocaleLowerCase().replace(/[_-]+/g, " ");
+}
+
+function nearestDiamondArt(value: number): string {
+  const nearest = FF_DIAMOND_CANONICAL.reduce((best, tier) =>
+    Math.abs(tier - value) < Math.abs(best - value) ? tier : best,
+  );
+  return ffAsset(FF_DIAMOND_TIERS[nearest]);
+}
+
+function numberFromProduct(product: ProductArtInput): number | null {
+  const amount = Number(product.amount);
+  if (Number.isFinite(amount) && amount > 0) return amount;
+  const match = `${product.name} ${product.sku ?? ""}`.match(/\d+(?:[.,]\d+)?/);
+  if (!match) return null;
+  const parsed = Number(match[0].replace(",", "."));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function freeFireArt(product: ProductArtInput): string | null {
+  const text = normalized(`${product.name} ${product.sku ?? ""}`);
+
+  // Тартиб муҳим аст: аввал навъи маҳсулот, баъд рақами номинал.
+  if (text.includes("voucher") || text.includes("membership") || text.includes("ваучер")) {
+    if (text.includes("lite")) return ffAsset("voucher-lite");
+    if (text.includes("month") || text.includes("monthly") || text.includes("моҳ")) {
+      return ffAsset("voucher-monthly");
+    }
+    return ffAsset("voucher-weekly");
+  }
+
+  if (
+    text.includes("levelpass") ||
+    text.includes("level pass") ||
+    text.includes("level up") ||
+    text.includes("пропуск прокачки")
+  ) {
+    const level = text.match(/(?:levelpass|level\s*(?:up\s*)?pass|level\s*up|pass)\s*(6|10|15|20|25|30)/)?.[1];
+    return ffAsset(`pass-${level ?? "6"}-lvl`);
+  }
+
+  // Evo Access ва Booyah иконкаҳои мавҷудаи маҳаллии лоиҳаанд.
+  if (text.includes("evo")) {
+    if (text.includes("30")) return "/images/ff/evo-30d.webp";
+    if (text.includes("7")) return "/images/ff/evo-7d.webp";
+    return "/images/ff/evo-3d.webp";
+  }
+  if (text.includes("booyah")) {
+    return text.includes("premium") ? "/images/ff/booyah-premium.webp" : "/images/ff/booyah.webp";
+  }
+
+  if (
+    text.includes("diamond") ||
+    text.includes("алмаз") ||
+    text.includes("алмос") ||
+    text.includes("diamonds") ||
+    text.includes("dia")
+  ) {
+    const amount = numberFromProduct(product);
+    if (amount === null) return null;
+    return ffAsset(FF_DIAMOND_TIERS[amount] ?? nearestDiamondArt(amount));
+  }
+
+  return null;
+}
+
+function bloodStrikeArt(product: ProductArtInput): string | null {
+  const text = normalized(`${product.name} ${product.sku ?? ""}`);
+  const amount = numberFromProduct(product);
+
+  if (text.includes("strike pass elite") || text.includes("pass elite")) return bsAsset("pass-elite");
+  if (text.includes("strike pass premium") || text.includes("pass premium")) return bsAsset("pass-premium");
+  if (text.includes("level up pass") || text.includes("levelup")) return bsAsset("pass-levelup");
+  if (text.includes("season pass") || text.includes("pass season")) return bsAsset("pass-season");
+
+  if (text.includes("ultra") && text.includes("chest")) return bsAsset("chest-ultra");
+  if (text.includes("flutter") && (text.includes("safe") || text.includes("chest"))) return bsAsset("flutter-safe");
+  if (text.includes("tokyo ghoul") && (text.includes("upgrade") || text.includes("chest"))) return bsAsset("tg-upgrade-chest");
+  if (text.includes("tokyo ghoul") && (text.includes("voucher") || text.includes("stash"))) {
+    return text.includes("ii") || text.includes("valor ii") ? bsAsset("tg-voucher-ii") : bsAsset("tg-voucher-i");
+  }
+  if (text.includes("snake") && text.includes("voucher")) return bsAsset("snake-voucher");
+  if (text.includes("snake") && (text.includes("chest") || text.includes("upgrade"))) return bsAsset("snake-chest");
+  if (text.includes("lucky bag") || text.includes("weekly bag")) return bsAsset("lucky-bag-week");
+
+  if (text.includes("gold") || text.includes("кристалл") || text.includes("crystal") || text.includes("золото")) {
+    if (amount === null || amount <= 352) return bsAsset("gold-51");
+    if (amount <= 872) return bsAsset("gold-500");
+    if (amount <= 1700) return bsAsset("gold-1000");
+    if (amount <= 2500) return bsAsset("gold-2000");
+    if (amount <= 7000) return bsAsset("gold-5000");
+    return bsAsset("gold-5000");
+  }
+  return null;
+}
+
+function monthKey(text: string): "1m" | "3m" | "6m" | "12m" {
+  if (text.includes("12m") || text.includes("12 month") || text.includes("12 мес")) return "12m";
+  if (text.includes("6m") || text.includes("6 month") || text.includes("6 мес")) return "6m";
+  if (text.includes("3m") || text.includes("3 month") || text.includes("3 мес")) return "3m";
+  return "1m";
+}
+
+function pubgArt(product: ProductArtInput): string | null {
+  const text = normalized(`${product.name} ${product.sku ?? ""}`);
+  const amount = numberFromProduct(product);
+
+  if (text.includes("wow")) {
+    const wow = [60, 325, 660, 1800, 3850, 8100].find((value) => value === amount);
+    return pubgAsset(`wow-${wow ?? 60}`);
+  }
+  if (text.includes("uc") || text.includes("unknown currency") || text.includes("юнит")) {
+    const tiers = [60, 325, 660, 1800, 3850, 8100, 16200, 24300, 32400];
+    const tier = tiers.reduce((best, value) =>
+      amount !== null && Math.abs(value - amount) < Math.abs(best - amount) ? value : best,
+    tiers[0]);
+    return pubgAsset(`uc-${tier}`);
+  }
+
+  const months = monthKey(text);
+  if (text.includes("prime plus") || text.includes("primeplus")) return pubgAsset(`prime-plus-${months}`);
+  if (text.includes("prime")) return pubgAsset(`prime-${months}`);
+  if (text.includes("elite pass plus") || text.includes("elite plus")) return pubgAsset("elite-plus");
+  if (text.includes("elite pass") || text.includes("elite")) return pubgAsset(text.includes("100") ? "elite-100" : "elite-50");
+  if (text.includes("first purchase") || text.includes("first_purchase")) return pubgAsset("first-purchase");
+  if (text.includes("weekly deal 2") || text.includes("weekly_deal_2")) return pubgAsset("weekly-deal-2");
+  if (text.includes("weekly deal") || text.includes("weekly_deal")) return pubgAsset("weekly-deal-1");
+  if (text.includes("weekly mythic")) return pubgAsset("weekly-mythic");
+  if (text.includes("mythic emblem")) return pubgAsset("mythic-emblem");
+  if (text.includes("firearm") || text.includes("upgradeable firearm")) return pubgAsset("firearm-materials");
+  return null;
+}
+
+/**
+ * Интихоби иконка танҳо намуди зоҳириро тағйир медиҳад; ID, нарх ва мантиқи API бетағйир мемонад.
+ * Барои Free Fire аввал ассетҳои равшани маҳаллӣ истифода мешаванд, барои дигар бозиҳо харитаи умумӣ.
+ */
+export function productArt(game: Pick<Game, "slug">, product: ProductArtInput): string | null {
+  const key = `${game.slug}/${product.id}`;
+  if (game.slug === "free-fire") {
+    return freeFireArt(product) ?? genericImages[key] ?? null;
+  }
+  if (game.slug === "blood-strike") {
+    return bloodStrikeArt(product) ?? genericImages[key] ?? null;
+  }
+  if (game.slug === "pubg-mobile") {
+    return pubgArt(product) ?? genericImages[key] ?? null;
+  }
+  return genericImages[key] ?? null;
 }
