@@ -480,8 +480,9 @@ IP прод-сервера. С сервера это не лечится (нет
 
 ## 12. Что НЕ делалось (по требованию)
 
-* ❌ Деплой в прод: push только в `feature/winter-theme`; ветка `master`
-  (прод) не трогалась, нет rsync и перезапуска сервисов.
+* ❌ Деплой в прод: **в исходной постановке** push только в
+  `feature/winter-theme`. Позже, по отдельному требованию пользователя
+  («deploy kun»), деплой был выполнен — см. **§13**.
 * ❌ Цены, SKU, названия, количество товаров — не менялись.
 * ❌ API-интеграции, логика заказов и оплат — не трогались
   (в т.ч. прокси для FireLoot не добавлялся).
@@ -489,3 +490,77 @@ IP прод-сервера. С сервера это не лечится (нет
 * ❌ `rubolx` / `TEXT_ID_GAMES`, `player_id_label`, `lookup.py` — не тронуты.
 * ❌ Основное дерево `donatsho_app/danatel` — не трогалось.
 * ❌ Язык интерфейса проекта — не менялся.
+
+---
+
+## 13. Деплой в прод (19.12.2026)
+
+### 13.1. Подготовка
+
+1. **Merge**: `origin/game-catalog` → `feature/winter-theme` → `382af3ad`
+   (ветки разошлись: на `game-catalog` были коммиты admin-prices-ui;
+   пересечений по файлам нет — конфликтов не возникло).
+2. **Гейты локально**: `check:no-emoji` ✓, `npm test` ✓, `npm run build` ✓
+   (бандл `index-D5S2jwov.js`), полный `pytest` **423 passed, 3 skipped** ✓.
+3. **Push** `382af3ad` → `origin/game-catalog` (fast-forward `f577173c..382af3ad`)
+   и в `feature/winter-theme`.
+4. **CI** (GitHub Actions, `head_sha=382af3ad`): `CI: success`
+   (`backend: success`, `frontend: success`). Job `Deploy` — `skipped`
+   (`vars.DEPLOY_ENABLED != 'true'`), поэтому деплой — **вручную**,
+   эквивалентом `deploy.sh` через SSH (парольный доступ; SSH-ключа нет).
+
+### 13.2. Важная находка: прод работает на SQLite (не на PostgreSQL)
+
+Выяснилось при подготовке бэкапа и **не входило в задачу** (не чинилось):
+
+* `backend/.env` содержит `DATABASE_URL` с паролем, который PostgreSQL
+  **отклоняет** (`FATAL: password authentication failed for user "danatel"`,
+  TCP 127.0.0.1:5432 и ::1; Unix-сокет — `no pg_hba.conf entry`).
+  Проверено и через SQLAlchemy (`create_engine`) — тоже отказ.
+* Приложение это **штатно переживает**: `database.py::_build_engine()`
+  при неудаче подключения падает на SQLite (`sqlite:///./danatel.db`) —
+  сервис работает из `backend/danatel.db` (2 МБ, WAL активен; `/api/games`,
+  `/api/public/theme` отвечают). Так работало и до деплоя.
+* `bash backend/scripts/backup_db.sh` (pg_dump) по этой причине падает.
+* **Что сделано при деплойе**: бэкап живой базы — SQLite online backup
+  (`sqlite3.Connection.backup`, безопасно при активном WAL):
+  `backend/backups/danatel_pre_migration_20261219_101033.db` (2 080 768 байт).
+* **Рекомендация отдельной задачей**: выяснить актуальный пароль
+  PostgreSQL в проде (или зафиксировать, что прод — на SQLite), поправить
+  `.env` и `backup_db.sh`.
+
+### 13.3. Что выполнялось на сервере (`dcn709@80.47.18.42`)
+
+По шагам (эквивалент `deploy.sh:17`):
+
+1. Бэкапы: SQLite-база (см. 13.2) + `index.html.bak-20261219201008`
+   + `frontend/dist.prev_20261219201008`.
+2. `git pull --ff-only origin game-catalog` → `f577173..382af3a` (fast-forward,
+   20 файлов: зимние фиксы + MyOrders + отчёт).
+3. `npm ci && npm run build` **на сервере** (node v20.19.2): бандл
+   `index-D5S2jwov.js` — **хеш совпал с локальной сборкой** ✓.
+4. `rsync -a --exclude='index.html.bak-*' dist/ → /var/www/dcn709/data/www/dcn709.dcn.tj/`.
+5. `systemctl --user restart danatel.service` → `bash backend/scripts/healthcheck.sh`:
+   **passed on attempt 5/12** (штатная задержка перезапуска).
+
+### 13.4. Проверки после деплоя — все OK
+
+| Проверка | Натиҷа |
+|---|---|
+| `GET /api/health` (сервер) | `{"ok":true,...}` ✓ |
+| `systemctl --user is-active` | `active` ✓ |
+| Бандл в `index.html` | `index-D5S2jwov.js` ✓ (новый) |
+| `GET /api/public/theme` | **`buttonCaps:true`, `frostPanels:true`** ✓ (новые поля живы) |
+| `GET /api/games` (SQLite) | 200, данные ✓ |
+| HEAD репо на сервере | `382af3a` ✓ |
+| Внешне `https://dcn709.dcn.tj/` | `index-D5S2jwov.js` + `index-fAjgKvmr.css` ✓ |
+| Внешне `/api/public/theme` | `buttonCaps`/`frostPanels` = true ✓ |
+
+### 13.5. Откат (если потребуется)
+
+* Фронт: `index.html.bak-20261219201008` + `dist.prev_20261219201008`
+  (rsync не удаляет старые ассеты).
+* Бэкенд: `git revert 382af3a` + `systemctl --user restart danatel.service`.
+* БД: `backups/danatel_pre_migration_20261219_101033.db`
+  (SQLite; миграция добавляла только новые колонки `button_caps`,
+  `frost_panels` — автоматически, `_auto_column_ddl`).
