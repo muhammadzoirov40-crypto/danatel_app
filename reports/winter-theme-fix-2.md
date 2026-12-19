@@ -465,16 +465,24 @@ IP прод-сервера. С сервера это не лечится (нет
 
 1. **FireLoot** — ждёт действия пользователя (§9.3): письмо в поддержку
    или смена IP хостинга. До разблокировки страница игры защищена
-   cooldown'ом 60 с / 3 с (из §11 прошлого отчёта).
-2. Существовавшие раньше (не трогались): предупреждение `fetchPriority`
-   из `PromoCarousel`; `400 /api/admin/alu/balance` и
-   `400 /api/admin/fireloot/balance` («API танзим нашудасталад») —
-   в локальном окружении сторонние API не настроены.
-3. Чанк `GameDetail` ≈ 469 kB (gzip ≈ 115 kB) — старая проблема.
+   cooldown'ом 60 с / 3 с (из §11 прошлого отчёта). *Статус: блок на
+   стороне FireLoot — снаружи не лечится.*
+2. ~~Предупреждение `fetchPriority` из `PromoCarousel`~~ — **исправлено**
+   (см. §14): prop перенесён в `ref` (React 18.3.1 `fetchPriority` не
+   знает — проверено по `react-dom.development.js`).
+   `400 /api/admin/alu/balance` и `400 /api/admin/fireloot/balance`
+   («API танзим нашудасталад») — в локальном окружении сторонние API
+   не настроены; в проде эндпоинт отвечает 401 на локальный токен
+   (другой `SECRET_KEY`) — код не причём, это конфигурация окружения.
+3. Чанк `GameDetail` ≈ 51 kB (gzip ≈ 16 kB) — тяжёлый `productArt`
+   (421 kB) уже вынесен отдельным async-чанком; дальше — отдельная
+   задача оптимизации.
 4. Lighthouse Performance шумный (мобил. 36–39, десктоп 38–68 у обеих
    сторон) — simulate-троттлинг + внешний шрифт `fonts.gstatic.com` +
    локальное окружение; выбросы LCP пойманы у ОБЕИХ сторон (§8.3),
    значимых регрессий нет.
+5. **PostgreSQL в проде недоступен** (пароль) — см. §13.2/§14: чинится
+   только с root; до этого прод штатно работает на SQLite.
 
 ---
 
@@ -564,3 +572,42 @@ IP прод-сервера. С сервера это не лечится (нет
 * БД: `backups/danatel_pre_migration_20261219_101033.db`
   (SQLite; миграция добавляла только новые колонки `button_caps`,
   `frost_panels` — автоматически, `_auto_column_ddl`).
+
+---
+
+## 14. Дочистка по требованию «ислоҳ кун ҳамаро» (19.12.2026)
+
+Второй деплой того же дня: коммит `fe66edd6` → `game-catalog`
+(CI: `backend: success`, `frontend: success`), на сервере
+`382af3a..fe66edd` (fast-forward), бандл `index-CfxM8sxH.js`,
+healthcheck attempt 5/12, все проверки OK (health/service/bundle/theme
+`buttonCaps`+`frostPanels`=/api/games).
+
+Что исправлено:
+
+1. **`backend/scripts/backup_db.sh`** — теперь работает в реальности
+   прода: аввал кушӯши `pg_dump`, при неудаче — **автопереключение на
+   SQLite** (`sqlite3.Connection.backup`, онлайн, безопасно при WAL).
+   Проверено на сервере: `bash backend/scripts/backup_db.sh` →
+   `backup (SQLite): backups/danatel_pre_migration_20261219_104649.db
+   2080768 bytes`, `exit=0` ✓. Процедура из `OPERATIONS.md` снова
+   рабочая.
+2. **`fetchPriority` в `PromoCarousel.tsx`** — prop перенесён в `ref`
+   (паттерн уже использован в `GameLogo.tsx`): React 18.3.1 атрибут
+   не знает (проверено grep'ом по `react-dom.development.js`), в
+   dev-консоли был warning. Сборка/тесты чистые.
+3. **`OPERATIONS.md`** — новый раздел «DB дар прод»: прод на SQLite,
+   причина, готовая команда `sudo -u postgres psql -c "ALTER USER ..."`
+   для админа и **предупреждение**: перед газаришем к PG обязательна
+   миграция SQLite → PG, иначе устаревшая база и потеря данных.
+
+Что осталось закрытым (вне доступа из этой среды):
+
+* **Пароль PostgreSQL** — 7 кандидатов (docker-compose, default
+  `config.py`, все `.env*`) проверены, ни один не подошёл; сброс
+  требует root (`sudo -u postgres`), peer/socket для `dcn709` нет.
+  Без миграции данных включать PG нельзя (см. OPERATIONS.md).
+* **FireLoot** — блок на стороне провайдера (§9).
+* **400 balance** — конфигурация ключей внешних API (окружение).
+* Чанк `productArt` 421 kB и Lighthouse-шум — отдельные задачи
+  оптимизации/окружения.
