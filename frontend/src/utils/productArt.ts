@@ -50,7 +50,13 @@ function freeFireArt(product: ProductArtInput): string | null {
     (!hasBundleMultiplier && (text.includes("weekly") || text.includes("monthly")));
   if (looksLikeVoucher && !hasBundleMultiplier) {
     if (text.includes("lite")) return ffAsset("voucher-lite");
-    if (text.includes("month") || text.includes("monthly") || text.includes("моҳ")) {
+    if (
+      text.includes("month") ||
+      text.includes("monthly") ||
+      text.includes("моҳ") ||
+      text.includes("месяц") ||
+      text.includes("месяч")
+    ) {
       return ffAsset("voucher-monthly");
     }
     return ffAsset("voucher-weekly");
@@ -62,7 +68,8 @@ function freeFireArt(product: ProductArtInput): string | null {
     text.includes("level up") ||
     text.includes("пропуск прокачки")
   ) {
-    const level = text.match(/(?:levelpass|level\s*(?:up\s*)?pass|level\s*up|pass)\s*(6|10|15|20|25|30)/)?.[1];
+    // Номҳои API ҳам англисӣ (`Level Up Pass 10`), ҳам русӣ (`Пропуск прокачки 10 LVL`) мешаванд.
+    const level = text.match(/(?:6|10|15|20|25|30)/)?.[0];
     return ffAsset(`pass-${level ?? "6"}-lvl`);
   }
 
