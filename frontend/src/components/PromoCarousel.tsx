@@ -96,7 +96,14 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                   alt=""
                   aria-hidden
                   loading="eager"
-                  fetchPriority="high"
+                  // 🚀 `fetchpriority` бо ref мисли GameLogo: React 18 онро
+                  //    ҳамчун атрибути маълум намешиносад → ҳушдор дар консол.
+                  ref={(el) => {
+                    if (el) {
+                      (el as HTMLImageElement & { fetchPriority?: string }).fetchPriority =
+                        "high";
+                    }
+                  }}
                   onLoad={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
                   onError={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
                   className="banner-img pointer-events-none absolute right-0 top-0 h-full w-[44%] sm:w-[34%] md:w-[30%]
