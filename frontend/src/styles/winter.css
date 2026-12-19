@@ -4,38 +4,56 @@
  *  ҚОИДАИ АСОСӢ: ҳамаи эффектҳо ТАНҲО дар ҳузури класси `winter` дар
  *  `<html>` кор мекунанд. Вақте админ «Хомӯш» мекунад → класс дур карда
  *  мешавад → ҲЕҶ ГОҲ як осори боқимона намемонад (на барф, на ях,
- *  на шохаи барф, на ларзиш, на дурахш).
+ *  на шохаи барф, на ларзиш, на дурахш, на сугроб).
  *
- *  Ҳама бо CSS-перемандаҳо — ранг/андоза/шиддат аз як ҷо идора мешавад.
+ *  Ҳама бо CSS-перемандаҳо — ранг/андоза/шиддат/суръат аз як ҷо идора мешавад.
  *  Ҳеҷ тағйирот дар `index.css` нест (файли алоҳида, осон баргардонидан).
  *
  *  ДАРВОЗА (классҳо аз `components/winter/themeClasses.ts`):
- *   html.winter                 → мавзӯи зимистон ФАЪОЛ (маълумот аз сервер)
- *   html.winter.winter-tiles    → шохаи барф дар ПЛИТКАҲОИ БОЗИ (дефект 1)
- *   html.winter.winter-caps     → шохаи барф дар КОРТҲОИ МАҲСУЛОТ
- *   html.winter.winter-icicles  → ларзишҳои ях дар поёни сарлавҳа
- *   html.winter.winter-drift    → тухмипоҳандаи барф дар поёни блок
- *   html.winter.winter-icy      → услуби яхдӯшта (frosty UI)
- *   html.winter.winter-snow-<low|medium|high>   → шиддати барф
- *   html.winter.winter-flake-<small|medium|large> → андозаи зарра
- *   html.winter.winter-speed-<slow|medium|fast> → суръат
- *   html.winter.winter-mobile-snow → барф дар телефон фаъол
+ *   html.winter                    → мавзӯи зимистон ФАЪОЛ (аз сервер)
+ *   html.winter.winter-tiles       → шоха дар ПЛИТКАҲОИ БОЗИ (дефект 1)
+ *   html.winter.winter-caps        → шоха дар КОРТҲОИ МАҲСУЛОТ (дефект 3)
+ *   html.winter.winter-button-caps → шоха дар ТУГМА/ЧИП/ТАБ (зимистон-2)
+ *   html.winter.winter-frost       → лёд/иней дар ПАНЕЛҲО (зимистон-2)
+ *   html.winter.winter-icicles     → ларзишҳои ях зери сарлавҳаи саҳифа
+ *   html.winter.winter-drift       → СУГРОБ дар поёни саҳифа (дефект 2)
+ *   html.winter.winter-icy         → услуби яхдӯшта (frosty UI)
+ *   html.winter.winter-snow-<low|medium|high>  → шиддат
+ *   html.winter.winter-flake-<small|medium|large> → андози зарра
+ *   html.winter.winter-speed-<slow|medium|fast>   → суръат
+ *   html.winter.winter-mobile-snow → барф дар телефон
  *
- *  СЕЛЕКТОРҲОИ КОРКУНА (санҷида шуд):
- *   .w-tile-cap             → шохаи барф дар ҲАР як плиткаи бозӣ (элемент,
- *                             на pseudo-element → ҳар як алоҳида + аниматсия)
- *   .pk-card                → корти маҳсулот / баста (PackList)
- *   .w-tile                 → худи плиткаи бозӣ (GameCard Link)
- *   ⚠️ `.game-card` / `.bonus-card` / `.review-card` ДАР ЛОИҲА ВУҶУД
- *      НАДОРАНД → истифодаи онҳо беҳуда буд.
+ *  ────────────────────────────────────────────────────────────────────────
+ *  ЕДИН МЕХАНИЗМИ ШАПОК (`data-snow`) — зимистон-2
+ *  ────────────────────────────────────────────────────────────────────────
+ *  Ҳамаи шохаҳо аз ЯК блоки CSS кашида мешаванд:
+ *    [data-snow="tile"]                   → элемент-шоха (плитка, аниматсия)
+ *    [data-snow="card|button|chip|panel"]::before,
+ *    .btn::before, .btn-primary::before, .ck-confirm-btn::before,
+ *    [role="tab"]::before, .glass::before → псевдо-шохаҳо
  *
+ *  Формаи канорҳо = `border-radius`-и худи элемент (`--snow-radius`,
+ *  пешфарз `inherit`) → шоха ҲЕҶ ГОҲ аз гӯшаҳои гарди элемент берун
+ *  намебаромад. Андоза/ҷой аз тартиби элемент (`--snow-h`, `--snow-top`,
+ *  `--snow-bw`, `--snow-box-h`) — ҳар як тип дар қоидаи худ.
+ *
+ *  Тасвир: 4 шакли мавҷӣ `--w-wave-1..4` — тил-мозаикаи 160×26 БЕ
+ *  растяжка: `background-size: calc(--snow-h * 6.1538) var(--snow-h)` +
+ *  `repeat-x` → мавҷ дар 320/375/414/1366px ҲАМЕША ҳамон андоза
+ *  (на «плоская полоса»). Канорҳои амудии SVG дар x=-2 / x=162 (беруни
+ *  viewBox) → бурида мешаванд → дар seamsҳеҷ сатри амудӣ намемонад.
+ *
+ *  ────────────────────────────────────────────────────────────────────────
  *  КОМПЛАЕНС:
- *   • CLS = 0  → танҳо элементҳои `position:absolute` / pseudo-element,
- *                ҳеҷ ҷойгузаркунии ҷузъҳои воқеӣ нест.
+ *   • CLS = 0  → танҳо `position:absolute` / pseudo-element; ҳеҷ ҷойгузаркунии
+ *                ҷузъҳои воқеӣ нест. Сугроб = блоки ПОТОНӢ дар охири layout.
  *   • WCAG AA  → ранги матн/нарх ҲЕҶ ГОҲ иваз намешавад; ях танҳо дар
- *                сарҳад/соя/қисми БАКГРАУНД (`z-index:-1`, зери матн).
- *   • aria     → `.w-tile-cap` = `<span aria-hidden="true">`; canvas aria-hidden.
- *   • Reduced motion → ҳамаи ғалтакҳо хомӯш мешаванд (дар ҷои аввал).
+ *                сарҳад/соя/қисми БАКГРАУНД (зери матн).
+ *   • ARIA     → ҳамаи шохаҳо/сугроб `aria-hidden="true"`; canvas ҳам.
+ *   • pointer-events: none → ҳамаи шохаҳо кликро намегирад (набиёмадани
+ *                тугма/чип ҳифз).
+ *   • z-index  → шохаҳо зери модалҳо (≥30); canvas = 15.
+ *   • Reduced motion → ҳамаи ғалтакҳо дар ҷои аввал хомӯш мешаванд.
  * ========================================================================== */
 
 :root {
@@ -45,14 +63,21 @@
   --w-ice: 197 92% 84%;         /* яхи кабуд */
   --w-ice-deep: 202 90% 60%;    /* яхи чуқур (контур) */
 
-  /* 📐 Андозаҳо */
-  --w-cap-h: 26px;              /* баландии шохаи барф (корт) */
-  /* 22px: 6px = фурӯ рафтан ба иконка → 16px боло; фосилаи сатрҳо gap-y-5
-     = 20px → 4px фосила аз номи сатри болоӣ боқӣ мемонад (бе пӯшиш) */
-  --w-tile-cap-h: 22px;         /* баландии шохаи барф (плиткаи бозӣ) */
-  --w-cap-overlap: 6px;         /* фурӯ рафтан ба иконка (4-6px талаб аст) */
+  /* 📐 Баландии шоҳаҳо БО ТИП (талабҳои дефектҳо):
+     • тугма 6–10px → 8px;  • чип/таб 6px;  • корт/панел 14–26px;
+     • плита 17–22px (падару модар). */
+  --w-cap-h-card: 26px;
+  --w-cap-h-tile: 22px;
+  --w-cap-h-button: 8px;
+  --w-cap-h-chip: 6px;
+  --w-cap-h-panel: 14px;
+
+  /* Фурӯ рафтан ба элемент (талаб: корт 3–5px) */
+  --w-cap-ov: 5px;
+  --w-cap-ov-tile: 6px;
+
   --w-cap-op: 0.96;             /* шаффофияти шоха */
-  --w-drift-h: 34px;            /* баландии тухмипоҳандаи барф */
+  --w-drift-h: 34px;            /* баландии сугроб (талаб 24–36px) */
   --w-icicle-h: 16px;           /* баландии ларзишҳои ях */
   --w-flake-k: 1;               /* коэффициенти андозаи зарра (preview) */
 
@@ -62,11 +87,24 @@
   /* 🕐 Гузариши мулоим */
   --w-t: 280ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* 🎨 Тасвирҳои яккарата (дар ҷои истифода такроран эълон шудаанд) —
-     ҳам саҳифаи оддӣ ва ҳам пешниҳоди зиндаи админ аз ҳамонҳо истифода
-     мебаранд → ҳеҷ гоҳ аз ҳам ҷудо намешаванд. */
+  /* ✨ Соияи ягонаи ҳамаи шохаҳо */
+  --w-cap-shadow: drop-shadow(0 1.5px 0 hsl(202 85% 74% / 0.95))
+    drop-shadow(0 5px 8px hsl(205 85% 40% / 0.42));
+
+  /* 🎨 Тасвирҳои яккарата — ҳам саҳифаи оддӣ, ҳам пешниҳоди зиндаи админ
+     аз ҳамонҳо истифода мебаранд → ҳеҷ гоҳ аз ҳам ҷудо намешаванд. */
   --w-icicle-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0h64v3c-5 0-6 6-11 6s-5-6-10-6-6 9-11 9-5-9-10-9-6 5-11 5-5-5-10-5Z' fill='%23eaf7ff' stroke='%23bfe2f8' stroke-width='0.8'/%3E%3C/svg%3E");
   --w-drift-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 34' preserveAspectRatio='none'%3E%3Cpath d='M0 34V19c34-9 60 5 96-2s62 7 98 1 64 6 100-1 62 4 106-4v21Z' fill='%23ffffff' stroke='%23b9dcf5' stroke-width='1.2'/%3E%3C/svg%3E");
+
+  /* ❄️ 4 ШАКЛИ МАВҶӢ — тил-мозаикаи 160×26, БЕ растяжка.
+     • Мавҷи БОЛО = силуэти сугроб (тангаҳои y≈4..9);
+     • Мавҷи ПОЁН = канори барф рӯи корт (y≈24.4..25.9 → фурӯ 3–5px);
+     • Тангии такрор = 160px → бесамар (канорҳои амудӣ дар x=-2/162 →
+       дарордаи viewBox бурида мешаванд, дар seams сатр намемонад). */
+  --w-wave-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-2 5C-1.3 5-0.7 5 0 5C6 5 7 2 14 2.5C21 3 24 6.5 32 6C40 5.5 44 2 52 3C60 4 62 7 70 6.5C78 6 82 2.5 90 3.5C98 4.5 100 7.5 108 7C116 6.5 120 3 128 3.5C136 4 140 6.5 148 6C154 5.6 157 5 160 5C160.7 5 161.3 5 162 5V24.5C161.3 24.5 160.7 24.5 160 24.5C158 24.5 156 24.7 152 24.6C144 24.4 140 25.5 132 25.7C124 25.9 120 24.8 112 24.6C104 24.4 100 25.5 92 25.7C84 25.9 80 24.8 72 24.6C64 24.4 60 25.5 52 25.7C44 25.9 40 24.8 32 24.6C24 24.4 21 25.4 14 25.6C7 25.8 6 24.5 0 24.5C-0.7 24.5-1.3 24.5-2 24.5Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --w-wave-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-2 6C-1.3 6-0.7 6 0 6C6 6 7 3 14 3.5C21 4 24 7.5 32 7C40 6.5 44 3 52 4C60 5 62 8 70 7.5C78 7 82 3.5 90 4.5C98 5.5 100 8.5 108 8C116 7.5 120 4 128 4.5C136 5 140 7.5 148 7C154 6.6 157 6 160 6C160.7 6 161.3 6 162 6V24.5C161.3 24.5 160.7 24.5 160 24.5C158 24.5 156 24.7 152 24.6C144 24.4 140 25.5 132 25.7C124 25.9 120 24.8 112 24.6C104 24.4 100 25.5 92 25.7C84 25.9 80 24.8 72 24.6C64 24.4 60 25.5 52 25.7C44 25.9 40 24.8 32 24.6C24 24.4 21 25.4 14 25.6C7 25.8 6 24.5 0 24.5C-0.7 24.5-1.3 24.5-2 24.5Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --w-wave-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-2 4C-1.3 4-0.7 4 0 4C6 4 7 1 14 1.5C21 2 24 5.5 32 5C40 4.5 44 1 52 2C60 3 62 6 70 5.5C78 5 82 1.5 90 2.5C98 3.5 100 6.5 108 6C116 5.5 120 2 128 2.5C136 3 140 5.5 148 5C154 4.6 157 4 160 4C160.7 4 161.3 4 162 4V24.5C161.3 24.5 160.7 24.5 160 24.5C158 24.5 156 24.7 152 24.6C144 24.4 140 25.5 132 25.7C124 25.9 120 24.8 112 24.6C104 24.4 100 25.5 92 25.7C84 25.9 80 24.8 72 24.6C64 24.4 60 25.5 52 25.7C44 25.9 40 24.8 32 24.6C24 24.4 21 25.4 14 25.6C7 25.8 6 24.5 0 24.5C-0.7 24.5-1.3 24.5-2 24.5Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --w-wave-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-2 7C-1.3 7-0.7 7 0 7C6 7 7 4 14 4.5C21 5 24 8.5 32 8C40 7.5 44 4 52 5C60 6 62 9 70 8.5C78 8 82 4.5 90 5.5C98 6.5 100 9.5 108 9C116 8.5 120 5 128 5.5C136 6 140 8.5 148 8C154 7.6 157 7 160 7C160.7 7 161.3 7 162 7V24.5C161.3 24.5 160.7 24.5 160 24.5C158 24.5 156 24.7 152 24.6C144 24.4 140 25.5 132 25.7C124 25.9 120 24.8 112 24.6C104 24.4 100 25.5 92 25.7C84 25.9 80 24.8 72 24.6C64 24.4 60 25.5 52 25.7C44 25.9 40 24.8 32 24.6C24 24.4 21 25.4 14 25.6C7 25.8 6 24.5 0 24.5C-0.7 24.5-1.3 24.5-2 24.5Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 /* ---------------------------------------------------------------------------
@@ -89,10 +127,12 @@ html.winter.winter-flake-large { --w-flake-k: 1.55; }
  *  1. 🧊 УСЛУБИ ЯХДӦШТА (frosty UI) — сарҳадҳо, сояи сард, дурахши ях
  *
  *  ⚠️ ВАЖАН: ҳеҷ ранги матн иваз НАМЕШАВАД → контраст (WCAG AA) ҳифз.
+ *  ⚠️ `ios.css` барои тугма/input `box-shadow/border … !important` мегузорад
+ *     → дар ин ҷо ҳам `!important` лозим, вагарна ях дар амал намеомад.
  * ========================================================================== */
 html.winter.winter-icy .pk-card,
 html.winter.winter-icy .w-tile {
-  /* Контекст ҷудошаванда → `::after` (z:-1) АЗ БАКГРАУНД БОЛОСТ ВАЛК
+  /* Контекст ҷудошаванда → `::after` (z:-1) АЗ БАКГРАУНД БОЛОС ВАЛК
      ЗЕРИ МАТН мемонад → контраст ҲЕҶ ГОҲ кам намешавад. */
   isolation: isolate;
   border-color: hsl(var(--w-ice-deep) / 0.35);
@@ -123,32 +163,34 @@ html.winter.winter-icy .w-tile::after {
   transition: opacity var(--w-t);
 }
 
-/* Сарҳади сарди тугмаҳо — БЕ иваз кардани ранги матн.
-   ⚠️ Ҷустуҷӯи қаблӣ `.primary-btn` / `.ck-submit` ДАР ЛОИҲА ВУҶУД НАДОШТ
-   → дурахши ях ҲЕҶ ГОҲ дар тугмаҳо намеомад. Селектори воқеӣ = `.btn-primary`. */
-html.winter.winter-icy .btn-primary {
+/* Сарҳади сарди ҲАМАИ тугмаҳо — БЕ иваз кардани ранги матн.
+   `:not(:focus-visible)` → ҳангоми таъкид бо клавиатура ring-и асосӣ
+   (`.btn:focus-visible`) ҲЕҶ ГОҲ пӯшида намешавад. */
+html.winter.winter-icy .btn:not(:focus-visible),
+html.winter.winter-icy .btn-primary:not(:focus-visible),
+html.winter.winter-icy .ck-confirm-btn:not(:focus-visible) {
+  border-color: hsl(var(--w-ice-deep) / 0.45) !important;
   box-shadow:
     inset 0 1px 0 hsl(var(--w-snow) / 0.55),
     0 0 0 1px hsl(var(--w-ice) / 0.6),
-    0 8px 20px -10px hsl(var(--w-ice-deep) / 0.8);
+    0 8px 20px -10px hsl(var(--w-ice-deep) / calc(var(--w-glow) * 2.2)) !important;
+}
+
+/* Яхи тунуки майдонҳои вуруд — танҳо ҲАНГОМИ НОМАВҶУДИ таъкид
+   (`:not(:focus)`) → focus-ring-и iOS/Tailwind ҲЕҶ ГОҲ вайрон намешавад. */
+html.winter.winter-icy input:not(:focus):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+html.winter.winter-icy select:not(:focus),
+html.winter.winter-icy textarea:not(:focus) {
+  border-color: hsl(var(--w-ice-deep) / 0.45) !important;
+  box-shadow:
+    0 0 0 1px hsl(var(--w-ice) / 0.5),
+    0 4px 12px -8px hsl(var(--w-ice-deep) / calc(var(--w-glow) * 1.6)) !important;
 }
 
 /* ============================================================================
- *  2A. ⛰️ ШОХАИ БАРФ ДАР ПЛИТКАҲОИ БОЗИ (дефект 1)
+ *  2. ❄️ ЕДИН МЕХАНИЗМИ ШАПОК (`data-snow`) — дефектҳо 1 ва 3 + зимистон-2
  *
- *  Шоха ЭЛЕМЕНТИ ХУДИ ПЛИТКА аст (`<span class="w-tile-cap">`), на
- *  pseudo-element → ҳар як плитка шохаи алоҳида дорад ва онро метавон
- *  аниматсия дод (дефект 2).
- *
- *  • `position:absolute` дар дохили обёркаи иконка (`position:relative`)
- *    → CLS = 0, ҷои элементҳои воқеӣ ҳаракат намекунад.
- *  • `left:0; right:0` → андоза ҲАМЕША = андозаи иконка (320/375/414/1366).
- *  • `top: calc(6px - h)` → канори поёнӣ 4-6px иконкаро мепӯшонад
- *    (мавҷ дар SVG байни y=24..26 дар viewBox=26 → 4..6px).
- *  • `border-radius: 0 0 22% 22%` → КАНОРИ ПОЁНӢ = radius-и иконка
- *    (`rounded-[22%]`) → шоха аз ҳад зиёд берун намебаромад.
- *  • `z-index:5` → аз иконка болост, ВАЛК аз модалҳо (≥30) паст.
- *  • `aria-hidden="true"` + `pointer-events:none`.
+ *  Ҷойгиркунии манфӣ/дарунӣ → CLS = 0; `pointer-events:none` → клик ҳифз.
  * ========================================================================== */
 
 /* Пеш аз «Хомӯш» (классҳо нест) → элемент умуман намоён нест = осор 0 */
@@ -158,49 +200,155 @@ html.winter.winter-icy .btn-primary {
 
 html.winter.winter-tiles .w-tile-cap {
   display: block;
+}
+
+/* Ҳамаи мизбонҳои псевдо-шоха ба position:relative мегарданд.
+   `.glass` аллакай containing block-и худро дорад (backdrop-filter) →
+   ин ҷо танҳо «беҳтарин таъминот» барои браузерҳои кӯҳна аст. */
+html.winter [data-snow]:not(.w-tile-cap),
+html.winter.winter-button-caps .btn,
+html.winter.winter-button-caps .btn-primary,
+html.winter.winter-button-caps .ck-confirm-btn,
+html.winter.winter-button-caps [role="tab"],
+html.winter.winter-frost .glass {
+  position: relative;
+}
+
+/* ── ЯК БЛОКИ КАШИДАН (ҲАМАИ ТИПҲО) ────────────────────────────────────── *
+ *  • `content:""` танҳо барои pseudo кор мекунад (element-и оддӣ нодида
+ *    гирифта мешавад);
+ *  • `height: var(--snow-box-h, var(--snow-h))` — барои тугма/чип
+ *    `--snow-box-h:100%` (бокс = тамоми тугма → radius ПУРРА мувофиқ),
+ *    барои дигарон = баландии шоха;
+ *  • `background-size: calc(--snow-h * 6.1538) var(--snow-h)` —
+ *    160/26 = 6.1538 → тил БЕ растяжка, танҳо `repeat-x`. */
+html.winter.winter-tiles [data-snow="tile"],
+html.winter.winter-caps [data-snow="card"]::before,
+html.winter.winter-button-caps .btn::before,
+html.winter.winter-button-caps .btn-primary::before,
+html.winter.winter-button-caps .ck-confirm-btn::before,
+html.winter.winter-button-caps [role="tab"]::before,
+html.winter.winter-button-caps [data-snow="button"]::before,
+html.winter.winter-button-caps [data-snow="chip"]::before,
+html.winter.winter-frost .glass::before,
+html.winter.winter-frost [data-snow="panel"]::before {
+  content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--w-cap-overlap) - var(--w-tile-cap-h));
-  height: var(--w-tile-cap-h);
-  /* КАНОРИ ПОЁНӢ = radius-и иконка (`rounded-[22%]`) → шохаи барф дар
-     гӯшаҳои гарди иконка БЕ баромадан мемонад (талаби дефект 1). */
-  border-radius: 0 0 22% 22%;
-  z-index: 5; /* аз иконка боло, аз модалҳо (≥30) паст */
+  left: calc(-1 * var(--snow-bw, 0px));
+  right: calc(-1 * var(--snow-bw, 0px));
+  top: var(--snow-top, 0px);
+  height: var(--snow-box-h, var(--snow-h));
   pointer-events: none;
   opacity: var(--w-cap-op);
+  border-radius: var(--snow-radius, inherit);
   background-color: transparent; /* ⚠️ БЕ он тамоми росткунҷа пур мешуд */
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  filter: drop-shadow(0 1.5px 0 hsl(202 85% 74% / 0.95))
-    drop-shadow(0 5px 8px hsl(205 85% 40% / 0.42));
-  /* Пайдо шудани мулоим ҳангоми баргашт ба рӯйхати бозиҳо (дефект 2) */
+  background-repeat: repeat-x;
+  background-size: calc(var(--snow-h) * 6.1538) var(--snow-h);
+  background-image: var(--snow-wave, var(--w-wave-1));
+  filter: var(--w-cap-shadow);
+  z-index: var(--snow-z, auto);
+  /* Пайдо шудани мулоим ҳангоми боргузорӣ (бе CLS — танҳо opacity) */
   animation: w-cap-in 300ms ease-out backwards;
-  /* Ҳангоми hover иконка 4% калон мешавад → шоха низ (бе ларзиш) */
-  transition: transform 200ms ease;
+}
+
+/* ── ТИП: ПЛИТКАИ БОЗӢ (дефект 1) ─────────────────────────────────────── *
+ *  Шоха ЭЛЕМЕНТИ ХУДИ ПЛИТКА аст (`<span class="w-tile-cap">`) → ҳар як
+ *  плитка шохаи алоҳида дорад ва онро метавон аниматсия дод.
+ *  • `top: calc(6px - h)` → канори поёнӣ 6px иконкаро мепӯшонад;
+ *  • `border-radius: 0 0 22% 22%` → КАНОРИ ПОЁНӢ = radius-и иконка
+ *    (`rounded-[22%]`) → шоха аз ҳад зиёд берун намебаромад;
+ *  • `z-index:5` → аз иконка болост, ВАЛК аз модалҳо (≥30) паст. */
+html.winter.winter-tiles [data-snow="tile"] {
+  --snow-h: var(--w-cap-h-tile);
+  --snow-top: calc(var(--w-cap-ov-tile) - var(--w-cap-h-tile));
+  --snow-radius: 0 0 22% 22%;
+  --snow-z: 5;
+  transition: transform 200ms ease; /* ларзиши hover бе такон */
 }
 
 html.winter.winter-tiles .w-tile:hover .w-tile-cap {
   transform: scale(1.04);
 }
 
-/* --- 3 ШАКЛИ ГУНОГУН (аз рӯи индекси плитка) --------------------------- *
- * Ҳар як — сугроби мавҷии боло + канори поёнии 4-6px. Танҳо `data-variant`
- * иваз мешавад → такроршавӣ нест.                                          */
-html.winter.winter-tiles .w-tile-cap[data-variant="1"] {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 26 V12 C8 6 16 14 26 9 C36 4 44 12 54 8 C64 4 72 11 82 7 C92 3 102 10 112 7 C115 6 118 7 120 8 V26 C112 24.4 106 26 98 25.2 C90 24.4 84 25.6 76 25 C68 24.4 62 25.8 54 25.2 C46 24.6 40 25.8 32 25.2 C24 24.6 18 25.8 10 25.2 C6 24.9 3 25.4 0 25 Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E");
+/* ── ТИП: КОРТИ МАҲСУЛОТ (дефект 3) ───────────────────────────────────── *
+ *  • `--snow-bw: 2px` = сарҳади `.pk-card` → шоха = паҳнои БОРДЕР-бокс
+ *    («ширина = ширине карточки»);
+ *  • `--snow-top: ov - h - bw` → канори поёнӣ = 5px ДАР ДАРУНИ корт
+ *    (талаб: фурӯ 3–5px), канори болоӣ ~21px аз боло;
+ *  • `border-radius: inherit` = 1.1rem → гӯшаҳои шоха аз гӯшаҳои гарди
+ *    корт пайравӣ мекунанд (халос аз росткунҷаҳои «печонида»);
+ *  • ⚠️ НЕ z-index:1 — вай бейҷаи «Популярӣ»-ро мепӯшонд. */
+html.winter.winter-caps [data-snow="card"]::before {
+  --snow-h: var(--w-cap-h-card);
+  --snow-bw: 2px;
+  --snow-top: calc(var(--w-cap-ov) - var(--w-cap-h-card) - 2px);
 }
 
-html.winter.winter-tiles .w-tile-cap[data-variant="2"] {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 26 V9 C6 7 11 3 17 6 C25 10 31 4 39 8 C47 12 53 6 61 9 C69 12 75 7 83 10 C91 13 97 8 105 11 C110 12 116 10 120 12 V26 C114 24.6 108 25.9 100 25.1 C92 24.3 86 25.7 78 25.1 C70 24.5 64 25.9 56 25.2 C48 24.5 42 25.8 34 25.1 C26 24.4 20 25.7 12 25.1 C7 24.7 4 25.3 0 25 Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E");
+/* ── ТИП: ТУГМА (дефект 1: «Шапки на кнопках») ───────────────────────── *
+ *  Шоха ДАР ДАРУНИ тугма дар боло (бокс = тамоми тугма, тасвир = танҳо
+ *  8px боло) → мазраҳо/иконкаҳо ПУРРА пӯшида намешаванд, гӯшаҳои шоха
+ *  бо radius-и тугма МУВОФИҚАНД (ҳамон бокс → ҳамон scaling). */
+html.winter.winter-button-caps .btn::before,
+html.winter.winter-button-caps .btn-primary::before,
+html.winter.winter-button-caps .ck-confirm-btn::before,
+html.winter.winter-button-caps [data-snow="button"]::before {
+  --snow-h: var(--w-cap-h-button);
+  --snow-box-h: 100%;
+  --snow-top: 0px;
 }
 
-html.winter.winter-tiles .w-tile-cap[data-variant="3"] {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 26 V15 C9 11 17 17 27 13 C37 9 45 15 55 12 C65 9 73 14 83 11 C93 8 101 13 111 11 C115 10 118 11 120 12 V26 C113 24.5 107 25.8 99 25 C91 24.2 85 25.6 77 25 C69 24.4 63 25.8 55 25.1 C47 24.4 41 25.7 33 25 C25 24.3 19 25.6 11 25 C6 24.6 4 25.2 0 24.9 Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E");
+/* ── ТИП: ЧИП / ТАБ ────────────────────────────────────────────────────── */
+html.winter.winter-button-caps [role="tab"]::before,
+html.winter.winter-button-caps [data-snow="chip"]::before {
+  --snow-h: var(--w-cap-h-chip);
+  --snow-box-h: 100%;
+  --snow-top: 0px;
 }
 
-/* --- ДЕФЕКТ 2: АНИМАТСИЯҲОИ ПЛИТКА -------------------------------------- *
- * 1) Пайдошавӣ 300ms ҳангоми баргашт ба рӯйхат (бе CLS — танҳо opacity).
+/* ── ТИП: ПАНЕЛ / БЛОК (зимистон-2: «Лёд и иней на панелях») ───────────── *
+ *  • `--snow-bw: 1px` = сарҳади `.glass` → паҳнои пурраи панел;
+ *  • фурӯ ~5px → шохаи сугроби болоии панел. */
+html.winter.winter-frost .glass::before,
+html.winter.winter-frost [data-snow="panel"]::before {
+  --snow-h: var(--w-cap-h-panel);
+  --snow-bw: 1px;
+  --snow-top: calc(var(--w-cap-ov) - var(--w-cap-h-panel) - 1px);
+}
+
+/* ── 4 ШАКЛИ МАВҶӢ — такроршавӣ нест ───────────────────────────────────── *
+ *  Плитка = `data-variant` (аз JS); корт = `nth-child`; боқимонда = пешфарз. */
+html.winter .w-tile-cap[data-variant="2"],
+html.winter [data-snow][data-variant="2"]::before {
+  --snow-wave: var(--w-wave-2);
+}
+html.winter .w-tile-cap[data-variant="3"],
+html.winter [data-snow][data-variant="3"]::before {
+  --snow-wave: var(--w-wave-3);
+}
+html.winter [data-snow][data-variant="4"]::before {
+  --snow-wave: var(--w-wave-4);
+}
+html.winter.winter-caps [data-snow="card"]:nth-child(4n + 2)::before {
+  --snow-wave: var(--w-wave-2);
+}
+html.winter.winter-caps [data-snow="card"]:nth-child(4n + 3)::before {
+  --snow-wave: var(--w-wave-3);
+}
+html.winter.winter-caps [data-snow="card"]:nth-child(4n)::before {
+  --snow-wave: var(--w-wave-4);
+}
+html.winter.winter-frost .glass:nth-child(4n + 2)::before {
+  --snow-wave: var(--w-wave-2);
+}
+html.winter.winter-frost .glass:nth-child(4n + 3)::before {
+  --snow-wave: var(--w-wave-3);
+}
+html.winter.winter-frost .glass:nth-child(4n)::before {
+  --snow-wave: var(--w-wave-4);
+}
+
+/* --- АНИМАТСИЯҲОИ ПЛИТКА ----------------------------------------------- *
+ * 1) Пайдошавӣ 300ms ҳангоми баргашт (бе CLS — танҳо opacity).
  * 2) Афтод 450ms ҳангоми пахш → баъд саҳифаи бозӣ кушода мешавад.        */
 @keyframes w-cap-in {
   from {
@@ -228,60 +376,68 @@ html.winter.winter-tiles .w-tile-cap.is-falling {
 }
 
 /* ============================================================================
- *  2B. 🎁 ШОХАИ БАРФ ДАР КОРТҲОИ МАҲСУЛОТ (`.pk-card`)
+ *  3. 🏔️ СУГРОБ (snowdrift) — ЯГОНА элементи ПОТОНӢ дар охири layout
  *
- *  Ҷойгиркунии манфӣ → агар корт `overflow:hidden` дошта бошад, қисми
- *  берунӣ бурида мешавад ВАЛК қисми дарунӣ боқӣ мемонад (бе вайроншавӣ).
+ *  Дефект 2 ислоҳ: пештар `section#games::before` (дар мобайни саҳифа) →
+ *  ҳоло `<div class="w-drift-zone"><div class="w-drift">` дар AppShell:
+ *    • охирин блоки потокӣ ПЕРЕД нишонаи поёнӣ (BottomNav);
+ *    • дар саҳифаҳои кӯтоб футер/сугроб ба поёни экран маҳкам мешаванд
+ *      (контейнер `min-h-[100dvh] flex-col` + `main flex-1`);
+ *    • дар саҳифаҳои дароз танҳо дар охири скролл;
+ *    • фосилаи BottomNav (`pb-84 + safe-area`) дар ҳамон блок аст →
+ *      сугроб ҳеҷ гоҳ аз ҷониби навигатсия пӯшида намешавад.
+ *  `display:none` пешфарз → «Хомӯш» = ҳеҷ осор; фосилаи nav ҳамеша мемонад.
  * ========================================================================== */
+.w-drift-zone {
+  width: 100%;
+  flex: none; /* дар flex-col ҳеҷ гоҳ фишурда намешавад */
 
-html.winter.winter-caps .pk-card {
-  position: relative;
+  /* 🧊 CLS: то стабилизатсияи layout нодида мемонад (`visibility` ҷойро
+     дар layout НИГОҲ ДОРА → ҳангоми пайдо шудани контент ҳеҷ элемент
+     ҳаракат намекунад ва CLS = 0). Гейтҳо: `w-drift-settled` (AppContext)
+     + `:has(.app-suspense-fb)` дар поён. */
+  visibility: hidden;
 }
 
-html.winter.winter-caps .pk-card::before {
-  content: "";
-  position: absolute;
-  left: -2px;
-  right: -2px;
-  top: calc(-1 * var(--w-cap-h) * 0.55);
-  height: var(--w-cap-h);
+/* 🧊 Гейти АСОСӢ: сугроб танҳо ПАС АЗ стабилизатсияи layout кушода
+   мешавад. `w-drift-settled`-ро AppContext мегузорад: ҳар тағйири контент
+   (бори кулча, скелетон, маълумоти дер) онро дубора пинҳон мекунад ва
+   танҳо пас аз 300ms-и оромӣ бармегардонад → сугроб ҲЕҶ ГОҲ ҳангоми
+   ҳаракати контент рангдор нест → CLS = 0 (ON ≈ OFF). */
+html.w-drift-settled .w-drift-zone {
+  visibility: visible;
+}
+
+/* Ҳангоми бор шудани кулчаи саҳифа (`Suspense fallback`) контенти `main`
+   кӯтоҳ аст → сугроб дар поёни экран ҷойгир шуда, баъдан ҳангоми пурра
+   шудани контент ба поён ҳаракат мекард → CLS. Гейт: ҳатто пас аз
+   `w-drift-settled`, то нопадид шудани fallback сугроб нодида мемонад. */
+html:has(.app-suspense-fb) .w-drift-zone {
+  visibility: hidden;
+}
+
+.w-drift {
+  display: none;
+  width: 100%;
+  height: var(--w-drift-h);
+}
+
+html.winter.winter-drift .w-drift {
+  display: block;
   pointer-events: none;
-  /* ⚠️ НЕ z-index:1 — вай бейҷаи «Популярӣ»-ро мепӯшонд. */
-  z-index: auto;
-  opacity: var(--w-cap-op);
+  opacity: 0.9;
   background-color: transparent;
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  filter: drop-shadow(0 1.5px 0 hsl(202 85% 74% / 0.95))
-    drop-shadow(0 5px 8px hsl(205 85% 40% / 0.42));
+  background-image: var(--w-drift-img);
+  filter: drop-shadow(0 -3px 6px hsl(var(--w-ice-deep) / 0.3));
 }
 
-/* 4 ФОРМАИ ГУНОГУН — такроршавӣ нест */
-html.winter.winter-caps .pk-card:nth-child(4n + 1)::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 -8h120v19c-7 6-13-2-20 3s-12-4-19 1-13-3-20 2-12-4-19 1-13-3-20 2S7 15 0 17Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-html.winter.winter-caps .pk-card:nth-child(4n + 2)::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 -8h120v17c-6 9-14 1-21 6s-11-5-18 0-14-2-21 3-11-6-18-1S6 14 0 13Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-html.winter.winter-caps .pk-card:nth-child(4n + 3)::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 -8h120v21c-8 3-12-4-20 1s-13-5-20 0-12-3-19 2-13-5-20 0-12-4-19 1S6 16 0 18Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-html.winter.winter-caps .pk-card:nth-child(4n)::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23f7fcff'/%3E%3Cstop offset='1' stop-color='%23cfe6f9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 -8h120v16c-5 7-11 2-17 6s-13-3-20 2-12-5-19 0-13-2-20 3-11-5-18-1S7 12 0 12Z' fill='url(%23g)' stroke='%23a9d0ef' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-/* ============================================================================
- *  3. 🏔️ ТУХМИПОҲАНДАИ БАРФ (snowdrift) — танҳо бо класси `winter-drift`
- * ========================================================================== */
-html.winter.winter-drift section[id="games"],
+/* Пешниҳоди зиндаи админ — танҳо демо-кутичка (аз поток ҷудо) */
 html.winter.winter-drift .w-prev-drift {
   position: relative;
 }
 
-html.winter.winter-drift section[id="games"]::before,
 html.winter.winter-drift .w-prev-drift::before {
   content: "";
   position: absolute;
@@ -300,7 +456,10 @@ html.winter.winter-drift .w-prev-drift::before {
 }
 
 /* ============================================================================
- *  4. 🌡️ ЛАРЗИШҲОИ ЯХ (icicles) — танҳо бо класси `winter-icicles`
+ *  4. 🌡️ ЛАРЗИШҲОИ ЯХ (icicles)
+ *
+ *  4a. `winter-icicles` → зери сарлавҳаи саҳифа (Navbar) + демои админ.
+ *  4b. `winter-frost`   → зери САРЛАВҲАҲОИ КАЛОНИ блокҳо (зимистон-2).
  * ========================================================================== */
 html.winter.winter-icicles header.nav-blue::after,
 html.winter.winter-icicles .w-prev-head::after {
@@ -318,15 +477,74 @@ html.winter.winter-icicles .w-prev-head::after {
   background-image: var(--w-icicle-img);
 }
 
+/* Сосульки зери сарлавҳаи блок — танҳо ҳангоми «Лёд и иней» (frostPanels) */
+html.winter.winter-frost section h2,
+html.winter.winter-frost .glass h3 {
+  position: relative;
+}
+
+html.winter.winter-frost section h2::after,
+html.winter.winter-frost .glass h3::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: calc(var(--w-icicle-h) * 0.6);
+  pointer-events: none;
+  z-index: 1;
+  opacity: calc(0.28 + var(--w-glow) * 0.55);
+  background-repeat: repeat-x;
+  background-size: 44px 100%;
+  background-image: var(--w-icicle-img);
+}
+
 /* ============================================================================
- *  5. 📱 МОБИЛ — сабуктар + хомӯшии барф дар телефон
+ *  5. 🧊 ЛЁД ВА ИНЕЙ ДАР ПАНЕЛҲО (winter-frost) — зимистон-2
+ *
+ *  ⚠️ ВАЖАН: танҳо БАКГРАУНД/САРҲАД/СОЯ → ранги матн ҲЕҶ ГОҲ иваз
+ *  намешавад → контраст (WCAG AA) ҳифз мешавад.
+ * ========================================================================== */
+
+/* «Замёрзшее стекло» — бледно-голубой градиент ПОВЕРХ фони панели.
+   Танҳо дар равшан: дар тирик `.dark .glass` фони тирики худро дорад. */
+html.winter.winter-frost:not(.dark) .glass {
+  background-image: linear-gradient(
+    180deg,
+    hsl(var(--w-ice) / 0.45) 0%,
+    hsl(var(--w-frost) / 0.32) 45%,
+    hsl(var(--w-snow) / 0.08) 100%
+  );
+}
+
+/* Инейи канори панелҳои `.glass` — сарҳади худи панел сард мешавад */
+html.winter.winter-frost .glass {
+  border-color: hsl(var(--w-ice-deep) / 0.4);
+}
+
+/* Инейи канори кортҳо/панелҳои оддӣ — `outline` (НА box-shadow → сояи
+   худи `.card` вайрон намешавад), `outline-offset:-1px` = дар дохили сарҳад. */
+html.winter.winter-frost [data-snow="panel"] {
+  outline: 1px solid hsl(var(--w-ice-deep) / 0.3);
+  outline-offset: -1px;
+}
+
+/* ============================================================================
+ *  6. 📱 МОБИЛ — сабуктар + хомӯшии барф дар телефон
  * ========================================================================== */
 @media (max-width: 640px) {
   html.winter.winter-tiles {
-    --w-tile-cap-h: 17px; /* 6px фурӯ + 11px боло → фосилаи сатр 9px */
+    --w-cap-h-tile: 17px; /* 6px фурӯ + 11px боло → фосилаи сатр 9px */
   }
   html.winter.winter-caps {
-    --w-cap-h: 20px;
+    --w-cap-h-card: 20px;
+  }
+  html.winter.winter-frost {
+    --w-cap-h-panel: 11px;
+  }
+  html.winter.winter-button-caps {
+    --w-cap-h-button: 7px;
+    --w-cap-h-chip: 6px;
   }
   html.winter.winter-icy .pk-card,
   html.winter.winter-icy .w-tile {
@@ -342,7 +560,7 @@ html.winter.winter-icicles .w-prev-head::after {
 }
 
 /* ============================================================================
- *  5b. 👀 ПЕШНИҲОДИ ЗИНДА ДАР ПАНЕЛИ АДМИН (дефект 3)
+ *  5b. 👀 ПЕШНИҲОДИ ЗИНДА ДАР ПАНЕЛИ АДМИН
  *
  *  Элементҳои хурди демонстратсияӣ, ки бо ҲАМОН классҳои сайт сохта
  *  шудаанд → ҳангоми ивазкунӣ дар админ бе «Сабт» ҳамон лаҳза тағйир

@@ -11,6 +11,8 @@ import type { WinterTheme } from "../../types";
  *   winter                 → мавзӯи зимистон фаъол (дарвозаи асосӣ)
  *   winter-tiles           → шохаи барф дар ПЛИТКАҲОИ БОЗИ
  *   winter-caps            → шохаи барф дар КОРТҲОИ МАҲСУЛОТ
+ *   winter-button-caps     → шохаи барф дар ТУГМАҳо ва чип/табҳо (зимистон-2)
+ *   winter-frost           → лёд ва иней дар ПАНЕЛҳо (зимистон-2)
  *   winter-icicles         → ларзишҳои ях дар поёни сарлавҳа
  *   winter-drift           → тухмипоҳандаи барф дар поёни саҳифа
  *   winter-icy             → услуби яхдӯшта (дурахши рамзҳо)
@@ -26,6 +28,8 @@ export const WINTER_CLASSES = [
   "winter",
   "winter-tiles",
   "winter-caps",
+  "winter-button-caps",
+  "winter-frost",
   "winter-icicles",
   "winter-drift",
   "winter-icy",
@@ -50,6 +54,8 @@ export function applyWinterClasses(cfg: WinterTheme | null): void {
   el.classList.add("winter");
   if (cfg.tileCaps) el.classList.add("winter-tiles");
   if (cfg.snowCaps) el.classList.add("winter-caps");
+  if (cfg.buttonCaps) el.classList.add("winter-button-caps");
+  if (cfg.frostPanels) el.classList.add("winter-frost");
   if (cfg.icicles) el.classList.add("winter-icicles");
   if (cfg.drifts) el.classList.add("winter-drift");
   if (cfg.icyStyle) el.classList.add("winter-icy");

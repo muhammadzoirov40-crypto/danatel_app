@@ -23,6 +23,7 @@ export default function OrderCard({ order }: OrderCardProps) {
   return (
     <Link
       to={`/order/${order.id}`}
+      data-snow="panel"
       className="group touch-manipulation flex min-h-[88px] items-center gap-3 rounded-2xl card p-3.5 transition hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
     >
       <div

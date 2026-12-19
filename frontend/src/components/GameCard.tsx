@@ -141,9 +141,11 @@ export default function GameCard({
 
         {/* ❄️ ШОХАИ БАРФИ ҲАР ПЛИТКА (дефект 1) — узви худи плитка,
             aria-hidden, pointer-events:none, зери модалҳо.
-            `data-variant` = шакли гуногун аз рӯи индекс. */}
+            `data-variant` = шакли гуногун аз рӯи индекс.
+            `data-snow="tile"` = ЕДИН механизм шохаҳо (winter.css §2). */}
         <span
           aria-hidden="true"
+          data-snow="tile"
           data-variant={variant}
           className={`w-tile-cap${falling ? " is-falling" : ""}`}
         />

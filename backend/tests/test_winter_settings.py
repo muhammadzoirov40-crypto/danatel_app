@@ -51,6 +51,9 @@ def _valid(**over) -> dict:
         "icicles": True,
         "drifts": True,
         "scheduleEnabled": False,
+        # ── майдонҳои нав (зимистон-2: шохаи тугмаҳо + лёд дар панелҳо) ──
+        "buttonCaps": True,
+        "frostPanels": True,
     }
     body.update(over)
     return body
@@ -351,6 +354,41 @@ def test_new_fields_have_defaults_in_public(client: TestClient):
     assert pub["icicles"] is True
     assert pub["drifts"] is True
     assert pub["scheduleEnabled"] is False
+
+
+def test_winter2_fields_roundtrip(client: TestClient):
+    """Зимистон-2: `buttonCaps` ва `frostPanels` дар DB нигоҳ → PUBLIC мебинад."""
+    token = admin_token(client)
+    saved = _put(
+        client,
+        token,
+        enabled=True,
+        buttonCaps=False,
+        frostPanels=False,
+    )
+    assert saved["buttonCaps"] is False
+    assert saved["frostPanels"] is False
+
+    pub = _public(client)
+    assert pub["buttonCaps"] is False, "PUBLIC бояд шохаи тугмаҳо бинад"
+    assert pub["frostPanels"] is False, "PUBLIC бояд лёд дар панелҳо бинад"
+
+    # бозхонди ADMIN = ҳамон
+    assert _admin(client, token)["buttonCaps"] is False
+
+    _put(client, token)  # баргардондан → пешфарзҳо
+
+
+def test_winter2_fields_defaults(client: TestClient):
+    """Пешфарз: ҲАМАИ шохаҳо ва лёд фаъол (тарҳи нав бе дастдодан)."""
+    token = admin_token(client)
+    _put(client, token)
+    pub = _public(client)
+    assert pub["buttonCaps"] is True
+    assert pub["frostPanels"] is True
+    assert pub["snowCaps"] is True
+    assert pub["tileCaps"] is True
+    assert pub["drifts"] is True
 
 
 def test_put_rejects_bad_snow_size(client: TestClient):

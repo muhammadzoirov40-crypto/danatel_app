@@ -40,7 +40,7 @@ export default function UserInfo({
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mf-accent)]";
 
   return (
-    <section className="rounded-2xl bg-[var(--mf-card)] p-4" aria-labelledby="profile-name">
+    <section className="rounded-2xl bg-[var(--mf-card)] p-4" data-snow="panel" aria-labelledby="profile-name">
       <div className="flex items-center gap-3">
         {/* Аватари 44px бо ҳарфи аввали ном */}
         <div

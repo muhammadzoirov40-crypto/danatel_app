@@ -85,19 +85,9 @@ export default function MyOrders() {
     }
   }, [user, authReady, nav]);
 
-  if (!user) {
-    if (authReady) return null;
-    return (
-      <div className="profile-soft min-h-[calc(100vh-4rem)]">
-        <div className="mx-auto max-w-3xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8">
-          <div className="card h-12 w-64 bg-slate-100"><Skeleton lines={1} height={24} /></div>
-          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
-          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
-        </div>
-      </div>
-    );
-  }
-
+  // ⚠️ Hooks (useMemo) ҳатман ПЕШ аз ҳар гуна `return` меистанд — вагарна
+  // React хатогии «Rendered more hooks than during the previous render»
+  // медиҳад, вақте ки `user` баъди рендери аввал (скелетон) меояд.
   const uniqueGames = useMemo(() => {
     const map = new Map<string, string>();
     for (const o of orders) {
@@ -118,6 +108,19 @@ export default function MyOrders() {
         : orders.filter((o) => o.game_slug === activeFilter),
     [orders, activeFilter],
   );
+
+  if (!user) {
+    if (authReady) return null;
+    return (
+      <div className="profile-soft min-h-[calc(100vh-4rem)]">
+        <div className="mx-auto max-w-3xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8">
+          <div className="card h-12 w-64 bg-slate-100"><Skeleton lines={1} height={24} /></div>
+          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
+          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
+        </div>
+      </div>
+    );
+  }
 
 
 
@@ -164,6 +167,7 @@ export default function MyOrders() {
                       >
                         <button
                           type="button"
+                          data-snow="chip"
                           onClick={() => setFilter("all")}
                           className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
                             activeFilter === "all"
@@ -177,6 +181,7 @@ export default function MyOrders() {
                           <button
                             key={slug}
                             type="button"
+                            data-snow="chip"
                             onClick={() => setFilter(slug)}
                             className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
                               activeFilter === slug

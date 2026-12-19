@@ -1089,6 +1089,11 @@ class WinterSettings(Base):
     icicles: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     # ⛰️ тухмипоҳандаи барф (сугробы) дар поёни саҳифа
     drifts: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # ❄️ шохаи барф дар ТУГМАҲО ва чип/табҳо (дефект 1: зимистон-2)
+    button_caps: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # 🧊 Лёд ва иней дар ПАНЕЛҲО: шохаи панел, инейи карточкаҳо,
+    #    сосульки зери сарлавҳаҳо, «замёрзшее стекло» (зимистон-2)
+    frost_panels: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     # 📱 барф дар мобил — АЛОҲИДА аз компютер (таҳлили қаблӣ: дар мобил зиёд аст)
     mobile_snow: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     # 📅 ҷадвали худкор: танҳо вақте ки schedule_enabled=1 санаҳо кор мекунанд
