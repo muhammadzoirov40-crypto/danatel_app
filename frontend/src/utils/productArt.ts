@@ -25,17 +25,8 @@ const FF_DIAMOND_TIERS: Record<number, string> = {
   6160: "diamond-6160",
 };
 
-const FF_DIAMOND_CANONICAL = [100, 310, 520, 1060, 2180, 5600] as const;
-
 function normalized(value: string | null | undefined): string {
   return (value ?? "").toLocaleLowerCase().replace(/[_-]+/g, " ");
-}
-
-function nearestDiamondArt(value: number): string {
-  const nearest = FF_DIAMOND_CANONICAL.reduce((best, tier) =>
-    Math.abs(tier - value) < Math.abs(best - value) ? tier : best,
-  );
-  return ffAsset(FF_DIAMOND_TIERS[nearest]);
 }
 
 function numberFromProduct(product: ProductArtInput): number | null {
@@ -88,7 +79,10 @@ function freeFireArt(product: ProductArtInput): string | null {
   ) {
     const amount = numberFromProduct(product);
     if (amount === null) return null;
-    return ffAsset(FF_DIAMOND_TIERS[amount] ?? nearestDiamondArt(amount));
+    const asset = FF_DIAMOND_TIERS[amount];
+    // Номинали минтақавии нодирро ба иконкаи рақами дигар маҷбуран намепайвандем.
+    // Дар ин ҳолат productArt ба mapping-и дақиқи маҳсулот бармегардад.
+    return asset ? ffAsset(asset) : null;
   }
 
   return null;
