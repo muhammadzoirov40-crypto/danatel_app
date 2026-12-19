@@ -42,7 +42,13 @@ function freeFireArt(product: ProductArtInput): string | null {
   const text = normalized(`${product.name} ${product.sku ?? ""}`);
 
   // Тартиб муҳим аст: аввал навъи маҳсулот, баъд рақами номинал.
-  if (text.includes("voucher") || text.includes("membership") || text.includes("ваучер")) {
+  const hasBundleMultiplier = /\b[2-5]x\b/.test(text) || text.includes("+");
+  const looksLikeVoucher =
+    text.includes("voucher") ||
+    text.includes("membership") ||
+    text.includes("ваучер") ||
+    (!hasBundleMultiplier && (text.includes("weekly") || text.includes("monthly")));
+  if (looksLikeVoucher && !hasBundleMultiplier) {
     if (text.includes("lite")) return ffAsset("voucher-lite");
     if (text.includes("month") || text.includes("monthly") || text.includes("моҳ")) {
       return ffAsset("voucher-monthly");
