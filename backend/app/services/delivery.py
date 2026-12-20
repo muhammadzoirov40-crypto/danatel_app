@@ -467,6 +467,7 @@ async def _fail(
 async def _deliver(db: Session, order: Order) -> None:
     """CAS-эълон → провайдер: FireLoot POST /order | Leak Studio purchase()."""
     product = db.get(Product, order.product_id) if order.product_id else None
+    game = db.get(Game, order.game_id) if order.game_id else None
     uid = (order.player_id or "").strip()
     provider = ((product.provider if product else "") or "").strip()
     if provider == "leakstudio":
@@ -489,14 +490,25 @@ async def _deliver(db: Session, order: Order) -> None:
             return
 
         try:
+            # 🔱 Mobile Legends: uid = «user_id (zone_id)» — FireLoot zone-ро
+            #    алоҳида мехоҳад (тағйироти дар сервер иловашуда, 20.12.2026;
+            #    бо ислоҳи гузаришӣ муттаҳид карда шуд).
+            fireloot_uid, fireloot_zone = (
+                _split_zone(uid)
+                if game is not None and game.slug == "mobile-legends"
+                else (uid, "")
+            )
+            order_payload = {
+                "external_id": _part_ref("order-", order.id, part),
+                "sku": sku,
+                "uid": fireloot_uid,
+            }
+            if fireloot_zone:
+                order_payload["zone"] = fireloot_zone
             data = await _fl(
                 "POST",
                 "/order",
-                json={
-                    "external_id": _part_ref("order-", order.id, part),
-                    "sku": sku,
-                    "uid": uid,
-                },
+                json=order_payload,
                 timeout=30.0,
             )
         except Exception as exc:  # noqa: BLE001

@@ -18,6 +18,8 @@ try_again»-и провайдер ҳам гузаришӣ аст (rejected = ҳ�
   6  Поллер: WIP + тоза → танҳо reset (дубра идома дорад)
   7  LeakStudio носток → WIP (дубра то муҳлат); рӯзона пур → failed
   8  `_hint` барои кодҳои маълум тавзеҳи одамона медиҳад
+  9  Mobile Legends: «uid (zone)» → zone алоҳида ба FireLoot
+     (тағйироти дар сервер иловашуда — бо ислоҳ муттаҳид шуд)
 """
 from __future__ import annotations
 
@@ -30,7 +32,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.database import SessionLocal
-from app.models import Order, OrderStatus
+from app.models import Game, Order, OrderStatus
 from app.services import delivery, leakstudio
 from app.time import utcnow
 from test_delivery_refund import _balance, _register, _refund_count, _set_balance
@@ -289,3 +291,39 @@ def test_hint_texts():
     assert delivery._hint("ConnectTimeout") != ""
     assert delivery._hint("already_likes_today") != ""
     assert delivery._hint("invalid_uid") == ""  # тавзеҳи нолозим нест
+
+
+# =====================================================================
+# 9️⃣ Mobile Legends: zone аз uid ҷудо мешавад (тағйироти сервер)
+# =====================================================================
+def test_fireloot_mobile_legends_zone_split(client: TestClient, monkeypatch):
+    """MLBB «12345678 (9911)» → uid=12345678 + zone=9911 дар FireLoot."""
+    uid = _register(client)
+    _set_balance(uid, 0.0)
+    order_id = _mk_order(uid, amount=5.0, provider="fireloot")
+
+    db = SessionLocal()
+    try:
+        ml = db.query(Game).filter(Game.slug == "mobile-legends").first()
+        assert ml is not None, "бозии mobile-legends дар seed нест"
+        order = db.get(Order, order_id)
+        assert order is not None
+        order.game_id = ml.id
+        order.player_id = "12345678 (9911)"
+        db.commit()
+    finally:
+        db.close()
+
+    calls: list = []
+
+    async def capture(method, path, *, json=None, timeout=0.0):  # noqa: A002
+        calls.append(dict(json or {}))
+        return {"status": "completed", "order_id": "FL-ML-1"}
+
+    monkeypatch.setattr(delivery, "_fl", capture)
+    _deliver_fireloot_sync(order_id)
+
+    assert calls, "дархост ба FireLoot наомад"
+    assert calls[0]["uid"] == "12345678"
+    assert calls[0]["zone"] == "9911"
+    assert _get_order(order_id).status == OrderStatus.DELIVERED
