@@ -70,9 +70,9 @@ export default function Login() {
         <button className="auth-submit" type="submit" disabled={loading || (step === "code" && code.length !== 6)}>{loading ? <Loader2 className="animate-spin" size={20} /> : step === "email" ? <Mail size={20} /> : <KeyRound size={20} />}{loading ? "Интизор шавед..." : step === "email" ? "Давом додан" : "Ворид шудан"}</button>
         {step === "code" && <button className="auth-secondary" type="button" disabled={loading || seconds > 0} onClick={() => void requestCode()}>{seconds ? `Такрор фиристодан (${seconds})` : "Такрор фиристодани код"}</button>}
       </form><div className="auth-divider"><span>ё</span></div><div className="auth-providers" aria-label="Усулҳои дигари воридшавӣ">
-        <button className="auth-provider" type="button" onClick={() => oauth("google")}><SimpleBrand path={siGoogle.path} color={`#${siGoogle.hex}`} /> Continue with Google</button>
-        <button className="auth-provider" type="button" onClick={() => void telegram()}><BrandIcon name="telegram" size={20} /> Continue with Telegram</button>
-        <button className="auth-provider" type="button" onClick={() => oauth("github")}><SimpleBrand path={siGithub.path} color={`#${siGithub.hex}`} /> Continue with GitHub</button>
+        <button className="auth-provider" type="button" onClick={() => oauth("google")}><SimpleBrand path={siGoogle.path} color={`#${siGoogle.hex}`} /><span>Google</span></button>
+        <button className="auth-provider" type="button" onClick={() => void telegram()}><BrandIcon name="telegram" size={20} /><span>Telegram</span></button>
+        <button className="auth-provider" type="button" onClick={() => oauth("github")}><SimpleBrand path={siGithub.path} color={`#${siGithub.hex}`} /><span>GitHub</span></button>
       </div>
     </div></section></main>
   );
