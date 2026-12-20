@@ -1,10 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Code2, Globe2, KeyRound, Loader2, Mail, Send } from "lucide-react";
+import { KeyRound, Loader2, Mail } from "lucide-react";
+import { siGithub, siGoogle } from "simple-icons";
 import { api, ApiError, setToken } from "../api/client";
 import { useApp } from "../context/AppContext";
+import BrandIcon from "../components/BrandIcon";
 
 type Step = "email" | "code";
+
+function SimpleBrand({ path, color }: { path: string; color: string }) {
+  return <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={path} fill={color} /></svg>;
+}
 
 /** Экрани ягонаи воридшавӣ: танҳо email-code ва се провайдери тасдиқшуда. */
 export default function Login() {
@@ -64,9 +70,9 @@ export default function Login() {
         <button className="auth-submit" type="submit" disabled={loading || (step === "code" && code.length !== 6)}>{loading ? <Loader2 className="animate-spin" size={20} /> : step === "email" ? <Mail size={20} /> : <KeyRound size={20} />}{loading ? "Интизор шавед..." : step === "email" ? "Давом додан" : "Ворид шудан"}</button>
         {step === "code" && <button className="auth-secondary" type="button" disabled={loading || seconds > 0} onClick={() => void requestCode()}>{seconds ? `Такрор фиристодан (${seconds})` : "Такрор фиристодани код"}</button>}
       </form><div className="auth-divider"><span>ё</span></div><div className="auth-providers" aria-label="Усулҳои дигари воридшавӣ">
-        <button className="auth-provider" type="button" onClick={() => oauth("google")}><Globe2 size={19} /> Continue with Google</button>
-        <button className="auth-provider" type="button" onClick={() => void telegram()}><Send size={19} /> Continue with Telegram</button>
-        <button className="auth-provider" type="button" onClick={() => oauth("github")}><Code2 size={19} /> Continue with GitHub</button>
+        <button className="auth-provider" type="button" onClick={() => oauth("google")}><SimpleBrand path={siGoogle.path} color={`#${siGoogle.hex}`} /> Continue with Google</button>
+        <button className="auth-provider" type="button" onClick={() => void telegram()}><BrandIcon name="telegram" size={20} /> Continue with Telegram</button>
+        <button className="auth-provider" type="button" onClick={() => oauth("github")}><SimpleBrand path={siGithub.path} color={`#${siGithub.hex}`} /> Continue with GitHub</button>
       </div>
     </div></section></main>
   );
