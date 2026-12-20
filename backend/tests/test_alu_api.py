@@ -65,9 +65,9 @@ class _FakeClient:
     async def __aexit__(self, *exc):
         return False
 
-    async def request(self, method, url, headers=None, json=None, timeout=None):
+    async def request(self, method, url, headers=None, json=None, content=None, timeout=None):
         _FakeClient.calls.append(
-            {"method": method, "url": url, "headers": headers or {}, "json": json}
+            {"method": method, "url": url, "headers": headers or {}, "json": json, "content": content}
         )
         if not _FakeClient.queue:
             raise AssertionError("ҷавобе дар queue нест")
@@ -129,6 +129,16 @@ def test_alu_request_ok_sends_api_key(fake_httpx):
     assert call["headers"].get("x-api-key") == settings.ALU_API_KEY
 
 
+def test_alu_request_signs_current_path_and_body(fake_httpx, monkeypatch):
+    monkeypatch.setattr(settings, "ALU_SECRET_KEY", SECRET, raising=False)
+    fake_httpx.queue.append(_Resp(200, {"success": True, "data": {}}))
+    asyncio.run(_alu("POST", "/api/v.1/create", json={"game": "mlbb", "denom": "86"}))
+    call = fake_httpx.calls[0]
+    assert call["headers"].get("X-Timestamp")
+    assert call["headers"].get("X-Signature")
+    assert call["content"] == b'{"game":"mlbb","denom":"86"}'
+
+
 def test_alu_409_returns_payload(fake_httpx):
     """409 = дубраи partner_orderid → фармоиш бармегардад (на raise)."""
     payload = {"success": True, "data": {"orderid": "ALU-17"}}
@@ -141,7 +151,7 @@ def test_alu_429_raises_code(fake_httpx):
         _Resp(429, {"success": False, "message": "Too many requests from this IP. Try later."})
     )
     with pytest.raises(RuntimeError) as ei:
-        asyncio.run(_alu("GET", "/api/store/products/pubgm"))
+        asyncio.run(_alu("GET", "/api/v.1/products/pubgm"))
     assert "too many requests" in str(ei.value).lower()
 
 

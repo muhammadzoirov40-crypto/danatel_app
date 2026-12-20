@@ -401,7 +401,7 @@ async def alu_prices(
     if not _alu_configured():
         raise HTTPException(status_code=400, detail="ALU API танзим нашудааст")
     try:
-        data = await _alu("GET", f"/api/store/products/{game}", timeout=25.0)
+        data = await _alu("GET", f"/api/v.1/products/{game}", timeout=25.0)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=502, detail=f"ALU дастрас нест ({exc})")
 
@@ -422,7 +422,7 @@ async def alu_prices(
     for it in data.get("data") or []:
         if not isinstance(it, dict):
             continue
-        denom = str(it.get("providerDenom") or "")
+        denom = str(it.get("Pack") or it.get("providerDenom") or "")
         if not denom:
             continue
         seen.add(denom)

@@ -177,7 +177,7 @@ def save_settings(db: Session, data: dict, *, admin_id: int | None = None) -> Al
 
 def _pack_row(item: dict) -> tuple[str, float]:
     """«providerDenom» + нархи $ аз як сатри /api/store/products/*."""
-    denom = str(item.get("providerDenom") or "").strip()
+    denom = str(item.get("Pack") or item.get("providerDenom") or "").strip()
     try:
         usd = float(item.get("price") or 0)
     except (TypeError, ValueError):
@@ -194,7 +194,7 @@ async def _get_store(
             return None  # вақт тӯл кашид → дигар кодҳо муҳимтаранд
         await _pace()  # пейсинг: як дархост дар як вақт
         try:
-            return await _alu("GET", f"/api/store/products/{code}", timeout=25.0)
+            return await _alu("GET", f"/api/v.1/products/{code}", timeout=25.0)
         except Exception as exc:  # noqa: BLE001
             msg = str(exc).lower()
             if "too many requests" in msg or "429" in msg:

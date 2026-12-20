@@ -27,7 +27,11 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
+import json as jsonlib
 import logging
+import time
 from datetime import datetime, timedelta
 from app.time import utcnow
 from decimal import Decimal
@@ -499,6 +503,23 @@ async def _deliver(db: Session, order: Order) -> None:
 _ALU_TRANSIENT = ("network", "timeout", "rate_limited", "http_5", "service_unavailable")
 
 
+def alu_auth_headers(method: str, path: str, raw_body: bytes = b"") -> dict[str, str]:
+    """Сарлавҳаҳои ALU бо имзои HMAC барои API-и ҳозира."""
+    headers = {"Accept": "application/json", "x-api-key": settings.ALU_API_KEY}
+    secret = (settings.ALU_SECRET_KEY or "").strip()
+    if not secret:
+        return headers
+    timestamp = str(int(time.time()))
+    raw = raw_body.decode("utf-8")
+    string_to_sign = f"{timestamp}.{method.upper()}.{path}.{raw}"
+    signature = hmac.new(
+        secret.encode("utf-8"), string_to_sign.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+    headers["X-Timestamp"] = timestamp
+    headers["X-Signature"] = signature
+    return headers
+
+
 def _alu_configured() -> bool:
     return bool(settings.ALU_API_KEY)
 
@@ -546,12 +567,19 @@ def alu_startup_check() -> tuple[list[str], list[str]]:
 
 async def _alu(method: str, path: str, *, json: dict | None = None, timeout: float = 30.0) -> dict:
     """Дархост ба ALU бо x-api-key. Хатогӣ → RuntimeError бо код."""
-    headers = {"Accept": "application/json", "x-api-key": settings.ALU_API_KEY}
-    if json is not None:
+    raw_body = (
+        jsonlib.dumps(json, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        if json is not None
+        else b""
+    )
+    headers = alu_auth_headers(method, path, raw_body)
+    if raw_body:
         headers["Content-Type"] = "application/json"
     url = f"{settings.ALU_API_URL.rstrip('/')}{path}"
     async with httpx.AsyncClient(timeout=timeout) as client:
-        resp = await client.request(method, url, headers=headers, json=json)
+        resp = await client.request(
+            method, url, headers=headers, content=raw_body or None
+        )
     try:
         data = resp.json()
     except Exception:  # noqa: BLE001

@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -23,6 +24,7 @@ from app.database import get_db
 from app.models import Game, Product
 from app.schemas import PlayerLookupResponse
 from app.services.alu_codes import alu_gamecode
+from app.services.delivery import alu_auth_headers
 
 logger = logging.getLogger("lookup")
 
@@ -519,14 +521,20 @@ async def _lookup_alu(
     # 💠 ALU кодҳои худашро дорад (`freefire_bd`, `pubgm` …) —
     #    slug-и мо (`free-fire`) бевосита фиристода намешавад → табдил медиҳем.
     alu_code = alu_gamecode(slug, region) or slug
-    params: dict[str, str] = {"code": alu_code, "characterId": uid_only}
-    if zone:
-        params["server_code"] = zone
-    url = f"{settings.ALU_API_URL.rstrip('/')}/api/check/game-check"
-    headers = {"Accept": "application/json", "x-api-key": settings.ALU_API_KEY}
+    if slug == "mobile-legends" and zone:
+        path = "/api/check/mlbb-check?" + urlencode(
+            {"user_id": uid_only, "server_id": zone}
+        )
+    else:
+        params: dict[str, str] = {"code": alu_code, "characterId": uid_only}
+        if zone:
+            params["server_code"] = zone
+        path = "/api/check/game-check?" + urlencode(params)
+    url = f"{settings.ALU_API_URL.rstrip('/')}{path}"
+    headers = alu_auth_headers("GET", path)
     try:
         async with httpx.AsyncClient(timeout=_VALIDATE_TIMEOUT) as client:
-            resp = await client.get(url, params=params, headers=headers)
+            resp = await client.get(url, headers=headers)
         try:
             data = resp.json()  # ✅ ҳам барои 200 ҳам 403 — хаторо хонем
         except Exception:  # noqa: BLE001

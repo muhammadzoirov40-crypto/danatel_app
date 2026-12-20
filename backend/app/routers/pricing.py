@@ -167,7 +167,7 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
 
     # 1) ҳамаи кодҳои ALU: sku = "<code>|<denom>" → "code".
     #    ⚠️ Ислоҳии 13.12.2026: қаблан `Game.slug` («pubg-mobile») ба
-    #    /api/store/products/* фиристода мешуд, вале он коди ALU
+    #    /api/v.1/products/* endpoint-и расмии коди ALU аст
     #    («pubgm») мехоҳад → count=0 → 0 маҳсулот пур мешуд.
     codes = sorted({
         (s or "").split("|", 1)[0]
@@ -196,7 +196,7 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
         for it in data.get("data") or []:
             if not isinstance(it, dict):
                 continue
-            denom = str(it.get("providerDenom") or "")
+            denom = str(it.get("Pack") or it.get("providerDenom") or "")
             usd = float(it.get("price") or 0)
             if denom and usd > 0:
                 usd_by_key[(code, denom)] = usd
@@ -206,7 +206,7 @@ async def fill_alu_costs(payload: FillCostsIn, db: Session = Depends(get_db)):
         nonlocal retried
         for attempt in range(tries):
             try:
-                return await _alu("GET", f"/api/store/products/{code}", timeout=25.0)
+                return await _alu("GET", f"/api/v.1/products/{code}", timeout=25.0)
             except Exception as exc:  # noqa: BLE001
                 msg = str(exc).lower()
                 if "too many requests" in msg or "429" in msg:
