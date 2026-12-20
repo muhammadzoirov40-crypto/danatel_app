@@ -40,6 +40,7 @@ from app.routers import (
 )
 from app.routers import admin_alu
 from app.routers import markup_admin
+from app.routers import auth_unified
 from app.security import require_admin
 
 logging.basicConfig(
@@ -149,6 +150,7 @@ async def normalize_if_none_match(request, call_next):
 
 # ========================== Роутерҳо ==========================
 app.include_router(auth.router)
+app.include_router(auth_unified.router)
 app.include_router(game_ids.router)
 app.include_router(games.router)
 app.include_router(orders.router)

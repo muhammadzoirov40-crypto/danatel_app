@@ -244,6 +244,7 @@ html[data-anim="off"] .auth-logo {
   text-align: center;
   margin: 0 0 14px;
 }
+.auth-subtitle { font-size: 14px; color: var(--auth-muted); text-align: center; margin: 0 0 16px; }
 
 /* 🔁 Таб-ҳои ивазкунӣ */
 .auth-tabs {
@@ -424,6 +425,27 @@ html[data-anim="off"] .auth-logo {
   border-radius: 14px;
   padding: 10px 14px;
 }
+.auth-success {
+  background: rgba(52, 211, 153, .12);
+  border: 1px solid rgba(52, 211, 153, .4);
+  color: #86efac;
+  font-size: 13px;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--auth-muted); margin: 18px 0 14px; }
+.auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--auth-input-border); }
+.auth-providers { display: grid; gap: 10px; }
+.auth-provider, .auth-secondary {
+  min-height: 48px; width: 100%; border-radius: 14px; border: 1px solid var(--auth-input-border);
+  background: rgba(255,255,255,.06); color: var(--auth-ink); font-size: 14px; font-weight: 650;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, opacity .18s ease;
+}
+.auth-provider:hover:not(:disabled), .auth-secondary:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: var(--auth-input-focus); }
+.auth-provider:focus-visible, .auth-secondary:focus-visible { outline: 3px solid var(--auth-input-ring); outline-offset: 2px; }
+.auth-provider:disabled, .auth-secondary:disabled { opacity: .55; cursor: not-allowed; }
+.auth-secondary { background: transparent; color: var(--auth-link); }
 .auth-field-error .auth-input {
   border-color: var(--auth-error);
 }

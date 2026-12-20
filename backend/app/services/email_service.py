@@ -13,6 +13,28 @@ from html import escape
 from app.config import settings
 
 
+def send_login_code_email(to_email: str, code: str) -> bool:
+    """Коди якдафъаинаи Login-ро тавассути SMTP мефиристад."""
+    if not settings.SMTP_HOST or not settings.SMTP_USERNAME:
+        return False
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = "Коди воридшавӣ ба Donatshop"
+    msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
+    msg["To"] = to_email
+    msg.attach(MIMEText(
+        f"Коди воридшавии шумо: {code}\n\nКод баъди 10 дақиқа бекор мешавад. Агар ин дархост аз шумо набошад, ин номаро нодида гиред.",
+        "plain", "utf-8",
+    ))
+    try:
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+            server.starttls()
+            server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+            server.sendmail(settings.SMTP_FROM_EMAIL, [to_email], msg.as_string())
+        return True
+    except Exception:
+        return False
+
+
 def send_balance_topup_email(
     to_email: str,
     user_id: int,

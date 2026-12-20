@@ -132,6 +132,16 @@ class Settings(BaseSettings):
     #    сабт мешавад — хатогии email ҷавобро бозмедорад)
     ADMIN_EMAIL: str = ""
 
+    # Единый Login: OAuth providers фаъол мешаванд, агар ҳамаи env-ҳо пур бошанд.
+    AUTH_EMAIL_CODE_SECRET: str = ""
+    AUTH_PUBLIC_BASE_URL: str = ""
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+    GOOGLE_REDIRECT_URI: str = ""
+    GITHUB_CLIENT_ID: str = ""
+    GITHUB_CLIENT_SECRET: str = ""
+    GITHUB_REDIRECT_URI: str = ""
+
     # ===== 🔐 МУҲОФИЗАТ АЗ BRUTE-FORCE (Redis + Lua, atomic) =====
     # Холӣ → ҳисобкунакҳо дар хотира (як process) кор мекунанд.
     REDIS_URL: str = ""

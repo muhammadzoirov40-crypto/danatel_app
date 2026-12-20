@@ -150,6 +150,7 @@ def _ensure_missing_columns() -> None:
             #    → /api/auth/me = 500 ва site барои корбарони вурудшуда
             #    кор мекард. Ҳамин ҷо илова шуд + поён роҳи худкор ҳаст.
             "email",
+            "email_verified",
         ],
         "orders": [
             "client_token",
@@ -354,6 +355,7 @@ def _column_ddl(table: str, col: str) -> str | None:
         # 📧 Email — сабаби 500 дар /api/auth/me (26.10.2026)
     ("penalty_rounds", "idempotency_key"): "ALTER TABLE penalty_rounds ADD COLUMN idempotency_key VARCHAR(64)",
         ("users", "email"): "ALTER TABLE users ADD COLUMN email VARCHAR(255)",
+        ("users", "email_verified"): "ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT 0",
         ("orders", "client_token"): "ALTER TABLE orders ADD COLUMN client_token VARCHAR(64)",
         ("orders", "payment_method"): "ALTER TABLE orders ADD COLUMN payment_method VARCHAR(32) DEFAULT 'dc_wallet'",
         ("orders", "user_id"): "ALTER TABLE orders ADD COLUMN user_id INTEGER",

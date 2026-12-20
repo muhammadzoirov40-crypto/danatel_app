@@ -289,6 +289,8 @@ export interface PaymentInit {
 export interface User {
   id: number;
   phone?: string | null;
+  email?: string | null;
+  email_verified?: boolean;
   username?: string | null;
   full_name?: string | null;
   language: Lang;

@@ -183,6 +183,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     • Парол ≥ 8 ҳарф, ҳосси Argon2id
     • Баланси ибтидоӣ: 0 сомонӣ
     """
+    raise HTTPException(status_code=410, detail="auth_method_disabled")
     phone = _normalize_phone(payload.phone)
     keys, locks, remaining, retry = _strict_hit(request, phone, "register")
     if retry:
@@ -264,6 +265,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     • Корбар: телефон + пароли қайдшуда
     • Ҷавоби хато ЯГОНА аст → аз рӯйи он корбар вуҷуд дорад ё не фаҳмидан мумкин нест
     """
+    raise HTTPException(status_code=410, detail="auth_method_disabled")
     phone = _normalize_phone(payload.phone)
     keys, locks, remaining, retry = _strict_hit(request, phone, "login")
     if retry:
@@ -356,6 +358,7 @@ def change_password(
     • Баъди ивазкунӣ ҲАМАИ токенҳои кӯҳна бекор мешавад
       ва токени нав баргардонида мешавад (сеанс ҷорӣ идома меёбад)
     """
+    raise HTTPException(status_code=410, detail="auth_method_disabled")
     keys, locks, remaining, retry = _strict_hit(
         request, str(user.id), "password_change"
     )

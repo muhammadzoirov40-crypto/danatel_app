@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Home, Loader2, LogIn, Menu, Settings, X, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Home, Menu, X, type LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { api, ApiError } from "../../api/client";
-import { formatClock } from "../../utils/countdown";
-import { useLoginLock } from "../../hooks/useLoginLock";
+import { api } from "../../api/client";
 import { AdminLanguage, useApp } from "../../context/AppContext";
 import "../../styles/admin-refresh.css";
 import "../../styles/admin-unified.css";
@@ -398,6 +396,10 @@ function AdminContent() {
 
 /** Дарвозаи вуруд */
 function LoginGate() {
+  // Admin ҳам аз ҳамон Login-и ягона истифода мебарад; phone/password дигар фаъол нест.
+  window.location.replace("/login?next=/admin");
+  return null;
+  /*
   const { t, refreshUser } = useApp();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -502,4 +504,5 @@ function LoginGate() {
       </form>
     </div>
   );
+  */
 }

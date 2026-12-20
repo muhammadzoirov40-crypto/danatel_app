@@ -37,6 +37,7 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
     # 📧 Имола / Email — барои огоҳисозни дохилӣ
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="0")
     password_hash: Mapped[str | None] = mapped_column(String(255))
     username: Mapped[str | None] = mapped_column(String(64))
     full_name: Mapped[str | None] = mapped_column(String(128))
@@ -97,6 +98,45 @@ class User(Base):
     @property
     def balance_float(self) -> float:
         return float(self.balance or 0)
+
+
+class AuthIdentity(Base):
+    """Усули вориди тасдиқшудаи корбар (email/OAuth/Telegram)."""
+
+    __tablename__ = "auth_identities"
+    __table_args__ = (UniqueConstraint("provider", "provider_user_id", name="uq_auth_identity_provider_user"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    provider_user_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+
+class EmailLoginChallenge(Base):
+    """Коди якдафъаина: танҳо hash нигоҳ дошта мешавад."""
+
+    __tablename__ = "email_login_challenges"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    ip_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+
+class TelegramAuthReplay(Base):
+    """Қимати hash-и Telegram барои рад кардани такрори як payload."""
+
+    __tablename__ = "telegram_auth_replays"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    payload_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
 class BalanceTransactionKind:

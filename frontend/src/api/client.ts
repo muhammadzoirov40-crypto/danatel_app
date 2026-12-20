@@ -478,6 +478,21 @@ export const api = {
   },
 
   // ========================== АВТОРИЗАТСИЯ ==========================
+  requestEmailCode: (email: string) =>
+    request<{ ok: boolean; message: string }>(
+      "/auth/email/request",
+      { method: "POST", body: JSON.stringify({ email }) },
+    ),
+  verifyEmailCode: (email: string, code: string) =>
+    request<{ access_token: string; is_admin: boolean }>(
+      "/auth/email/verify",
+      { method: "POST", body: JSON.stringify({ email, code }) },
+    ),
+  telegramLogin: (init_data: string) =>
+    request<{ access_token: string; is_admin: boolean }>(
+      "/auth/telegram",
+      { method: "POST", body: JSON.stringify({ init_data }) },
+    ),
   login: async (phone: string, password: string) => {
     const res = await request<{ access_token: string; is_admin: boolean }>(
       "/auth/login",

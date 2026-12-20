@@ -33,6 +33,15 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class EmailLoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+
+
+class EmailVerifyRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
 class RegisterRequest(BaseModel):
     """📱 Қайди корбари нав."""
 
@@ -64,6 +73,8 @@ class UserOut(BaseModel):
     id: int
     telegram_id: str | None = None
     phone: str | None = None
+    email: str | None = None
+    email_verified: bool = False
     username: str | None = None
     full_name: str | None = None
     language: str = "tj"
