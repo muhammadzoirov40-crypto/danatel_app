@@ -9,7 +9,7 @@ const genericImages = images as Record<string, string>;
 const ffAsset = (name: string): string => `/assets/ff/${name}.webp?v=20261221blue`;
 const bsAsset = (name: string): string => `/assets/bs/${name}.webp?v=20261220a`;
 const pubgAsset = (name: string): string => `/assets/pubg/${name}.webp?v=20261220a`;
-const robloxAsset = (amount: number): string => `/assets/roblox/roblox-robux-${amount}.png`;
+const robloxAsset = (amount: number): string => `/assets/roblox/roblox-robux-${amount}.png?v=20261220-no-numbers`;
 
 // Роблокс: пайвасткунӣ аз рӯи ID-и маҳсулот аст, на аз рӯи ҷойи он дар рӯйхат.
 // Агар провайдер номи SKU-ро каме дигар фиристад, amount ҳамчун фолбэки маҳдуд истифода мешавад.

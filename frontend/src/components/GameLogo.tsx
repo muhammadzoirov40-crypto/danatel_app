@@ -52,7 +52,7 @@ export default function GameLogo({ game, size = "card", priority = false }: Prop
 
   // Roblox icon is kept local so the game page does not request artwork from a provider/CDN.
   // Other games retain their existing thumbnail → image_url fallback chain.
-  const localRoblox = /roblox/i.test(game.name) ? "/assets/roblox/roblox-game.png" : null;
+  const localRoblox = /roblox/i.test(game.name) ? "/assets/roblox/roblox-game.png?v=20261220-no-numbers" : null;
   const primary = localRoblox || game.thumb || game.image_url || null;
   /** Агар thumbnail набошад/шикаста бошад → ба манбаи аслии `image_url`. */
   const secondary = localRoblox
