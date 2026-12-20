@@ -59,6 +59,13 @@ export function GameIcon({
 }) {
   const name = (game?.name || game?.slug || "Game").trim();
   const slug = (game?.slug || "").trim();
+  const isRoblox = /roblox|rubolx/i.test(`${slug} ${name}`);
+  const localRoblox = isRoblox
+    ? "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox"
+    : null;
+  const localRobloxSrcSet = isRoblox
+    ? "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox 512w"
+    : null;
   const [failed, setFailed] = useState(false);
   const [stage, setStage] = useState(0); // 0→1→2→fallback
 
@@ -71,6 +78,7 @@ export function GameIcon({
 
   // навбати манбаъҳо
   const candidates = [
+    localRoblox,
     game?.image_url || null,
     game?.thumb || null,
     slug ? `/thumbs/${slug}-144.webp` : null,
@@ -80,7 +88,9 @@ export function GameIcon({
   const src = candidates[stage] ?? null;
 
   const srcSet =
-    stage === 0 && game?.thumb_srcset
+    stage === 0 && localRobloxSrcSet
+      ? localRobloxSrcSet
+      : stage === 0 && game?.thumb_srcset
       ? game.thumb_srcset
       : stage === 0 && game?.thumb
         ? undefined
