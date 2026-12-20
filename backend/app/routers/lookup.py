@@ -557,10 +557,21 @@ async def _lookup_alu(
             message="Лимити рӯзона пур шуд — пас аз нимшаб бисанҷед",
         )
 
-    if str(data.get("valid") or "").lower() != "valid":
+    is_mlbb_check = slug == "mobile-legends" and bool(zone)
+    valid = (
+        data.get("success") is True
+        if is_mlbb_check
+        else str(data.get("valid") or "").lower() == "valid"
+    )
+    if not valid:
         _alu_store(cache_key, uid, None)  # ✅ invalid → cache (баъд накӯшид)
         return None
-    name = str(data.get("name") or data.get("nickname") or "").strip()
+    name = str(
+        (data.get("username") if is_mlbb_check else None)
+        or data.get("name")
+        or data.get("nickname")
+        or ""
+    ).strip()
     if not name or name.lower() == "na":
         _alu_store(cache_key, uid, None)
         return None
