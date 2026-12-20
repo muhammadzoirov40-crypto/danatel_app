@@ -48,3 +48,13 @@ Snapshot-и сохторӣ дар `reports/auth-db-schema.md` аст. Дар DB-
 3. Барои корбарони кӯҳна email identity танҳо баъди тасдиқи email сохта мешавад.
 4. Telegram Login Widget ва Mini App ҳарду server-side signature санҷида мешаванд;
    маълумоти unsigned аз client қабул намешавад.
+
+## Навсозии frontend
+
+Login бо фонҳои оригиналии CSS/SVG-и кайҳонӣ, тугмаҳои provider дар сутуни марказии
+то 420px ва bottom sheet-и email-code нав карда шуд. Нишонаҳои Google, Telegram ва
+GitHub локалӣ дар `frontend/public/assets/brands/` нигоҳ дошта мешаванд. `Last used`
+танҳо номи provider-ро дар `localStorage` нигоҳ медорад; маълумоти корбар сабт намешавад.
+
+`/privacy` ва `/terms` ҳамчун саҳифаҳои placeholder илова шуданд. Матни онҳо бояд пеш
+аз нашри production аз ҷониби ҳуқуқшинос санҷида ва тасдиқ шавад.
