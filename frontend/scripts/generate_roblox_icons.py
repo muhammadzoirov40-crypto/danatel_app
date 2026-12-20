@@ -145,8 +145,6 @@ def make_icon(amount: int) -> bytes:
     # Highlight and Robux-style diamond on the top coin.
     c.ellipse(128 * SCALE, top_y - 2 * SCALE, 66 * SCALE, 14 * SCALE, (219, 234, 254, 255))
     c.diamond(128 * SCALE, int(top_y - 2 * SCALE), 14 * SCALE, (37, 99, 235, 255))
-    text_scale = 5 * SCALE if amount < 1000 else 4 * SCALE
-    c.number(amount, 128 * SCALE, int(top_y + 31 * SCALE), text_scale, (21, 59, 120, 255))
     return downsample(c)
 
 
