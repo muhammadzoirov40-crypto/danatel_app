@@ -52,7 +52,12 @@ export default function GameLogo({ game, size = "card", priority = false }: Prop
 
   // Roblox icon is kept local so the game page does not request artwork from a provider/CDN.
   // Other games retain their existing thumbnail → image_url fallback chain.
-  const localRoblox = /roblox/i.test(game.name) ? "/assets/roblox/roblox-game.png?v=20261220-no-numbers" : null;
+  const localRoblox = /roblox/i.test(game.name)
+    ? "/assets/roblox/roblox-game-256.png?v=20261220-roblox-main"
+    : null;
+  const localRobloxSrcSet = /roblox/i.test(game.name)
+    ? "/assets/roblox/roblox-game-256.png?v=20261220-roblox-main 256w, /assets/roblox/roblox-game-512.png?v=20261220-roblox-main 512w"
+    : null;
   const primary = localRoblox || game.thumb || game.image_url || null;
   /** Агар thumbnail набошад/шикаста бошад → ба манбаи аслии `image_url`. */
   const secondary = localRoblox
@@ -67,7 +72,8 @@ export default function GameLogo({ game, size = "card", priority = false }: Prop
    */
   const [stage, setStage] = useState(0);
   const src = stage === 0 ? primary : secondary;
-  const srcSet = stage === 0 ? game.thumb_srcset || undefined : undefined;
+  const srcSet =
+    stage === 0 ? localRobloxSrcSet || game.thumb_srcset || undefined : undefined;
   const failed = stage > 1 || !src;
 
   /** Оё бояд расмро воқеан бор кард? */

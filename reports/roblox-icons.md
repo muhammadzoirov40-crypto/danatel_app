@@ -70,12 +70,33 @@ Snapshot-и база барои 17 маҳсулот пеш аз тағйир х�
 
 - `frontend/src/utils/productArt.ts`
 - `frontend/src/components/GameLogo.tsx`
+- `frontend/src/components/PromoCarousel.tsx`
 - `frontend/src/data/product-images.json`
 - `frontend/scripts/generate_roblox_icons.py`
 - `frontend/public/assets/roblox/*.png`
 - `icons-fallback/roblox/*.png`
 - `reports/roblox-icons-audit.md`
 - `reports/roblox-icons.md`
+
+## Иконкаи асосии бозӣ (плитка, шапка ва баннер)
+
+Дар `/icons-source` файли расмии Roblox (`roblox-main.*`) ёфт нашуд. Аз ин рӯ
+файлҳои зерин муваққатӣ ва аз fallback-и аслии лоиҳа мебошанд:
+
+| Файл | Андоза | Вазн | Истифода |
+|---|---:|---:|---|
+| `roblox-game-256.png` | 256×256 | 1,286 B | плитка ва баннери хурд |
+| `roblox-game-512.png` | 512×512 | 3,724 B | шапка ва баннери калон |
+
+Ҳар ду файл мустақилона аз примитивҳои векторӣ рендер шудаанд; 512px аз 256px
+upscale нашудааст. `GameLogo` бо `srcset` ва `sizes` пайваст шудааст, `PromoCarousel`
+ҳам барои баннер ва ҳам барои иконкаи дохилии баннер ҳамин манбаи маҳаллиро истифода
+мебарад. Рамка, радиус ва сояи умумии плиткаҳо тағйир дода нашуданд; қабати зимистона
+ба болои иконка мемонад ва онро пӯшонида наметавонад.
+
+Файли лозим аз провайдер/ҳуқуқдор: `roblox-main-256` ва `roblox-main-512` дар WebP
+ё PNG бо иҷозаи хаттии истифода дар мағоза. То гирифтани он, ин ду fallback ҳамчун
+«муваққатӣ» қайд шудаанд.
 
 ## Файлҳои ҳанӯз норасида
 

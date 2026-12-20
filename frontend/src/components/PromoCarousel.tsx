@@ -38,6 +38,20 @@ const THEMES: Record<string, string> = {
 };
 const FALLBACK =
   "linear-gradient(115deg,#1d4ed8 0%,#2563eb 42%,#4f46e5 100%)";
+const ROBLOX_BANNER = "/assets/roblox/roblox-game-512.png?v=20261220-roblox-main";
+const ROBLOX_TILE = "/assets/roblox/roblox-game-256.png?v=20261220-roblox-main";
+
+function isRoblox(game: Game): boolean {
+  return game.slug === "roblox" || game.slug === "rubolx" || /roblox/i.test(game.name);
+}
+
+function bannerImage(game: Game): string | null {
+  return isRoblox(game) ? ROBLOX_BANNER : game.image_url || null;
+}
+
+function tileImage(game: Game): string | null {
+  return isRoblox(game) ? ROBLOX_TILE : game.thumb || game.image_url || null;
+}
 
 export default function PromoCarousel({ games }: { games: Game[] }) {
   const { t } = useApp();
@@ -90,17 +104,17 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
               />
 
               {/* Тасвири бозӣ — дар рост мебарояд, маски нарм + ken-burns */}
-              {g.image_url && (
+              {bannerImage(g) && (
                 <img
-                  src={g.image_url}
+                  src={bannerImage(g) as string}
                   alt=""
                   aria-hidden
                   loading="eager"
                   fetchPriority="high"
                   onLoad={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
                   onError={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
-                  className="banner-img pointer-events-none absolute right-0 top-0 h-full w-[44%] sm:w-[34%] md:w-[30%]
-                             object-cover object-right"
+                  className={`banner-img pointer-events-none absolute right-0 top-0 h-full w-[44%] sm:w-[34%] md:w-[30%]
+                             ${isRoblox(g) ? "object-contain object-right p-3 sm:p-5" : "object-cover object-right"}`}
                   style={{
                     maskImage:
                       "linear-gradient(to right,transparent 0%,rgba(0,0,0,0.55) 38%,#000 62%,#000 100%)",
@@ -109,7 +123,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                   }}
                 />
               )}
-              {g.image_url && !loaded[g.id] && (
+              {bannerImage(g) && !loaded[g.id] && (
                 <span className="promo-shimmer" aria-hidden />
               )}
 
@@ -135,9 +149,11 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                                rounded-2xl border border-white/35 bg-white/15
                                shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] backdrop-blur-sm"
                   >
-                    {g.image_url && !iconFailed[g.id] ? (
+                    {tileImage(g) && !iconFailed[g.id] ? (
                       <img
-                        src={g.thumb || g.image_url}
+                        src={tileImage(g) as string}
+                        srcSet={isRoblox(g) ? `${ROBLOX_TILE} 256w, ${ROBLOX_BANNER} 512w` : undefined}
+                        sizes="56px"
                         alt=""
                         aria-hidden
                         width={56}
