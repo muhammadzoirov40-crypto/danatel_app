@@ -303,6 +303,54 @@ def test_fireloot_two_parts(client, monkeypatch):
     assert _balance(uid) == 0.0
 
 
+def test_fireloot_mobile_legends_order_sends_zone(client, monkeypatch):
+    """FireLoot-и MLBB UID ва zone-ро ҳамчун майдонҳои ҷудо мегирад."""
+    uid = _register(client)
+    db = SessionLocal()
+    try:
+        game = db.query(Game).filter(Game.slug == "mobile-legends").first()
+        assert game is not None
+        product = Product(
+            game_id=game.id,
+            name_tj=f"MLBB {uuid.uuid4().hex[:6]}",
+            price_tjs=6,
+            amount=50,
+            sku="mlbb_diamonds_32",
+            region="MLBB RUSSIA",
+        )
+        db.add(product)
+        db.commit()
+        db.refresh(product)
+        order = Order(
+            user_id=uid,
+            game_id=game.id,
+            product_id=product.id,
+            player_id="601234567 (6946)",
+            quantity=1,
+            amount_tjs=6,
+            payment_method="balance",
+            status=OrderStatus.PAID,
+        )
+        db.add(order)
+        db.commit()
+        db.refresh(order)
+        order_id = order.id
+    finally:
+        db.close()
+
+    calls: list = []
+    _fl_ok(
+        monkeypatch,
+        calls,
+        lambda _n, _p: {"status": "completed", "order_id": "FL-MLBB-1"},
+    )
+    _deliver_sync(order_id)
+
+    assert calls[0]["uid"] == "601234567"
+    assert calls[0]["zone"] == "6946"
+    assert _order(order_id).status == OrderStatus.DELIVERED
+
+
 # =====================================================================
 # 7️⃣ quantity=1 → рӯйхати кӯҳна
 # =====================================================================

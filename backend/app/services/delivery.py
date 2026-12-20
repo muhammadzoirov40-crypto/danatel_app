@@ -67,6 +67,18 @@ _ALU_PFX = "ALU:"
 _TRANSIENT_MARKS = ("network", "timeout", "rate_limited", "http_5", "service_unavailable")
 
 
+def _is_transient_fireloot_error(exc: BaseException) -> bool:
+    """Хатои муваққатии шабака набояд фармоишро фавран ноком кунад.
+
+    `httpx` барои timeout/network error номҳои синфии CamelCase медиҳад
+    (масалан `ConnectTimeout`), дар ҳоле ки нишонаҳои мо бо ҳарфи хурданд.
+    """
+    if isinstance(exc, (httpx.TimeoutException, httpx.NetworkError)):
+        return True
+    text = f"{exc.__class__.__name__}:{exc}".lower()
+    return any(mark in text for mark in _TRANSIENT_MARKS)
+
+
 def configured() -> bool:
     """Ягон провайдер мавҷуд бошад → poller кор мекунад (FireLoot / Leak Studio / ALU)."""
     return (
@@ -405,6 +417,7 @@ async def _fail(
 async def _deliver(db: Session, order: Order) -> None:
     """CAS-эълон → провайдер: FireLoot POST /order | Leak Studio purchase()."""
     product = db.get(Product, order.product_id) if order.product_id else None
+    game = db.get(Game, order.game_id) if order.game_id else None
     uid = (order.player_id or "").strip()
     provider = ((product.provider if product else "") or "").strip()
     if provider == "leakstudio":
@@ -427,19 +440,25 @@ async def _deliver(db: Session, order: Order) -> None:
             return
 
         try:
+            fireloot_uid, fireloot_zone = (
+                _split_zone(uid) if game and game.slug == "mobile-legends" else (uid, "")
+            )
+            order_payload = {
+                "external_id": _part_ref("order-", order.id, part),
+                "sku": sku,
+                "uid": fireloot_uid,
+            }
+            if fireloot_zone:
+                order_payload["zone"] = fireloot_zone
             data = await _fl(
                 "POST",
                 "/order",
-                json={
-                    "external_id": _part_ref("order-", order.id, part),
-                    "sku": sku,
-                    "uid": uid,
-                },
+                json=order_payload,
                 timeout=30.0,
             )
         except Exception as exc:  # noqa: BLE001
             code = str(exc).strip() or exc.__class__.__name__
-            if any(m in code for m in _TRANSIENT_MARKS):
+            if _is_transient_fireloot_error(exc):
                 # гузаришӣ: WIP мемонад → 3 дақиқа баъд сикл аз сар кӯшиш мекунад
                 logger.warning("delivery: гузаришӣ (#%s) — дубра таҳо: %s", order.id, code)
             else:
