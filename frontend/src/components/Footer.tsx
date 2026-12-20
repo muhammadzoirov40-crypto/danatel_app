@@ -130,6 +130,9 @@ export default function Footer() {
 
         {/* 🔻 Поёнтарин сатр */}
         <div className="mt-6 text-center text-xs text-[var(--ios-label-2)]" style={reveal(120)}>
+          <p className="mt-2 text-[11px] leading-relaxed">
+            Roblox является товарным знаком Roblox Corporation. Donatshop не связан с Roblox Corporation.
+          </p>
           © {new Date().getFullYear()} donatshop
         </div>
       </div>
