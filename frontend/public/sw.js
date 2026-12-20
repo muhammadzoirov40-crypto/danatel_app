@@ -11,7 +11,7 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v36"; // v36 (20.12.2026): иконкаҳои Pass ва Voucher-и Free Fire аз рӯи номи API
+const CACHE = "donatshop-v37"; // v37 (21.12.2026): cache-bust барои voucher-lite кабуди Free Fire
 // v31 (03.12.2026): BonusCard redesign + game toggle. v1–v19 пок мешаванд
 // (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [

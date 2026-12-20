@@ -6,7 +6,7 @@ type ProductArtInput = Pick<Product, "id" | "name" | "amount" | "sku">;
 const genericImages = images as Record<string, string>;
 
 /** Иконкаҳои тасдиқшудаи маҳаллии Donatov барои бастаҳои Free Fire. */
-const ffAsset = (name: string): string => `/assets/ff/${name}.webp?v=20261215b`;
+const ffAsset = (name: string): string => `/assets/ff/${name}.webp?v=20261221blue`;
 const bsAsset = (name: string): string => `/assets/bs/${name}.webp?v=20261220a`;
 const pubgAsset = (name: string): string => `/assets/pubg/${name}.webp?v=20261220a`;
 
