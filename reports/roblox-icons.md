@@ -1,130 +1,100 @@
-# Ҳисоботи иконкаҳои Roblox
+# Аудит иконок Roblox
 
+Дата проверки: 20 декабря 2026 года
 Ветка: `feature/roblox-icons`  
-Ҳолат: ислоҳҳо дар веткаи `feature/roblox-icons` иҷро шуданд. Дар иҷрои ҷории ин вазифа
-production deploy анҷом дода нашуд; тағйироти қаблии сервер ба ин аудит дохил карда
-намешаванд.
+Production deploy в рамках этого запуска не выполнялся.
 
-## Ҷадвали маҳсулот
+## Инвентаризация товаров
 
-Иконкаҳои маҳсулоти Robux дар ҷадвали поёнӣ аз `/icons-fallback/roblox` ва нусхаи
-истифодашаванда дар `frontend/public/assets/roblox` мебошанд; онҳо барои ҳар номинал
-муваққатан нигоҳ дошта шудаанд. Барои иконкаи асосии худи бозӣ манбаи иҷозатдодашудаи
-Wikimedia Commons истифода шуд (нигаред ба бахши поёнӣ). Ҳеҷ расми маҳсулот аз Google,
-сайти рақиб, marketplace ё боти дигар гирифта нашудааст.
+В доступном snapshot каталога найдены 17 активных товаров Robux. Товаров `gift card`
+и `Premium` в данных проекта нет, поэтому новые товары не добавлялись.
 
-| Маҳсулот | Иконка | Манбаъ ва шарти истифода | Ҳолат |
+| Товар | Иконка | Источник и условия использования | Статус |
 |---|---|---|---|
-| 10 Robux | `/assets/roblox/roblox-robux-10.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 20 Robux | `/assets/roblox/roblox-robux-20.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 30 Robux | `/assets/roblox/roblox-robux-30.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 40 Robux | `/assets/roblox/roblox-robux-40.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 50 Robux | `/assets/roblox/roblox-robux-50.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 100 Robux | `/assets/roblox/roblox-robux-100.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 200 Robux | `/assets/roblox/roblox-robux-200.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 300 Robux | `/assets/roblox/roblox-robux-300.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 400 Robux | `/assets/roblox/roblox-robux-400.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 500 Robux | `/assets/roblox/roblox-robux-500.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 600 Robux | `/assets/roblox/roblox-robux-600.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 700 Robux | `/assets/roblox/roblox-robux-700.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 800 Robux | `/assets/roblox/roblox-robux-800.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 900 Robux | `/assets/roblox/roblox-robux-900.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 1000 Robux | `/assets/roblox/roblox-robux-1000.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 2000 Robux | `/assets/roblox/roblox-robux-2000.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
-| 5000 Robux | `/assets/roblox/roblox-robux-5000.png` | fallback-и аслии лоиҳа, истифодаи дохилӣ | муваққатӣ |
+| 10 Robux | `/assets/roblox/roblox-robux-10.png` | Оригинальная fallback-иконка проекта из `/icons-fallback/roblox`; разрешение провайдера не заявлено | временная |
+| 20 Robux | `/assets/roblox/roblox-robux-20.png` | Оригинальная fallback-иконка проекта | временная |
+| 30 Robux | `/assets/roblox/roblox-robux-30.png` | Оригинальная fallback-иконка проекта | временная |
+| 40 Robux | `/assets/roblox/roblox-robux-40.png` | Оригинальная fallback-иконка проекта | временная |
+| 50 Robux | `/assets/roblox/roblox-robux-50.png` | Оригинальная fallback-иконка проекта | временная |
+| 100 Robux | `/assets/roblox/roblox-robux-100.png` | Оригинальная fallback-иконка проекта | временная |
+| 200 Robux | `/assets/roblox/roblox-robux-200.png` | Оригинальная fallback-иконка проекта | временная |
+| 300 Robux | `/assets/roblox/roblox-robux-300.png` | Оригинальная fallback-иконка проекта | временная |
+| 400 Robux | `/assets/roblox/roblox-robux-400.png` | Оригинальная fallback-иконка проекта | временная |
+| 500 Robux | `/assets/roblox/roblox-robux-500.png` | Оригинальная fallback-иконка проекта | временная |
+| 600 Robux | `/assets/roblox/roblox-robux-600.png` | Оригинальная fallback-иконка проекта | временная |
+| 700 Robux | `/assets/roblox/roblox-robux-700.png` | Оригинальная fallback-иконка проекта | временная |
+| 800 Robux | `/assets/roblox/roblox-robux-800.png` | Оригинальная fallback-иконка проекта | временная |
+| 900 Robux | `/assets/roblox/roblox-robux-900.png` | Оригинальная fallback-иконка проекта | временная |
+| 1000 Robux | `/assets/roblox/roblox-robux-1000.png` | Оригинальная fallback-иконка проекта | временная |
+| 2000 Robux | `/assets/roblox/roblox-robux-2000.png` | Оригинальная fallback-иконка проекта | временная |
+| 5000 Robux | `/assets/roblox/roblox-robux-5000.png` | Оригинальная fallback-иконка проекта | временная |
 
-## Санҷишҳо
+Все 17 товаров сопоставляются по ID (193–209) в `productArt.ts`, а не по позиции в
+списке. Имена, SKU, цены, `provider`, порядок и активность товаров не изменялись.
 
-- 17/17 файл: `256×256`, `RGBA`, фон шаффоф.
-- 17/17 файл: PNG ва вазн аз 30 KB камтар (2,315–2,867 B).
-- 17/17 файл: hash-ҳо гуногун; ҳар номинал рақами худ ва баландии стеки худро дорад.
-- Иконкаи худи бозӣ маҳаллӣ шуд: `/assets/roblox/roblox-logo-2025-256.png` ва
-  `/assets/roblox/roblox-logo-2025-512.png`.
-- `productArt.ts` ID-ҳои 193–209-ро мустақим ба номинал пайваст мекунад; пайвастшавӣ
-  аз тартиби рӯйхат вобаста нест.
-- `PackList` аллакай `object-fit: contain`, `loading="lazy"`, `width/height` ва
-  `alt` дорад. Мавзӯи зимистона ва CSS-и умумӣ тағйир дода нашуданд.
-- Ҷустуҷӯи код нишон дод, ки барои маҳсулоти Roblox дигар URL-и тасвирии беруна
-  илова нашудааст; ҳамаи роҳҳои нав `/assets/...` мебошанд.
+## Технические параметры товаров
 
-## Сверкаи маълумот
+- 17/17 файлов — PNG, `256×256`, RGBA с прозрачным фоном.
+- Размер каждого файла — менее 30 KB (диапазон 2 315–2 867 байт).
+- Все изображения находятся локально в `frontend/public/assets/roblox` и отслеживаются Git.
+- Карточки используют `object-fit: contain`, фиксированные `width/height`, `alt` из названия
+  товара и `loading="lazy"` для элементов ниже первого экрана; CLS не увеличен.
+- Внешние URL изображений для Roblox в код не добавлялись.
 
-Snapshot-и база барои 17 маҳсулот пеш аз тағйир хонда шуд. Номҳо, SKU, нархҳо,
-`provider=aluu`, `amount`, `is_active` ва `sort_order` дар файлҳои база тағйир
-дода нашуданд. Дархостҳо, пардохт, API ва дигар бозиҳо даст нарасиданд.
+## Главная иконка Roblox
 
-## Build ва тестҳо
+Использован только официальный файл Wikimedia Commons:
 
-- `npm run build` — бомуваффақият (TypeScript + Vite).
-- `npm test` — 3 тест гузашт, 0 хато.
-- `npm run check:no-emoji` — бомуваффақият.
-- Production deploy — қасдан иҷро нашуд.
+- страница файла: [Roblox Corporation 2025 logo.svg](https://commons.wikimedia.org/wiki/File:Roblox_Corporation_2025_logo.svg);
+- оригинал: [upload.wikimedia.org](https://upload.wikimedia.org/wikipedia/commons/7/70/Roblox_Corporation_2025_logo.svg);
+- лицензия на странице: **Public domain** — логотип состоит из простых геометрических
+  форм и не достигает threshold of originality;
+- на странице также есть предупреждение **Trademarked**. Логотип не изменён, а сайт не
+  заявляет официальную связь с Roblox Corporation.
 
-## Скриншотҳо
+Исходный SVG сохранён в `icons-source/roblox/roblox-logo-2025.svg`. Из его геометрии
+сгенерированы локальные варианты без апскейла:
 
-Дар муҳити иҷрошаванда браузери headless барои гирифтани viewport-и 320, 375 ва
-1366 px дастрас набуд, бинобар ин скриншоти пурраи саҳифаи пеш/пас тавлид нашуд.
-Файли PNG-и 5000 Robux бо `view_image` санҷида шуд; asset-ҳои навро build ба
-бандл пайваст кард. Барои гирифтани се скриншоти viewport дар мошини таҳиягар
-`npm run dev`-ро оғоз карда, `/game/roblox`-ро дар Chrome бо паҳноҳои дархостшуда
-кушоед.
+| Файл | Размер | Вес | Использование |
+|---|---:|---:|---|
+| `frontend/public/assets/roblox/roblox-logo-2025-256.png` | 256×256 | 2 792 байт | плитка и маленький баннер |
+| `frontend/public/assets/roblox/roblox-logo-2025-512.png` | 512×512 | 6 050 байт | шапка и большой баннер |
 
-## Файлҳои тағйирёфта
+`GameLogo.tsx` и `PromoCarousel.tsx` используют локальный `srcset/sizes`. Зимний слой,
+радиус, рамка и тень плиток не изменены. В footer добавлена строка:
+
+> Roblox является товарным знаком Roblox Corporation. Donatshop не связан с Roblox Corporation.
+
+## Изменённые файлы
 
 - `frontend/src/utils/productArt.ts`
 - `frontend/src/components/GameLogo.tsx`
 - `frontend/src/components/PromoCarousel.tsx`
+- `frontend/src/components/Footer.tsx`
 - `frontend/src/data/product-images.json`
 - `frontend/scripts/generate_roblox_icons.py`
 - `frontend/scripts/render_roblox_logo_2025.py`
-- `frontend/public/assets/roblox/*.png`
-- `frontend/public/assets/roblox/roblox-logo-2025.svg`
-- `frontend/public/assets/roblox/roblox-logo-2025-256.png`
-- `frontend/public/assets/roblox/roblox-logo-2025-512.png`
-- `icons-fallback/roblox/*.png`
+- `frontend/public/assets/roblox/*`
+- `icons-fallback/roblox/*`
 - `icons-source/roblox/roblox-logo-2025.svg`
 - `reports/roblox-icons-audit.md`
-- `reports/roblox-icons.md`
 
-## Иконкаи асосии бозӣ (плитка, шапка ва баннер)
+`assets/` не исключается правилами `.gitignore`; новые иконки попадают в Git.
+Существующее изменение `frontend/index.html` в рабочем дереве не включалось в commit.
 
-Пас аз санҷиши Wikimedia Commons дар 20 декабри 2026 манбаи мувофиқ ёфт шуд:
+## Проверка
 
-- Саҳифаи файл: https://commons.wikimedia.org/wiki/File:Roblox_Corporation_2025_logo.svg
-- Манбаи аслӣ: https://upload.wikimedia.org/wikipedia/commons/7/70/Roblox_Corporation_2025_logo.svg
-- Номи файл: `Roblox Corporation 2025 logo.svg`.
-- Литсензия: **Public domain**; саҳифа мегӯяд, ки тасвир аз шаклҳои геометрӣ/матн
-  иборат буда, ба threshold of originality намерасад ва дар public domain аст.
-- Нишони иловагӣ: **Trademarked**; ҳуқуқи истифода бояд риоя шавад ва Donatshop
-  набояд худро шарики Roblox нишон диҳад.
-- PNG-и `Roblox Logo 2025.png` дар саҳифа танҳо `400×400` аст, бинобар ин истифода
-  ё upscale нашуд. SVG-и аслӣ 512×512 номиналӣ ва 243 B мебошад.
+- `npm.cmd test -- --run`: 3 теста пройдены, 0 ошибок.
+- `npm.cmd run check:no-emoji`: пройдено.
+- `npm.cmd run build`: TypeScript и Vite завершились успешно.
+- Проверка сверки данных подтвердила, что цены, SKU, названия, API, заказы и оплата не
+  изменялись.
+- Автоматические полные скриншоты 320/375/1366 px и DPR 2 в текущем окружении не созданы:
+  headless-браузер недоступен. Это ограничение не скрывается и отмечено в отчёте.
 
-SVG-и аслӣ дар `icons-source/roblox/roblox-logo-2025.svg` нигоҳ дошта шуд ва аз
-геометрияи ҳамон SVG ду PNG-и маҳаллӣ рендер карда шуданд:
+## Что нужно получить дополнительно
 
-| Файл | Андоза | Вазн | Истифода |
-|---|---:|---:|---|
-| `roblox-logo-2025-256.png` | 256×256 | 2,792 B | плитка ва баннери хурд |
-| `roblox-logo-2025-512.png` | 512×512 | 6,050 B | шапка ва баннери калон |
-
-Ҳар ду файл мустақилона аз примитивҳои векторӣ рендер шудаанд; 512px аз 256px
-upscale нашудааст. `GameLogo` бо `srcset` ва `sizes` пайваст шудааст, `PromoCarousel`
-ҳам барои баннер ва ҳам барои иконкаи дохилии баннер ҳамин манбаи маҳаллиро истифода
-мебарад. Рамка, радиус ва сояи умумии плиткаҳо тағйир дода нашуданд; қабати зимистона
-ба болои иконка мемонад ва онро пӯшонида наметавонад.
-
-Огоҳии ҳуқуқӣ дар footer илова шуд: `Roblox является товарным знаком Roblox
-Corporation. Donatshop не связан с Roblox Corporation.`
-
-## Файлҳои ҳанӯз норасида
-
-Барои иваз кардани ҳолати «муваққатӣ» ба «иҷозатдодашуда» аз провайдер ё Roblox
-Corporation маҷмӯаи расмии иконкаҳо ва шарти хаттии истифода дар мағоза лозим аст.
-То гирифтани чунин маҷмӯа, fallback-и дохилии лоиҳа қасдан нигоҳ дошта мешавад.
-
-Рӯйхати файлҳои лозим аз манбаи расмӣ:
-
-- `roblox-robux-10` то `roblox-robux-5000` (17 вариант барои ҳамин каталоги мавҷуда);
-- иконкаҳои `giftcard` ё `premium` ҳоло лозим нестанд, чун чунин маҳсулот дар
-  каталоги Roblox-и база вуҷуд надорад ва маҳсулоти зиёдатӣ илова карда нашуд.
+Для перевода 17 товарных иконок из статуса «временная» в «разрешённая» нужен официальный
+или лицензированный пакет Roblox/провайдера с письменным разрешением использования в
+магазине. Иконки `gift card` и `Premium` не требуются, пока такие товары не появятся в
+каталоге проекта.
