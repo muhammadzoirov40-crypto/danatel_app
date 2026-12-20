@@ -38,8 +38,8 @@ const THEMES: Record<string, string> = {
 };
 const FALLBACK =
   "linear-gradient(115deg,#1d4ed8 0%,#2563eb 42%,#4f46e5 100%)";
-const ROBLOX_BANNER = "/assets/roblox/roblox-logo-2025-512.png?v=20261220-wikimedia-roblox";
-const ROBLOX_TILE = "/assets/roblox/roblox-logo-2025-256.png?v=20261220-wikimedia-roblox";
+const ROBLOX_BANNER = "/assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2";
+const ROBLOX_TILE = "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2";
 
 function isRoblox(game: Game): boolean {
   return game.slug === "roblox" || game.slug === "rubolx" || /roblox/i.test(game.name);
