@@ -247,10 +247,10 @@ export default function Profile() {
       id: "security",
       icon: ShieldCheck,
       title: t("security"),
-      hint: t("securityHint"),
+      hint: "Парол истифода намешавад; барои воридшавӣ email-коди якдафъаинаро истифода баред.",
       open: panel === "security",
       onToggle: () => toggle("security"),
-      children: (
+      children: false && (
         <>
           <p className="mb-3 text-[13px] text-[var(--mf-text-2)]">
             {t("currentPassword")} → {t("newPassword")} (≥ 8)

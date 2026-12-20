@@ -822,6 +822,7 @@ def admin_set_user_password(
       (`token_version` +1) → сеансҳои кушодаи кӯҳна кор намекунанд
     • Худро аз ин ҷо иваз кардан мумкин нест → 400 (профил истифода бурда мешавад)
     """
+    raise HTTPException(status_code=410, detail="auth_method_disabled")
     if user_id == admin.id:
         raise HTTPException(
             status_code=400,
