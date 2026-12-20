@@ -50,10 +50,16 @@ export default function GameLogo({ game, size = "card", priority = false }: Prop
   const [near, setNear] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  const primary = game.thumb || game.image_url || null;
+  // Roblox icon is kept local so the game page does not request artwork from a provider/CDN.
+  // Other games retain their existing thumbnail → image_url fallback chain.
+  const localRoblox = /roblox/i.test(game.name) ? "/assets/roblox/roblox-game.png" : null;
+  const primary = localRoblox || game.thumb || game.image_url || null;
   /** Агар thumbnail набошад/шикаста бошад → ба манбаи аслии `image_url`. */
-  const secondary =
-    game.image_url && game.image_url !== primary ? game.image_url : null;
+  const secondary = localRoblox
+    ? null
+    : game.image_url && game.image_url !== primary
+      ? game.image_url
+      : null;
   /**
    * Зиннаи фолбэк: 0 = thumbnail (бо srcset) → 1 = `image_url` → 2 = даст кашид.
    * Хатои боркунӣ → `stage+1` = **як бор такрор** дар манбаи дигар; агар ҳарду
