@@ -141,6 +141,8 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = ""
+    TELEGRAM_LOGIN_BOT_ID: str = ""
+    TELEGRAM_LOGIN_REDIRECT_URI: str = ""
 
     # ===== 🔐 МУҲОФИЗАТ АЗ BRUTE-FORCE (Redis + Lua, atomic) =====
     # Холӣ → ҳисобкунакҳо дар хотира (як process) кор мекунанд.

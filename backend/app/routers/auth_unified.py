@@ -217,6 +217,22 @@ async def oauth_callback(provider: str, code: str, state: str, db: Session = Dep
     return RedirectResponse(target + "#token=" + _token(user))
 
 
+@router.get("/telegram/start")
+def telegram_start():
+    if not settings.TELEGRAM_LOGIN_BOT_ID or not settings.TELEGRAM_LOGIN_REDIRECT_URI:
+        raise HTTPException(status_code=503, detail="telegram_login_not_configured")
+    origin = settings.AUTH_PUBLIC_BASE_URL or ""
+    params = {"bot_id": settings.TELEGRAM_LOGIN_BOT_ID, "origin": origin, "embed": "0", "return_to": settings.TELEGRAM_LOGIN_REDIRECT_URI}
+    return RedirectResponse("https://oauth.telegram.org/auth?" + urlencode(params))
+
+
+@router.get("/telegram/callback")
+def telegram_callback(request: Request, db: Session = Depends(get_db)):
+    result = telegram_login(dict(request.query_params), request, db)
+    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
+    return RedirectResponse(target + "#token=" + result.access_token)
+
+
 @router.post("/telegram")
 def telegram_login(payload: dict, request: Request, db: Session = Depends(get_db)) -> Token:
     """Telegram Login Widget: hash аз data-check-string санҷида мешавад."""
