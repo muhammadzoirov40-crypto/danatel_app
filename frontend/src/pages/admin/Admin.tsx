@@ -355,13 +355,32 @@ function AdminContent() {
             {sections.map((section) => {
               const active = section.id === current.id;
               const Icon = section.icon;
+              const hasSubsections = section.subs.length > 1;
               return (
-                <div key={section.id}>
-                  <button type="button" className="ad-nav__item" aria-pressed={active} onClick={() => gotoSection(section.id)}>
-                    <Ic icon={Icon} size="sm" />
-                    <span>{section.label}</span>
-                    {section.id === "topups" && pendingTopups > 0 ? <span className="ad-nav__count">{pendingTopups > 99 ? "99+" : pendingTopups}</span> : null}
-                  </button>
+                <div key={section.id} className={hasSubsections ? "ad-mobile-sidebar__group" : undefined}>
+                  {hasSubsections ? (
+                    <div className="ad-mobile-sidebar__group-title">
+                      <Ic icon={Icon} size="sm" />
+                      <span>{section.label}</span>
+                    </div>
+                  ) : (
+                    <button type="button" className="ad-nav__item" aria-pressed={active} onClick={() => gotoSection(section.id)}>
+                      <Ic icon={Icon} size="sm" />
+                      <span>{section.label}</span>
+                      {section.id === "topups" && pendingTopups > 0 ? <span className="ad-nav__count">{pendingTopups > 99 ? "99+" : pendingTopups}</span> : null}
+                    </button>
+                  )}
+                  {hasSubsections && section.subs.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      className="ad-nav__item ad-nav__subitem"
+                      aria-pressed={tab === sub.id}
+                      onClick={() => selectTab(sub.id)}
+                    >
+                      <span>{sub.label}</span>
+                    </button>
+                  ))}
                 </div>
               );
             })}

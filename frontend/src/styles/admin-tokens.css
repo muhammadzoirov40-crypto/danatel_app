@@ -355,7 +355,7 @@
 
 @media (max-width: 767px) {
   .admin-panel { padding-bottom: 24px !important; }
-  nav.ad-nav { display: none !important; }
+  .admin-panel nav.ad-nav { display: none !important; }
   .admin-panel .min-w-0.flex-1 { width: 100%; }
 }
 
@@ -601,12 +601,12 @@ body.dark .admin-panel,
 }
 
 /* ── 1b. Сайдбар (десктоп) — менюи асосии 8 бахш ───────── */
-.ad-nav {
+.admin-panel .ad-nav {
   display: flex;
   flex-direction: column;
   gap: var(--ad-s1);
 }
-.ad-nav__item {
+.admin-panel .ad-nav__item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -626,19 +626,19 @@ body.dark .admin-panel,
     border-color var(--ad-t),
     transform var(--ad-t);
 }
-.ad-nav__item:hover {
+.admin-panel .ad-nav__item:hover {
   background: var(--ad-press);
 }
-.ad-nav__item:active {
+.admin-panel .ad-nav__item:active {
   transform: scale(0.99);
 }
-.ad-nav__item[aria-pressed="true"] {
+.admin-panel .ad-nav__item[aria-pressed="true"] {
   background: var(--ad-primary);
   border-color: var(--ad-primary);
   color: #fff;
   box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28);
 }
-.ad-nav__count {
+.admin-panel .ad-nav__count {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -653,11 +653,11 @@ body.dark .admin-panel,
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.ad-nav__item[aria-pressed="true"] .ad-nav__count {
+.admin-panel .ad-nav__item[aria-pressed="true"] .ad-nav__count {
   background: rgba(255, 255, 255, 0.28);
 }
 /* Зербахшҳо — танҳо дар он бахше, ки кушода аст */
-.ad-nav__subs {
+.admin-panel .ad-nav__subs {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -665,7 +665,7 @@ body.dark .admin-panel,
   padding-left: 12px;
   border-left: 2px solid var(--ad-border);
 }
-.ad-nav__sub {
+.admin-panel .ad-nav__sub {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -683,17 +683,17 @@ body.dark .admin-panel,
     background-color var(--ad-t),
     color var(--ad-t);
 }
-.ad-nav__sub:hover {
+.admin-panel .ad-nav__sub:hover {
   background: var(--ad-press);
   color: var(--ad-text);
 }
-.ad-nav__sub[aria-pressed="true"] {
+.admin-panel .ad-nav__sub[aria-pressed="true"] {
   background: var(--ad-primary-soft);
   color: var(--ad-primary-strong);
 }
 @media (prefers-reduced-motion: reduce) {
-  .ad-nav__item,
-  .ad-nav__sub {
+  .admin-panel .ad-nav__item,
+  .admin-panel .ad-nav__sub {
     transition: none;
   }
 }
