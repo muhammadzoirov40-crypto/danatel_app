@@ -48,7 +48,7 @@
 - Файлҳои нав: `icons-fallback/roblox/roblox-robux-<amount>.png` ва ҳамон файлҳо
   дар `frontend/public/assets/roblox/`.
 - Номиналҳо аз рӯи ID/SKU пайваст мешаванд, на аз рӯи ҷойи маҳсулот дар рӯйхат.
-- Ҳар иконка 256×256 RGBA PNG, фон шаффоф ва вазнаш 2,315–2,867 B аст.
+- Ҳар иконка 256×256 RGBA PNG, фон шаффоф ва вазнаш 2,009–2,670 B аст.
 - Ҳамаи 17 файл локалӣ ва дар Git пайгирӣ мешаванд; `.gitignore` папкаҳои
   `icons-fallback` ва `frontend/public/assets`-ро маҳкам намекунад.
 - `PackList` аллакай `object-fit: contain`, `loading="lazy"`, `decoding="async"`,
