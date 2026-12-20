@@ -681,3 +681,68 @@ Headless Chrome → `https://dcn709.dcn.tj/` → «Пур кардан»:
 
 Коммит: `fe780511` в `feature/winter-theme` и `game-catalog`
 (сервер = `fe780511`; этот docs-коммит редеплоя не требует).
+
+## 16. Скролли зиёд (фазои холии 487px) + деплой №4 (20.12.2026)
+
+### 16.1 Жалоба
+
+Скриншоты десктопа `dcn709.dcn.tj`: между шапкой (68px) и строкой
+поиска — **пустая полоса ~487px**, из-за чего страница длиннее и
+много лишнего скролла («дар ин ҷо скролли зиёд аст, ҳаминро ислоҳ кун»).
+
+### 16.2 Диагностика
+
+| Измерение (1864×1000, prod) | Было |
+|---|---|
+| `header.bottom` → `main.top` | 68 → **555** (gap **487px**) |
+| `elementFromPoint(932, 350)` | только оболочка приложения — пусто |
+| высота страницы | 2380px |
+
+В потоке между ними оказалась **панель `SidebarMenu`**: классы
+`fixed inset-y-0 left-0`, а вычисленный `position: relative`,
+`top=68, h=487` — то есть закрытая (уехавшая трансформацией влево)
+панель **занимала место в потоке** и двигала `main` вниз.
+
+### 16.3 Причина — побочный эффект §15
+
+В §15 на панели/шитты добавлен `data-snow="panel"`, а в `winter.css`
+есть общее правило:
+
+```css
+html.winter [data-snow]:not(.w-tile-cap) { position: relative; }
+```
+
+Оно перебивало Tailwind `fixed`/`absolute` (специфика выше) →
+
+* `SidebarMenu` (`fixed`) → `relative` → **в потоке → gap 487px**;
+* `SupportSheet` (`absolute … bottom-0`) → `relative` → шитт
+  «улетал» наверх вместо низа;
+* `CountrySelect` (`fixed`) — тот же риск при открытии.
+
+### 16.4 Исправление
+
+`winter.css` — из правила позиционирования исключены элементы,
+которые и так positioned (им `position:relative` не нужен, а `::before`
+всё равно работает, т.к. fixed/absolute сами образуют containing block):
+
+```css
+html.winter [data-snow]:not(.w-tile-cap):not(.fixed):not(.absolute):not(.sticky),
+```
+
+### 16.5 Проверки
+
+* **Локально**: `gap: 0`, `sidebarPos: fixed` (off-screen,
+  `sidebarVisible: false`), SupportSheet `absolute, atBottom: true`,
+  страница короче на 662px; скриншоты `local_home_fixed.png`,
+  `local_support_fixed.png`.
+* **Гейты**: `npm run build` (`index-Bs_h7Agk.js`) · `npm test` 3
+  passed · `pytest` **423 passed, 3 skipped** · CI `22617315` →
+  **success**.
+* **Деплой №4**: `fe78051..2261731`, бандл `index-Bhfv1iNu.js`,
+  healthcheck OK, пост-проверки все OK, `[deploy exit=0]`.
+* **Тасдиқи зинда (prod)**: `gap: 0` (пештар 487), `pageH 2380 → 1893`
+  (−487px), `sidebarPos: fixed`, SupportSheet `atBottom: true`,
+  скриншот `prod_home_fixed.png` — поиск сразу под шапкой.
+
+Коммиты: `fe780511` (модалы), `22617315` (position-исключение) в
+`feature/winter-theme` и `game-catalog`; сервер = `22617315`.
