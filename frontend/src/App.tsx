@@ -32,6 +32,8 @@ const Profile = lazy(() => retryImport(() => import("./pages/Profile")));
 const Penalty = lazy(() => retryImport(() => import("./pages/Penalty")));
 const ReviewsPage = lazy(() => retryImport(() => import("./pages/ReviewsPage")));
 const About = lazy(() => retryImport(() => import("./pages/About")));
+const Privacy = lazy(() => retryImport(() => import("./pages/Privacy")));
+const Terms = lazy(() => retryImport(() => import("./pages/Terms")));
 
 
 /**
@@ -121,6 +123,8 @@ function AppShell() {
               <Route path="/reviews" element={<ReviewsPage />} />
               {/* 📄 Дар бораи мо — маълумоти дароз (SEO/FAQ/тамос) */}
               <Route path="/about" element={<About />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
               <Route path="/admin" element={<Admin />} />
 
               {/* 🔁 Роҳҳои нопурра → ба саҳифаи асосӣ */}
