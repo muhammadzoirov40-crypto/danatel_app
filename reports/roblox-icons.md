@@ -1,7 +1,9 @@
 # Ҳисоботи иконкаҳои Roblox
 
 Ветка: `feature/roblox-icons`  
-Ҳолат: ислоҳҳо дар ветка иҷро шуда, ба сервери корӣ низ ҷойгир карда шуданд; commit-и ин тағйирот `cd94c417` аст.
+Ҳолат: ислоҳҳо дар веткаи `feature/roblox-icons` иҷро шуданд. Дар иҷрои ҷории ин вазифа
+production deploy анҷом дода нашуд; тағйироти қаблии сервер ба ин аудит дохил карда
+намешаванд.
 
 ## Ҷадвали маҳсулот
 
@@ -36,7 +38,8 @@ Wikimedia Commons истифода шуд (нигаред ба бахши поё
 - 17/17 файл: `256×256`, `RGBA`, фон шаффоф.
 - 17/17 файл: PNG ва вазн аз 30 KB камтар (2,315–2,867 B).
 - 17/17 файл: hash-ҳо гуногун; ҳар номинал рақами худ ва баландии стеки худро дорад.
-- Иконкаи худи бозӣ низ маҳаллӣ шуд: `/assets/roblox/roblox-game.png`.
+- Иконкаи худи бозӣ маҳаллӣ шуд: `/assets/roblox/roblox-logo-2025-256.png` ва
+  `/assets/roblox/roblox-logo-2025-512.png`.
 - `productArt.ts` ID-ҳои 193–209-ро мустақим ба номинал пайваст мекунад; пайвастшавӣ
   аз тартиби рӯйхат вобаста нест.
 - `PackList` аллакай `object-fit: contain`, `loading="lazy"`, `width/height` ва
@@ -73,8 +76,13 @@ Snapshot-и база барои 17 маҳсулот пеш аз тағйир х�
 - `frontend/src/components/PromoCarousel.tsx`
 - `frontend/src/data/product-images.json`
 - `frontend/scripts/generate_roblox_icons.py`
+- `frontend/scripts/render_roblox_logo_2025.py`
 - `frontend/public/assets/roblox/*.png`
+- `frontend/public/assets/roblox/roblox-logo-2025.svg`
+- `frontend/public/assets/roblox/roblox-logo-2025-256.png`
+- `frontend/public/assets/roblox/roblox-logo-2025-512.png`
 - `icons-fallback/roblox/*.png`
+- `icons-source/roblox/roblox-logo-2025.svg`
 - `reports/roblox-icons-audit.md`
 - `reports/roblox-icons.md`
 

@@ -85,3 +85,21 @@
    ҳеҷ маҳсулоти нав илова нашуд.
 3. Санҷиши визуалии браузер дар ин қадам иҷро нашуд; санҷиши андоза, шаффофият,
    формат, hash ва вазни ҳамаи файлҳо иҷро шуд. Production deploy қасдан иҷро нашуд.
+
+## Иконкаи асосии бозӣ — санҷиши иловагӣ
+
+Барои иконкаи плитка, шапка ва баннер танҳо файли иҷозатдодашудаи Wikimedia Commons
+истифода шуд:
+
+- Саҳифа: https://commons.wikimedia.org/wiki/File:Roblox_Corporation_2025_logo.svg
+- Файли аслӣ: https://upload.wikimedia.org/wikipedia/commons/7/70/Roblox_Corporation_2025_logo.svg
+- Литсензия: `Public domain` аз рӯи threshold of originality; саҳифа ҳамзамон
+  огоҳии `Trademarked` дорад.
+- Ассети маҳаллӣ: `frontend/public/assets/roblox/roblox-logo-2025-256.png` ва
+  `frontend/public/assets/roblox/roblox-logo-2025-512.png`.
+- SVG-и манбаъ дар `icons-source/roblox/roblox-logo-2025.svg` нигоҳ дошта шудааст.
+
+Ин манбаъ танҳо барои иконкаи асосии бозӣ аст. 17 иконкаи маҳсулоти Robux ҳанӯз
+fallback-и аслии лоиҳа мебошанд, чун барои онҳо файли иҷозатдодашудаи Roblox
+надорем. Дар snapshot-и база маҳсулоти `gift card` ва `Premium` пайдо нашуданд;
+онҳо илова карда нашуданд.
