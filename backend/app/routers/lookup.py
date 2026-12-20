@@ -123,7 +123,10 @@ GAMES_NEED_ZONE = GAMES_NEED_ZONE | ALU_NEED_ZONE
 #      hypixel    → расмии Hypixel Support: «enter your Minecraft Username»
 #      rubolx     → slug худаш «Roblox Via Username»
 #      telegram   → Telegram Stars → @username
-TEXT_ID_GAMES: set[str] = {"growtopia", "hypixel", "rubolx", "telegram"}
+# Бозиҳои матнӣ (username/GrowID/@username).  Дар каталог slug-и Roblox
+# ҳам `roblox` ва ҳам slug-и кӯҳнаи `rubolx` дида мешавад; ҳар ду бояд
+# username қабул кунанд, то интерфейс ба корбар «Player ID»-и рақамӣ талаб накунад.
+TEXT_ID_GAMES: set[str] = {"growtopia", "hypixel", "roblox", "rubolx", "telegram"}
 
 # Фолбэк агар /products дастрас набошад (ҳамон бот)
 FALLBACK_SKUS: dict[str, str] = {
@@ -721,7 +724,7 @@ async def _lookup_roblox(slug: str, uid: str) -> PlayerLookupResponse:
     """Номи корбари Roblox аз API-и расмии Roblox (username ё user id)."""
     label = GAME_LABEL.get(slug, slug)
     try:
-        if slug == "rubolx":
+        if slug == "rubolx" or not uid.isdigit():
             status, data = await _roblox_call(
                 "POST",
                 f"{_ROBLOX_API}/usernames/users",

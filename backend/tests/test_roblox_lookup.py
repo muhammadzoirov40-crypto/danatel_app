@@ -73,13 +73,26 @@ def test_roblox_api_down_is_not_silent_notfound(monkeypatch: pytest.MonkeyPatch)
     assert "сервер" in out.message
 
 
-def test_roblox_non_numeric_id_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`roblox` = рақами User ID; матн → пеш аз дархост рад мешавад."""
-    calls = _patch(monkeypatch, 200, {"id": 1, "name": "x"})
-    out = asyncio.run(lookup._lookup_roblox("roblox", "notanumber"))
+def test_roblox_username_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Slug-и нави `roblox` низ username қабул мекунад (на танҳо User ID)."""
+    calls = _patch(monkeypatch, 200, {
+        "data": [{"requestedUsername": "Builderman", "id": 156,
+                  "name": "Builderman", "displayName": "builderman"}],
+    })
+    out = asyncio.run(lookup._lookup_roblox("roblox", "Builderman"))
+    assert out.found is True
+    assert out.nickname == "Builderman"
+    assert calls and calls[0][0] == "POST"
+    assert calls[0][1].endswith("/v1/usernames/users")
+
+
+def test_roblox_non_numeric_username_is_not_rejected_before_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Проверкаи умумӣ барои `roblox` бояд username-ро ҳамчун матн қабул кунад."""
+    _patch(monkeypatch, 200, {"data": []})
+    out = asyncio.run(lookup._lookup_impl("roblox", "notanumber", "", None))
     assert out.found is False
-    assert out.message == "Ник ёфт нашуд"
-    assert calls == []                 # ҳатто як дархост намеравад
 
 
 def test_lookup_impl_routes_roblox_before_fireloot(monkeypatch: pytest.MonkeyPatch) -> None:
