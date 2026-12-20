@@ -204,8 +204,12 @@ html.winter.winter-tiles .w-tile-cap {
 
 /* Ҳамаи мизбонҳои псевдо-шоха ба position:relative мегарданд.
    `.glass` аллакай containing block-и худро дорад (backdrop-filter) →
-   ин ҷо танҳо «беҳтарин таъминот» барои браузерҳои кӯҳна аст. */
-html.winter [data-snow]:not(.w-tile-cap),
+   ин ҷо танҳо «беҳтарин таъминот» барои браузерҳои кӯҳна аст.
+   ⚠️ Элементҳои аллакай `fixed/absolute/sticky` ИСТИСНО мешаванд:
+   онҳо positioned ҳастанд → `::before` дар онҳо ҳам кор мекунад ВА
+   `position:relative`-и иловагӣ онҳоро аз ҷараён мебаровард
+   (масалан SidebarMenu `fixed` → фазои холии 487px дар саҳифа). */
+html.winter [data-snow]:not(.w-tile-cap):not(.fixed):not(.absolute):not(.sticky),
 html.winter.winter-button-caps .btn,
 html.winter.winter-button-caps .btn-primary,
 html.winter.winter-button-caps .ck-confirm-btn,
