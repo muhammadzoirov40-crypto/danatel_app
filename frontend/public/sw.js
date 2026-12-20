@@ -11,7 +11,7 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v37"; // v37 (21.12.2026): cache-bust барои voucher-lite кабуди Free Fire
+const CACHE = "donatshop-v38"; // v38 (21.12.2026): ассети нави кабуди voucher-lite
 // v31 (03.12.2026): BonusCard redesign + game toggle. v1–v19 пок мешаванд
 // (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
