@@ -535,6 +535,7 @@ export default function OrderPage() {
                   type="button"
                   onClick={() => setShowReceiptModal(false)}
                   aria-label={t("close")}
+                  data-snow="button"
                   className="grid place-items-center w-8 h-8 shrink-0 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 transition"
                 >
                   <Ic icon={X} />
@@ -557,6 +558,7 @@ export default function OrderPage() {
                 />
                 <label
                   htmlFor="receipt-modal-file"
+                  data-snow="button"
                   className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/60 px-4 py-7 text-center cursor-pointer transition hover:border-emerald-400 hover:bg-emerald-50 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-2"
                 >
                   <Ic
@@ -611,6 +613,7 @@ export default function OrderPage() {
                 <button
                   type="button"
                   onClick={() => setShowReceiptModal(false)}
+                  data-snow="button"
                   className="w-full sm:flex-1 sm:min-w-0 inline-flex items-center justify-center px-4 py-3 rounded-xl text-sm font-bold text-slate-600 bg-white border-2 border-slate-200 hover:border-slate-300 transition active:scale-[0.98]"
                 >
                   {t("notNow")}
@@ -619,6 +622,7 @@ export default function OrderPage() {
                   type="button"
                   onClick={sendReceipt}
                   disabled={sending || !receiptFile}
+                  data-snow="button"
                   className="w-full sm:flex-[1.4] sm:min-w-0 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 transition active:scale-[0.98] disabled:opacity-60"
                 >
                   {sending ? (
