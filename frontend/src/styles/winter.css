@@ -420,6 +420,16 @@ html:has(.app-suspense-fb) .w-drift-zone {
   visibility: hidden;
 }
 
+/* 📉 20.12.2026 (талаби соҳиб «scroli poyonro nest kun ziyotixay» —
+   идомаи ислоҳи 08.12.2026): ҳангоми кушодани корти пардохт
+   (`body.order-form`) навигатсияи поёнӣ ПИНҲОН аст → фосилаи
+   `pb-84`-и сугроб лозим НЕСТ (фазои холӣ дар поён). Сугроб дар ҷои
+   худ мемонад, танҳо padding сифр мешавад. Дар browse (навори
+   `fixed bottom-3`) фосила мемонад → корти охирин пӯшида нашавад. */
+body.order-form .w-drift-zone {
+  padding-bottom: 0 !important;
+}
+
 .w-drift {
   display: none;
   width: 100%;

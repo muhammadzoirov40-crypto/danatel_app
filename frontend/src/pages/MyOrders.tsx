@@ -127,7 +127,9 @@ export default function MyOrders() {
   return (
     <div className="profile-soft min-h-[calc(100vh-4rem)]">
       <StickyHeader title={t("myOrders")} />
-      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pt-8 md:pb-8">
+      {/* 📉 20.12.2026: pb-и мобилӣ (88px) ДУБОР бо pb-84-и сугроб мешуд
+          → фазои холӣ дар поён. Десктоп: md:pb-8 ҳамон мемонад. */}
+      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8 md:pb-8">
         <div className="hidden items-center gap-2.5 flex-wrap md:flex">
           <BackButton iconOnly />
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">{t("myOrders")}</h1>
