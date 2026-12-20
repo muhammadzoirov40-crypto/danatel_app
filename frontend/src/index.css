@@ -457,6 +457,7 @@ html[data-anim="off"] .auth-logo {
   min-height: 100dvh;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background: #050914;
+  align-items: flex-end;
 }
 .auth-bg {
   background:
@@ -478,7 +479,7 @@ html[data-anim="off"] .auth-logo {
   background: radial-gradient(ellipse at center, rgba(78, 141, 255, .26) 0%, rgba(57, 104, 232, .12) 28%, transparent 67%);
   filter: blur(18px);
 }
-.auth-wrap { max-width: 420px; width: 100%; margin-top: -2vh; }
+.auth-wrap { max-width: 420px; width: 100%; margin: auto auto 2vh; }
 .auth-card {
   padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none;
   display: flex; flex-direction: column; align-items: stretch;
