@@ -95,18 +95,18 @@ body:has(.auth-page) {
   min-height: 100dvh;
   height: 100dvh;
   overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow-y: hidden;
+  overscroll-behavior: none;
 }
 .auth-page.auth-scrollable {
-  overflow-y: auto;
+  overflow: hidden;
 }
 .auth-page .auth-card {
   max-height: none;
   overflow: visible;
 }
 .auth-page.auth-scrollable .auth-card {
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 /* 📐 Responsive (max-height: 700px) */
