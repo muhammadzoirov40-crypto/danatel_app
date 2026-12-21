@@ -41,6 +41,7 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))
     username: Mapped[str | None] = mapped_column(String(64))
     full_name: Mapped[str | None] = mapped_column(String(128))
+    avatar_url: Mapped[str | None] = mapped_column(String(512))
     language: Mapped[str] = mapped_column(String(5), default="tj")
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
 

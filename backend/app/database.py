@@ -356,6 +356,7 @@ def _column_ddl(table: str, col: str) -> str | None:
     ("penalty_rounds", "idempotency_key"): "ALTER TABLE penalty_rounds ADD COLUMN idempotency_key VARCHAR(64)",
         ("users", "email"): "ALTER TABLE users ADD COLUMN email VARCHAR(255)",
         ("users", "email_verified"): "ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT 0",
+        ("users", "avatar_url"): "ALTER TABLE users ADD COLUMN avatar_url VARCHAR(512)",
         ("orders", "client_token"): "ALTER TABLE orders ADD COLUMN client_token VARCHAR(64)",
         ("orders", "payment_method"): "ALTER TABLE orders ADD COLUMN payment_method VARCHAR(32) DEFAULT 'dc_wallet'",
         ("orders", "user_id"): "ALTER TABLE orders ADD COLUMN user_id INTEGER",

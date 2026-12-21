@@ -200,6 +200,13 @@ def _apple_error_redirect() -> RedirectResponse:
     return redirect
 
 
+def _github_error_redirect() -> RedirectResponse:
+    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login?error=github"
+    redirect = RedirectResponse(target, status_code=303)
+    redirect.delete_cookie("github_oauth_state")
+    return redirect
+
+
 def _decode_apple_state(value: str) -> dict[str, str]:
     try:
         data = jwt.decode(value, settings.SECRET_KEY, algorithms=["HS256"])
@@ -251,6 +258,36 @@ def apple_start(request: Request):
     response = RedirectResponse("https://appleid.apple.com/auth/authorize?" + urlencode(params))
     response.set_cookie(
         "apple_login_state",
+        state,
+        max_age=600,
+        httponly=True,
+        secure=(settings.AUTH_PUBLIC_BASE_URL or "").startswith("https://"),
+        samesite="lax",
+    )
+    return response
+
+
+@router.get("/github/start")
+def github_start():
+    if not settings.GITHUB_CLIENT_ID or not settings.GITHUB_REDIRECT_URI:
+        return _github_error_redirect()
+    verifier = secrets.token_urlsafe(48)
+    challenge = hashlib.sha256(verifier.encode()).digest()
+    import base64
+    challenge_b64 = base64.urlsafe_b64encode(challenge).rstrip(b"=").decode()
+    state = _state("github", settings.GITHUB_REDIRECT_URI, verifier)
+    params = {
+        "client_id": settings.GITHUB_CLIENT_ID,
+        "redirect_uri": settings.GITHUB_REDIRECT_URI,
+        "response_type": "code",
+        "scope": "read:user user:email",
+        "state": state,
+        "code_challenge": challenge_b64,
+        "code_challenge_method": "S256",
+    }
+    response = RedirectResponse("https://github.com/login/oauth/authorize?" + urlencode(params))
+    response.set_cookie(
+        "github_oauth_state",
         state,
         max_age=600,
         httponly=True,
@@ -382,6 +419,91 @@ async def apple_callback(request: Request, db: Session = Depends(get_db)):
     except Exception:
         logger.exception("Apple callback failed unexpectedly")
         return _apple_error_redirect()
+
+
+@router.get("/github/callback")
+async def github_callback(request: Request, db: Session = Depends(get_db)):
+    try:
+        payload = dict(request.query_params)
+        if payload.get("error"):
+            logger.info("GitHub login cancelled or rejected: %s", payload.get("error"))
+            return _github_error_redirect()
+        state = str(payload.get("state") or "")
+        expected_state = request.cookies.get("github_oauth_state")
+        if not state or not expected_state or not hmac.compare_digest(state, expected_state):
+            logger.warning("GitHub login state mismatch")
+            return _github_error_redirect()
+        state_data = _decode_state(state, "github")
+        code = str(payload.get("code") or "")
+        if not code or not settings.GITHUB_CLIENT_ID or not settings.GITHUB_CLIENT_SECRET:
+            logger.warning("GitHub callback missing code or backend credentials")
+            return _github_error_redirect()
+        async with httpx.AsyncClient(timeout=15) as client:
+            token_res = await client.post(
+                "https://github.com/login/oauth/access_token",
+                data={
+                    "client_id": settings.GITHUB_CLIENT_ID,
+                    "client_secret": settings.GITHUB_CLIENT_SECRET,
+                    "code": code,
+                    "redirect_uri": state_data["redirect_uri"],
+                    "code_verifier": state_data["verifier"],
+                },
+                headers={"Accept": "application/json"},
+            )
+            if token_res.status_code >= 400:
+                logger.warning("GitHub token exchange failed with status %s", token_res.status_code)
+                return _github_error_redirect()
+            token_data = token_res.json()
+            access = str(token_data.get("access_token") or "")
+            if not access:
+                logger.warning("GitHub token response did not contain access_token")
+                return _github_error_redirect()
+            auth_headers = {"Authorization": f"Bearer {access}", "Accept": "application/vnd.github+json"}
+            profile_res = await client.get("https://api.github.com/user", headers=auth_headers)
+            profile_res.raise_for_status()
+            profile = profile_res.json()
+            emails_res = await client.get("https://api.github.com/user/emails", headers=auth_headers)
+            emails_res.raise_for_status()
+            emails = emails_res.json()
+        verified = next((item for item in emails if item.get("primary") and item.get("verified")), None)
+        email = str((verified or {}).get("email") or "").strip().lower()
+        if not email:
+            logger.warning("GitHub account has no confirmed primary email")
+            return _github_error_redirect()
+        github_id = str(profile.get("id") or "")
+        if not github_id:
+            logger.warning("GitHub profile did not contain an id")
+            return _github_error_redirect()
+        # GitHub profile data are read only from the verified API response. The stable
+        # GitHub ID is stored in AuthIdentity; name/login remain in the user profile.
+        user = _provider_user(
+            db,
+            "github",
+            github_id,
+            email,
+            verified=True,
+            name=profile.get("name") or profile.get("login"),
+        )
+        changed = False
+        if profile.get("login") and user.username != str(profile["login"])[:64]:
+            user.username = str(profile["login"])[:64]
+            changed = True
+        avatar_url = str(profile.get("avatar_url") or "").strip()[:512] or None
+        if user.avatar_url != avatar_url:
+            user.avatar_url = avatar_url
+            changed = True
+        if changed:
+            db.commit()
+        target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
+        redirect = RedirectResponse(target + "#token=" + _token(user), status_code=303)
+        redirect.delete_cookie("github_oauth_state")
+        return redirect
+    except (JWTError, ValueError, KeyError, httpx.HTTPError) as exc:
+        logger.warning("GitHub callback validation failed: %s", type(exc).__name__)
+        return _github_error_redirect()
+    except Exception:
+        logger.exception("GitHub callback failed unexpectedly")
+        return _github_error_redirect()
 
 
 @router.get("/{provider}/callback")

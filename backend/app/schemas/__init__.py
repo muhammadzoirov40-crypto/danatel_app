@@ -77,6 +77,7 @@ class UserOut(BaseModel):
     email_verified: bool = False
     username: str | None = None
     full_name: str | None = None
+    avatar_url: str | None = None
     language: str = "tj"
     is_admin: bool = False
     # 💰 Баланси ҷорӣ бо сомонӣ
