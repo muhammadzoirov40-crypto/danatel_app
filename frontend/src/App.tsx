@@ -167,7 +167,7 @@ export default function App() {
       // бе try/catch эффект мекушад → React тамоми саҳифаро мебарорад.
       if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
       navigator.serviceWorker
-        .register("/sw.js?rev=39", { scope: "/", updateViaCache: "none" })
+        .register("/sw.js?rev=40", { scope: "/", updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           /* иҷозати насб додан нашуд → бе PWA ҳам кор мекунад */
