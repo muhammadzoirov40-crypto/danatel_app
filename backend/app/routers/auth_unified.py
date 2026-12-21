@@ -265,7 +265,10 @@ def telegram_login(payload: dict, request: Request, response: Response, db: Sess
         payload = dict(parse_qsl(str(payload["init_data"]), keep_blank_values=True))
     data = {str(k): str(v) for k, v in payload.items() if k not in {"hash", "state"}}
     received = str(payload.get("hash") or "")
-    auth_date = int(data.get("auth_date") or 0)
+    try:
+        auth_date = int(data.get("auth_date") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=403, detail="telegram_auth_invalid")
     if not bot_token or not received or time.time() - auth_date > 300:
         raise HTTPException(status_code=403, detail="telegram_auth_invalid")
     check = "\n".join(f"{k}={data[k]}" for k in sorted(data))
