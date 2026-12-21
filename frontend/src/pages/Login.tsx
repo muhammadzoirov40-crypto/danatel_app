@@ -86,6 +86,7 @@ export default function Login() {
         <button className="auth-provider auth-provider-email" type="button" onClick={openEmail} disabled={loading}><Mail size={20} /><span>Continue with email</span>{badge("email")}</button>
       </div>
       {error && !sheetOpen && <div className="auth-error auth-page-error" role="alert">{error}</div>}
+      <div className="auth-links"><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a></div>
     </div></section>
     {sheetOpen && <div className="auth-sheet-backdrop" role="presentation" onMouseDown={closeSheet}><section className="auth-sheet" role="dialog" aria-modal="true" aria-labelledby="email-sheet-title" onMouseDown={(event) => event.stopPropagation()}>
       <button className="auth-sheet-close" type="button" onClick={closeSheet} aria-label="Close"><X size={20} /></button>
