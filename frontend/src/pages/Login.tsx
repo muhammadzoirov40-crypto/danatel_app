@@ -74,11 +74,9 @@ export default function Login() {
   };
   const badge = (provider: Provider) => lastProvider === provider ? <span className="auth-last-used">Last used</span> : null;
 
-  return <main className="auth-page" aria-labelledby="login-title">
+  return <main className="auth-page" aria-label="Login">
     <div className="auth-bg" aria-hidden="true" />
     <section className="auth-wrap"><div className="auth-card">
-      <div className="auth-logo-wrap"><img src="/icons/donatshop-logo.png" alt="Donat.shop" className="auth-logo" /></div>
-      <h1 id="login-title" className="auth-title">Donat.shop</h1>
       <div className="auth-providers" aria-label="Sign-in methods">
         <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("google")} disabled={loading}><ProviderIcon provider="google" /><span>Continue with Google</span>{badge("google")}</button>
         <button className="auth-provider auth-provider-light" type="button" onClick={() => void telegram()} disabled={loading}><ProviderIcon provider="telegram" /><span>Continue with Telegram</span>{badge("telegram")}</button>
@@ -86,7 +84,6 @@ export default function Login() {
         <button className="auth-provider auth-provider-email" type="button" onClick={openEmail} disabled={loading}><Mail size={20} /><span>Continue with email</span>{badge("email")}</button>
       </div>
       {error && !sheetOpen && <div className="auth-error auth-page-error" role="alert">{error}</div>}
-      <div className="auth-links"><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a></div>
     </div></section>
     {sheetOpen && <div className="auth-sheet-backdrop" role="presentation" onMouseDown={closeSheet}><section className="auth-sheet" role="dialog" aria-modal="true" aria-labelledby="email-sheet-title" onMouseDown={(event) => event.stopPropagation()}>
       <button className="auth-sheet-close" type="button" onClick={closeSheet} aria-label="Close"><X size={20} /></button>
