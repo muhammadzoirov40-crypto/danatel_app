@@ -449,8 +449,7 @@ html[data-anim="off"] .auth-logo {
 .auth-secondary { --btn-bg: transparent; --btn-fg: var(--auth-link); --btn-border: var(--auth-input-border); }
 
 /* Every provider keeps its foreground/background pair together. */
-.auth-provider span,
-.auth-provider svg { color: inherit; -webkit-text-fill-color: currentColor; }
+.auth-provider > :not(.auth-last-used) { color: inherit; -webkit-text-fill-color: currentColor; }
 
 @media (hover: hover) {
   .auth-provider:not(:disabled):hover,
@@ -576,7 +575,25 @@ html[data-anim="off"] .auth-logo {
   -webkit-text-fill-color: var(--btn-fg);
 }
 .auth-provider-icon { width: 20px; height: 20px; object-fit: contain; flex: 0 0 20px; }
-.auth-last-used { position: absolute; top: -9px; right: 14px; z-index: 2; border: 1px solid rgba(126, 154, 255, .35); border-radius: 999px; background: #151d36; color: #b9c8ff; padding: 3px 9px; font-size: 10px; font-weight: 700; line-height: 1.1; }
+.auth-provider .auth-last-used {
+  position: absolute;
+  top: -9px;
+  right: 18px;
+  z-index: 2;
+  min-height: 20px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 999px;
+  background: #1b2550;
+  color: #e6ecff;
+  -webkit-text-fill-color: #e6ecff;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .auth-page-error { margin-top: 14px; }
 .auth-links { display: flex; justify-content: center; gap: 18px; margin-top: 24px; font-size: 12px; }
 .auth-links a { color: rgba(218, 227, 255, .55); text-decoration: none; }
