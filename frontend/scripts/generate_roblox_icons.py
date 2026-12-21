@@ -4,6 +4,19 @@ No third-party artwork is used here.  The icons are deliberately simple
 project artwork: a Robux-style diamond, a coin stack, and a readable amount.
 The output is deterministic RGBA PNG (256x256) and is copied to the frontend
 public assets directory by this script.
+
+Единая сетка композиции (координаты — в единицах итогового 256×256):
+
+  * линия основания стопки, боковые поля и полоса подписи — фиксированы,
+    поэтому все 17 иконок имеют одинаковые поля по краям и одинаковую
+    высоту подписи → в сетке карточек они выровнены;
+  * стопка растёт ВВЕРХ от линии основания (выше номинал → выше стопка);
+  * подпись номинала стоит ПОД стопкой с зазором — раньше она рисовалась
+    внутри стопки (`top_y + 31`) и налезала на монеты у крупных номиналов,
+    из-за чего подписи убрали. Теперь коллизия невозможна.
+
+Подпись рисуется системным жирным TTF через Pillow (Arial/Segoe/DejaVu);
+если Pillow или шрифт недоступны — встроенный пиксельный шрифт проекта.
 """
 
 from __future__ import annotations
@@ -39,6 +52,72 @@ DIGITS = {
     "8": ("111", "101", "101", "111", "101", "101", "111"),
     "9": ("111", "101", "101", "111", "001", "001", "111"),
 }
+
+# --- Единая сетка композиции (единицы = итоговый холст 256×256) ---
+GROUND_Y = 150        # линия основания стопки — одинакова для всех иконок
+COIN_H = 9            # высота одной монеты (output units)
+BAND_TOP = 176        # верх полосы подписи номинала
+BAND_H = 48           # высота полосы подписи (нижнее поле = 256 - 224 = 32)
+BAND_MAX_W = 140      # максимальная ширина подписи (стопка занимает 148)
+INK = (37, 99, 235, 255)  # = синий монеты: читается и на светлом, и на тёмном фоне
+
+# Жирные TTF по умолчанию (Windows / Linux / macOS) — порядок не важен.
+FONT_CANDIDATES = (
+    r"C:\Windows\Fonts\arialbd.ttf",
+    r"C:\Windows\Fonts\segoeuib.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+)
+
+
+def font_path() -> str | None:
+    """Первый существующий жирный TTF для подписи номинала (или None)."""
+    for raw in FONT_CANDIDATES:
+        p = Path(raw)
+        if p.exists():
+            return str(p)
+    return None
+
+
+def stamp_amount(pixels: bytes, amount: int, ttf: str) -> bytes | None:
+    """Подпись номинала в фиксированной полосе (Pillow, сглаживание AA).
+
+    Возвращает None, если Pillow/шрифт недоступен → вызывающий код
+    использует встроенный пиксельный шрифт проекта.
+    """
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        return None
+
+    text = str(amount)
+    img = Image.frombytes("RGBA", (SIZE, SIZE), pixels)
+    draw = ImageDraw.Draw(img)
+    # Подбор кегля: цифры должны уместиться в полосе по высоте и ширине.
+    size = int(BAND_H / 0.72)  # cap-height ≈ 0.72 em
+    font = None
+    bbox = None
+    while size >= 12:
+        try:
+            font = ImageFont.truetype(ttf, size)
+            bbox = draw.textbbox((0, 0), text, font=font)
+        except OSError:
+            return None
+        if (bbox[2] - bbox[0]) <= BAND_MAX_W and (bbox[3] - bbox[1]) <= BAND_H:
+            break
+        size -= 2
+    else:
+        return None
+    if font is None or bbox is None:
+        return None
+    # Центрируем глифы и по горизонтали, и по вертикали внутри полосы.
+    w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    x = (SIZE - w) / 2 - bbox[0]
+    y = BAND_TOP + (BAND_H - h) / 2 - bbox[1]
+    draw.text((x, y), text, font=font, fill=INK)
+    return img.tobytes()
+
 
 
 def blend(dst: tuple[int, int, int, int], src: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
@@ -131,20 +210,37 @@ def png_rgba(path: Path, pixels: bytes) -> None:
 def make_icon(amount: int) -> bytes:
     c = Canvas()
     stack = STACKS[amount]
-    top_y = 83 * SCALE
-    coin_h = 11 * SCALE
+    ground = GROUND_Y * SCALE          # фиксированная линия основания
+    coin_h = COIN_H * SCALE
     left, right = 54 * SCALE, 202 * SCALE
     # Soft shadow keeps the transparent icon grounded without a background.
-    c.ellipse(128 * SCALE, (top_y + stack * coin_h + 7 * SCALE), 72 * SCALE, 10 * SCALE, (15, 43, 92, 30))
+    c.ellipse(128 * SCALE, ground + 7 * SCALE, 72 * SCALE, 10 * SCALE, (15, 43, 92, 30))
+    # Стопка растёт вверх от линии основания: level 0 — нижняя монета.
     for level in range(stack):
-        y = top_y + (stack - level - 1) * coin_h
+        y = ground - (level + 1) * coin_h
         c.rect(left, int(y), right, int(y + coin_h), (37, 99, 235, 255))
         c.ellipse(128 * SCALE, y, 74 * SCALE, 18 * SCALE, (96, 165, 250, 255))
         c.ellipse(128 * SCALE, y - 2 * SCALE, 66 * SCALE, 14 * SCALE, (219, 234, 254, 255))
         c.ellipse(128 * SCALE, y - 2 * SCALE, 66 * SCALE, 14 * SCALE, (37, 99, 235, 255))
     # Highlight and Robux-style diamond on the top coin.
+    top_y = ground - stack * coin_h
     c.ellipse(128 * SCALE, top_y - 2 * SCALE, 66 * SCALE, 14 * SCALE, (219, 234, 254, 255))
     c.diamond(128 * SCALE, int(top_y - 2 * SCALE), 14 * SCALE, (37, 99, 235, 255))
+
+    pixels = downsample(c)
+    ttf = font_path()
+    if ttf:
+        stamped = stamp_amount(pixels, amount, ttf)
+        if stamped is not None:
+            return stamped
+    # Фолбэк (нет Pillow/шрифта): пиксельный шрифт проекта — до даунсэмпла.
+    c.number(
+        amount,
+        128 * SCALE,
+        (BAND_TOP * SCALE) + (BAND_H * SCALE) // 2,
+        max(1, (BAND_H * SCALE) // 7),
+        INK,
+    )
     return downsample(c)
 
 

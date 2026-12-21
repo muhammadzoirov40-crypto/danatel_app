@@ -1,0 +1,798 @@
+[
+ {
+  "tag": "before",
+  "page": "/game/roblox",
+  "w": 320,
+  "dpr": 1,
+  "shot": "before-roblox-320.png",
+  "cls": 2e-05,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    70,
+    70
+   ],
+   "objectFit": "cover",
+   "rect": [
+    28,
+    82,
+    70,
+    70
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/game/roblox",
+  "w": 375,
+  "dpr": 1,
+  "shot": "before-roblox-375.png",
+  "cls": 1e-05,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    81,
+    81
+   ],
+   "objectFit": "cover",
+   "rect": [
+    32,
+    94,
+    81,
+    81
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": [],
+  "product_imgs": [
+   {
+    "src": "/assets/products/96293da6c04f47b3b1b4.webp",
+    "alt": "10 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     310,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/01d2072d34913cdfd8c6.webp",
+    "alt": "20 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     410,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/eb23a21d22b2871663e5.webp",
+    "alt": "30 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     510,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/7bad746e1f2f877bf627.webp",
+    "alt": "40 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     610,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/66938e01b8f80ff41169.webp",
+    "alt": "50 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     710,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/0c57b9783f6db1f69095.webp",
+    "alt": "100 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     810,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/bdabfb31139b67f5338d.webp",
+    "alt": "200 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     910,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/c89813ab7f04c05bbd67.webp",
+    "alt": "300 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1010,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/dd8f6e4c380ec2b37710.webp",
+    "alt": "400 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1109,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/d00f215fe1300098ef61.webp",
+    "alt": "500 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1209,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/87adfa45f04f87271ad6.webp",
+    "alt": "600 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1309,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/6a862313ec0058b5a7a6.webp",
+    "alt": "700 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1409,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/5a8a1ccbef5e42d15831.webp",
+    "alt": "800 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1509,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/e4db71b57021858a6315.webp",
+    "alt": "900 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1609,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/94102f99ab952b60688e.webp",
+    "alt": "1 000 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1709,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/e1d850809bad3f1d5e8e.webp",
+    "alt": "2 000 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1809,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/products/719685cd695cd7424a56.webp",
+    "alt": "5 000 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1909,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   }
+  ]
+ },
+ {
+  "tag": "before",
+  "page": "/game/roblox",
+  "w": 414,
+  "dpr": 1,
+  "shot": "before-roblox-414.png",
+  "cls": 1e-05,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    85,
+    85
+   ],
+   "objectFit": "cover",
+   "rect": [
+    34,
+    99,
+    85,
+    85
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/game/roblox",
+  "w": 1366,
+  "dpr": 1,
+  "shot": "before-roblox-1366.png",
+  "cls": 0.00017,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    112,
+    112
+   ],
+   "display": [
+    119,
+    119
+   ],
+   "objectFit": "cover",
+   "rect": [
+    122,
+    248,
+    119,
+    119
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/game/roblox",
+  "w": 320,
+  "dpr": 2,
+  "shot": "before-roblox-320x2.png",
+  "cls": 0.00013,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    70,
+    70
+   ],
+   "objectFit": "cover",
+   "rect": [
+    28,
+    82,
+    70,
+    70
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/game/roblox",
+  "w": 375,
+  "dpr": 2,
+  "shot": "before-roblox-375x2.png",
+  "cls": 0,
+  "products": 17,
+  "totalImgs": 21,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    81,
+    81
+   ],
+   "objectFit": "cover",
+   "rect": [
+    32,
+    94,
+    81,
+    81
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/",
+  "w": 320,
+  "dpr": 1,
+  "shot": "before-home-320.png",
+  "cls": 0.0706,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    76,
+    76
+   ],
+   "display": [
+    65,
+    65
+   ],
+   "objectFit": "cover",
+   "rect": [
+    241,
+    961,
+    65,
+    65
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/",
+  "w": 375,
+  "dpr": 1,
+  "shot": "before-home-375.png",
+  "cls": 0.0659,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    90,
+    90
+   ],
+   "display": [
+    77,
+    77
+   ],
+   "objectFit": "cover",
+   "rect": [
+    282,
+    1010,
+    77,
+    77
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/",
+  "w": 414,
+  "dpr": 1,
+  "shot": "before-home-414.png",
+  "cls": 0.06384,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    99,
+    99
+   ],
+   "display": [
+    85,
+    85
+   ],
+   "objectFit": "cover",
+   "rect": [
+    312,
+    1021,
+    85,
+    85
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/",
+  "w": 1366,
+  "dpr": 1,
+  "shot": "before-home-1366.png",
+  "cls": 0.03565,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    118,
+    118
+   ],
+   "display": [
+    113,
+    113
+   ],
+   "objectFit": "cover",
+   "rect": [
+    1030,
+    932,
+    113,
+    113
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/",
+  "w": 320,
+  "dpr": 2,
+  "shot": "before-home-320x2.png",
+  "cls": 0.07122,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    76,
+    76
+   ],
+   "display": [
+    65,
+    65
+   ],
+   "objectFit": "cover",
+   "rect": [
+    241,
+    961,
+    65,
+    65
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "before",
+  "page": "/",
+  "w": 375,
+  "dpr": 2,
+  "shot": "before-home-375x2.png",
+  "cls": 0.06594,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/thumbs/roblox-144.webp",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    90,
+    90
+   ],
+   "display": [
+    77,
+    77
+   ],
+   "objectFit": "cover",
+   "rect": [
+    282,
+    1010,
+    77,
+    77
+   ],
+   "ok": true,
+   "srcset": "/thumbs/roblox-144.webp 144w, /thumbs/roblox-288.webp 288w"
+  },
+  "ext_images": [],
+  "errors": []
+ }
+]
