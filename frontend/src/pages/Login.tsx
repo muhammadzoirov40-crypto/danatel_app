@@ -80,6 +80,7 @@ export default function Login() {
       <div className="auth-logo-wrap"><img src="/icons/donatshop-logo.png" alt="Donatshop" className="auth-logo" /></div>
       <h1 id="login-title" className="auth-title">Donatshop</h1>
       <p className="auth-subtitle">Sign in to continue</p>
+      <p className="auth-provider-hint">Choose a sign-in method</p>
       <div className="auth-providers" aria-label="Sign-in methods">
         <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("google")} disabled={loading}><ProviderIcon provider="google" /><span>Continue with Google</span>{badge("google")}</button>
         <button className="auth-provider auth-provider-light" type="button" onClick={() => void telegram()} disabled={loading}><ProviderIcon provider="telegram" /><span>Continue with Telegram</span>{badge("telegram")}</button>

@@ -504,6 +504,7 @@ html[data-anim="off"] .auth-logo {
 .auth-logo { height: 82px; margin-bottom: 4px; filter: drop-shadow(0 0 24px rgba(76, 133, 255, .7)); }
 .auth-title { font-size: 28px; letter-spacing: -.03em; margin: 0; }
 .auth-subtitle { color: rgba(218, 227, 255, .62); margin: 4px 0 28px; }
+.auth-provider-hint { margin: -12px 0 12px; color: rgba(218, 227, 255, .72); font-size: 13px; text-align: center; }
 .auth-providers { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .auth-provider {
   position: relative; min-height: 52px; height: 52px; border-radius: 999px; padding: 0 20px;
