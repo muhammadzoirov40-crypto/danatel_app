@@ -77,8 +77,8 @@ export default function Login() {
   return <main className="auth-page" aria-labelledby="login-title">
     <div className="auth-bg" aria-hidden="true" />
     <section className="auth-wrap"><div className="auth-card">
-      <div className="auth-logo-wrap"><img src="/icons/donatshop-logo.png" alt="Donatshop" className="auth-logo" /></div>
-      <h1 id="login-title" className="auth-title">Donatshop</h1>
+      <div className="auth-logo-wrap"><img src="/icons/donatshop-logo.png" alt="Donat.shop" className="auth-logo" /></div>
+      <h1 id="login-title" className="auth-title">Donat.shop</h1>
       <p className="auth-subtitle">Sign in to continue</p>
       <p className="auth-provider-hint">Choose a sign-in method</p>
       <div className="auth-providers" aria-label="Sign-in methods">
