@@ -493,6 +493,11 @@ export const api = {
       "/auth/telegram",
       { method: "POST", body: JSON.stringify({ init_data }) },
     ),
+  telegramWidgetLogin: (payload: Record<string, string>) =>
+    request<{ access_token: string; is_admin: boolean }>(
+      "/auth/telegram",
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
   login: async (phone: string, password: string) => {
     const res = await request<{ access_token: string; is_admin: boolean }>(
       "/auth/login",

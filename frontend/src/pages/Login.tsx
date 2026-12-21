@@ -22,7 +22,7 @@ export default function Login() {
   const [codeStep, setCodeStep] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => params.get("error") === "telegram" ? "Не удалось войти через Telegram. Попробуйте ещё раз." : "");
   const [seconds, setSeconds] = useState(0);
   const [lastProvider, setLastProvider] = useState<Provider | null>(() => {
     try { return localStorage.getItem(LAST_PROVIDER_KEY) as Provider | null; } catch { return null; }

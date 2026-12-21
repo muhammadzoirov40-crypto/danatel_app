@@ -27,6 +27,7 @@ const OrderPage = lazy(() => retryImport(() => import("./pages/OrderPage")));
 const Admin = lazy(() => retryImport(() => import("./pages/admin/Admin")));
 
 const Login = lazy(() => retryImport(() => import("./pages/Login")));
+const TelegramCallback = lazy(() => retryImport(() => import("./pages/TelegramCallback")));
 const MyOrders = lazy(() => retryImport(() => import("./pages/MyOrders")));
 const Profile = lazy(() => retryImport(() => import("./pages/Profile")));
 const Penalty = lazy(() => retryImport(() => import("./pages/Penalty")));
@@ -113,6 +114,7 @@ function AppShell() {
               <Route path="/order/:id" element={<OrderPage />} />
 
               <Route path="/login" element={<Login />} />
+              <Route path="/auth/telegram/callback" element={<TelegramCallback />} />
 
               <Route path="/profile" element={<Profile />} />
               {/* 📦 Фармоишҳои ман — саҳифаи алоҳида (аз сарлавҳа) */}

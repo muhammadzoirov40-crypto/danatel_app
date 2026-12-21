@@ -38,6 +38,36 @@ GOOGLE_REDIRECT_URI=https://dcn709.dcn.tj/api/auth/google/callback
 http://localhost:8000/api/auth/google/callback
 ```
 
+## Telegram Login Widget
+
+Ин лоиҳа ҷараёни Widget-ро истифода мебарад: Telegram натиҷаи имзошударо дар
+`#tgAuthResult` ба callback-и frontend мефиристад. Frontend fragment-ро фавран
+аз URL тоза карда, payload-ро ба `POST /api/auth/telegram` мефиристад.
+
+Callback-и Telegram бояд ба frontend ишора кунад:
+
+```text
+https://dcn709.dcn.tj/auth/telegram/callback
+```
+
+Дар `@BotFather` бо `/setdomain` домени `dcn709.dcn.tj`-ро пайваст кунед. Дар
+`backend/.env`:
+
+```env
+TELEGRAM_LOGIN_BOT_ID=<bot-id>
+TELEGRAM_LOGIN_REDIRECT_URI=https://dcn709.dcn.tj/auth/telegram/callback
+```
+
+`GET /api/auth/telegram/start` барои ҳар кӯшиши вуруд `state`-и криптографии яккарата
+месозад, онро дар cookie-и HttpOnly барои 10 дақиқа нигоҳ медорад ва ба `return_to`
+мефиристад. Callback-и frontend fragment-ро фавран бо `history.replaceState` тоза карда,
+`tgAuthResult` ва `state`-ро ба `POST /api/auth/telegram` мефиристад. Backend аввал
+`state`-ро муқоиса карда cookie-ро нест мекунад, баъд имзои Telegram, `auth_date` ва
+муҳофизати такрориро месанҷад. Fragment ҳеҷ гоҳ log ё analytics намешавад.
+
+Санҷиши имзо, `auth_date` ва replay дар backend иҷро мешавад; fragment ва
+payload дар frontend log ё analytics сабт намешавад.
+
 ## Эзоҳи амниятӣ
 
 `Client Secret`, SMTP password ва дигар secret-ҳоро дар Git ё чат нагузоред.

@@ -9,7 +9,7 @@ from datetime import timedelta
 from urllib.parse import parse_qsl, urlencode
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from jose import JWTError, jwt
 from sqlalchemy import func, select
@@ -189,6 +189,14 @@ def oauth_start(provider: str):
     return RedirectResponse(f"{auth}?{urlencode(params)}")
 
 
+@router.get("/telegram/callback")
+def telegram_callback():
+    # Widget натиҷаро дар URL fragment мефиристад; fragment ба server намерасад.
+    # Callback-и асосӣ дар frontend онро мехонад ва ба POST /telegram мефиристад.
+    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login?error=telegram"
+    return RedirectResponse(target)
+
+
 @router.get("/{provider}/callback")
 async def oauth_callback(provider: str, code: str, state: str, db: Session = Depends(get_db)):
     if provider not in {"google", "github"}:
@@ -226,25 +234,36 @@ def telegram_start():
     if not settings.TELEGRAM_LOGIN_BOT_ID or not settings.TELEGRAM_LOGIN_REDIRECT_URI:
         raise HTTPException(status_code=503, detail="telegram_login_not_configured")
     origin = settings.AUTH_PUBLIC_BASE_URL or ""
-    params = {"bot_id": settings.TELEGRAM_LOGIN_BOT_ID, "origin": origin, "embed": "0", "return_to": settings.TELEGRAM_LOGIN_REDIRECT_URI}
-    return RedirectResponse("https://oauth.telegram.org/auth?" + urlencode(params))
-
-
-@router.get("/telegram/callback")
-def telegram_callback(request: Request, db: Session = Depends(get_db)):
-    result = telegram_login(dict(request.query_params), request, db)
-    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
-    return RedirectResponse(target + "#token=" + result.access_token)
+    state = secrets.token_urlsafe(32)
+    separator = "&" if "?" in settings.TELEGRAM_LOGIN_REDIRECT_URI else "?"
+    return_to = f"{settings.TELEGRAM_LOGIN_REDIRECT_URI}{separator}{urlencode({'state': state})}"
+    params = {"bot_id": settings.TELEGRAM_LOGIN_BOT_ID, "origin": origin, "embed": "0", "return_to": return_to}
+    response = RedirectResponse("https://oauth.telegram.org/auth?" + urlencode(params))
+    response.set_cookie(
+        "telegram_login_state",
+        state,
+        max_age=600,
+        httponly=True,
+        secure=origin.startswith("https://"),
+        samesite="lax",
+    )
+    return response
 
 
 @router.post("/telegram")
-def telegram_login(payload: dict, request: Request, db: Session = Depends(get_db)) -> Token:
+def telegram_login(payload: dict, request: Request, response: Response, db: Session = Depends(get_db)) -> Token:
     """Telegram Login Widget: hash аз data-check-string санҷида мешавад."""
     bot_token = (settings.TELEGRAM_BOT_TOKEN or "").strip()
     is_mini_app = bool(payload.get("init_data"))
+    callback_state = str(payload.get("state") or "")
+    expected_state = request.cookies.get("telegram_login_state")
+    if not is_mini_app:
+        response.delete_cookie("telegram_login_state")
+        if not expected_state or not callback_state or not hmac.compare_digest(expected_state, callback_state):
+            raise HTTPException(status_code=403, detail="telegram_state_invalid")
     if is_mini_app:
         payload = dict(parse_qsl(str(payload["init_data"]), keep_blank_values=True))
-    data = {str(k): str(v) for k, v in payload.items() if k != "hash"}
+    data = {str(k): str(v) for k, v in payload.items() if k not in {"hash", "state"}}
     received = str(payload.get("hash") or "")
     auth_date = int(data.get("auth_date") or 0)
     if not bot_token or not received or time.time() - auth_date > 300:
