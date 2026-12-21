@@ -166,6 +166,10 @@ def _decode_state(value: str, provider: str) -> dict[str, str]:
 
 @router.get("/{provider}/start")
 def oauth_start(provider: str):
+    # Route-и параметрӣ пеш аз route-и махсуси Telegram сабт мешавад.
+    # Telegram-ро ба handler-и имзошудаи худ равона мекунем, то 404 нашавад.
+    if provider == "telegram":
+        return telegram_start()
     if provider not in {"google", "github"}:
         raise HTTPException(status_code=404, detail="provider_not_found")
     if provider == "google":
