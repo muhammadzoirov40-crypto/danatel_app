@@ -85,7 +85,6 @@ export default function Login() {
         <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("google")} disabled={loading}><ProviderIcon provider="google" /><span>Continue with Google</span>{badge("google")}</button>
         <button className="auth-provider auth-provider-light" type="button" onClick={() => void telegram()} disabled={loading}><ProviderIcon provider="telegram" /><span>Continue with Telegram</span>{badge("telegram")}</button>
         <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("github")} disabled={loading}><ProviderIcon provider="github" /><span>Continue with GitHub</span>{badge("github")}</button>
-        <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("apple")} disabled={loading}><ProviderIcon provider="apple" /><span>Continue with Apple</span>{badge("apple")}</button>
         <button className="auth-provider auth-provider-email" type="button" onClick={openEmail} disabled={loading}><Mail size={20} /><span>Continue with email</span>{badge("email")}</button>
       </div>
       {error && !sheetOpen && <div className="auth-error auth-page-error" role="alert">{error}</div>}
