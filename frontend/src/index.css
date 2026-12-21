@@ -80,17 +80,23 @@ html {
 }
 
 /* Login бояд дар экранҳои кӯтоҳ ҳам пурра хонда шавад. */
-html:has(.auth-page),
+html:has(.auth-page) {
+  height: 100%;
+  overflow: hidden;
+}
 body:has(.auth-page) {
   min-height: 100dvh;
-  height: auto;
+  height: 100dvh;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: hidden;
   overscroll-behavior: none;
 }
 .auth-page {
+  min-height: 100dvh;
+  height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .auth-page.auth-scrollable {
   overflow-y: auto;
