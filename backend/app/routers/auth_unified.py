@@ -103,7 +103,7 @@ def request_email_code(payload: EmailLoginRequest, request: Request, db: Session
     )) or 0
     # Ҷавоб яксон аст; мавҷудияти email ошкор карда намешавад.
     if recent >= MAX_REQUESTS:
-        return {"ok": True, "message": "Агар email дуруст бошад, код фиристода шуд."}
+        raise HTTPException(status_code=429, detail="rate_limited")
     code = f"{secrets.randbelow(1_000_000):06d}"
     db.add(EmailLoginChallenge(email_hash=eh, code_hash=_hash(email + ":" + code), ip_hash=ih, expires_at=now + CODE_TTL))
     db.commit()
