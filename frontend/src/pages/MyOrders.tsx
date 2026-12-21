@@ -85,19 +85,9 @@ export default function MyOrders() {
     }
   }, [user, authReady, nav]);
 
-  if (!user) {
-    if (authReady) return null;
-    return (
-      <div className="profile-soft min-h-[calc(100vh-4rem)]">
-        <div className="mx-auto max-w-3xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8">
-          <div className="card h-12 w-64 bg-slate-100"><Skeleton lines={1} height={24} /></div>
-          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
-          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
-        </div>
-      </div>
-    );
-  }
-
+  // ⚠️ Hooks (useMemo) ҳатман ПЕШ аз ҳар гуна `return` меистанд — вагарна
+  // React хатогии «Rendered more hooks than during the previous render»
+  // медиҳад, вақте ки `user` баъди рендери аввал (скелетон) меояд.
   const uniqueGames = useMemo(() => {
     const map = new Map<string, string>();
     for (const o of orders) {
@@ -119,12 +109,27 @@ export default function MyOrders() {
     [orders, activeFilter],
   );
 
+  if (!user) {
+    if (authReady) return null;
+    return (
+      <div className="profile-soft min-h-[calc(100vh-4rem)]">
+        <div className="mx-auto max-w-3xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8">
+          <div className="card h-12 w-64 bg-slate-100"><Skeleton lines={1} height={24} /></div>
+          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
+          <div className="card h-40 bg-slate-100"><Skeleton lines={4} height={16} /></div>
+        </div>
+      </div>
+    );
+  }
+
 
 
   return (
     <div className="profile-soft min-h-[calc(100vh-4rem)]">
       <StickyHeader title={t("myOrders")} />
-      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pt-8 md:pb-8">
+      {/* 📉 20.12.2026: pb-и мобилӣ (88px) ДУБОР бо pb-84-и сугроб мешуд
+          → фазои холӣ дар поён. Десктоп: md:pb-8 ҳамон мемонад. */}
+      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] md:pt-8 md:pb-8">
         <div className="hidden items-center gap-2.5 flex-wrap md:flex">
           <BackButton iconOnly />
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">{t("myOrders")}</h1>
@@ -164,6 +169,7 @@ export default function MyOrders() {
                       >
                         <button
                           type="button"
+                          data-snow="chip"
                           onClick={() => setFilter("all")}
                           className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
                             activeFilter === "all"
@@ -177,6 +183,7 @@ export default function MyOrders() {
                           <button
                             key={slug}
                             type="button"
+                            data-snow="chip"
                             onClick={() => setFilter(slug)}
                             className={`min-h-[40px] shrink-0 rounded-full px-3 py-2 text-xs font-extrabold transition ${
                               activeFilter === slug

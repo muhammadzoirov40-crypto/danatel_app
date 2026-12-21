@@ -140,6 +140,7 @@ export default function SupportSheet({ open, onClose }: SupportSheetProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="support-sheet-title"
+        data-snow="panel"
         className={`absolute inset-x-0 bottom-0 flex h-auto max-h-[70vh] flex-col rounded-t-[28px] border-t border-white/60 bg-[rgba(255,255,255,0.78)] px-5 pt-4 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.18)] backdrop-blur-[28px] backdrop-saturate-[1.8] dark:border-white/8 dark:bg-[rgba(28,28,30,0.78)] ${
           reducedMotion ? "" : "transition-transform duration-[380ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
         } ${visible ? "translate-y-0" : "translate-y-full"}`}
@@ -179,6 +180,7 @@ export default function SupportSheet({ open, onClose }: SupportSheetProps) {
             type="button"
             onClick={onClose}
             aria-label={t("close")}
+            data-snow="button"
             className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--ios-fill)] text-[var(--ios-label-2)] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ios-blue)]"
           >
             <Ic icon={X} size="md" />
@@ -194,6 +196,7 @@ export default function SupportSheet({ open, onClose }: SupportSheetProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={item.label}
+                data-snow="button"
                 className="flex h-[84px] flex-col items-center justify-center gap-2 rounded-[18px] border border-[var(--ios-material-border)] bg-[var(--ios-fill)] text-center transition duration-120 active:scale-[0.96] hover:-translate-y-0.5 hover:shadow-md dark:bg-[var(--ios-fill)]"
                 style={
                   reducedMotion

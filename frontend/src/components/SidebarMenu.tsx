@@ -207,6 +207,7 @@ export default function SidebarMenu({
         role="dialog"
         aria-modal="true"
         aria-label={t("menu")}
+        data-snow="panel"
         className={`fixed inset-y-0 left-0 z-[61] w-[84%] max-w-[340px]
                     bg-white dark:bg-slate-900 shadow-2xl rounded-r-3xl
                     flex flex-col transition-transform duration-300 ease-out
@@ -225,6 +226,7 @@ export default function SidebarMenu({
             type="button"
             onClick={() => onClose()}
             aria-label={t("close")}
+            data-snow="button"
             className="grid place-items-center w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800
                        text-slate-500 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700
                        hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition
@@ -245,6 +247,7 @@ export default function SidebarMenu({
               <button
                 type="button"
                 onClick={() => go("/login")}
+                data-snow="button"
                 className="w-full flex items-center justify-center gap-2 rounded-2xl
                            bg-slate-100 dark:bg-slate-800 px-4 py-3 text-[15px] font-bold
                            text-slate-800 dark:text-slate-100 ring-1 ring-slate-200 dark:ring-slate-700
@@ -258,6 +261,7 @@ export default function SidebarMenu({
               <button
                 type="button"
                 onClick={() => go("/login?register=1")}
+                data-snow="button"
                 className="w-full flex items-center justify-center gap-2 rounded-2xl
                            bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3
                            text-[15px] font-extrabold text-white

@@ -59,7 +59,7 @@ function freeFireArt(product: ProductArtInput): string | null {
     text.includes("ваучер") ||
     (!hasBundleMultiplier && (text.includes("weekly") || text.includes("monthly")));
   if (looksLikeVoucher && !hasBundleMultiplier) {
-    if (text.includes("lite")) return "/assets/ff/voucher-lite-blue.webp?v=20261221blue2";
+    if (text.includes("lite") || text.includes("лайт")) return "/assets/ff/voucher-lite-blue.webp?v=20261221blue2";
     if (
       text.includes("month") ||
       text.includes("monthly") ||

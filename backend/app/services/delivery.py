@@ -10,8 +10,9 @@
             · completed → delivered
             · failed/refunded → status=failed + БАРГАРДОНИИ ПУЛ ба баланси
               мизоҷ (пули ноком гум намешавад) + AuditLog + хабар ба админ
-      · хато       → мувофиқи код: гузаришӣ (network/429/5xx) → дубра таҳо
-                     3 дақиқа; корӣ (invalid_uid, insufficient_balance, …)
+      · хато       → мувофиқи код: гузаришӣ (сет/таймаут/429/5xx/носток)
+                     → дубра ҳар 3 дақиқа, ҳамагӣ то 3 соат (баъд ноком +
+                     баргардон + админ); корӣ (invalid_uid, …)
                      → fl_ref='ERR:<code>' — бе кӯшиши дубра, дар лог + админ
 
 Идемпотентӣ (муҳим: пул воқеӣ харҷ мешавад!):
@@ -57,6 +58,12 @@ logger = logging.getLogger("delivery")
 
 _FRESH_HOURS = 24          # тозаӣ: танҳо фармоишҳои ≤24 соат
 _WIP_STALE_MIN = 3         # WIP-и кӯҳна = кӯшиши паст → барқарор → дубра
+# ⏱️ Муҳлати умумии кӯшиш: аз лаҳзаи офаридани фармоиш ≤3 соат кӯшиш →
+#    ноком + БАРГАРДОНИИ ПУЛ + админ. Пештар кӯшишҳои гузаришӣ БЕЯКОЯ
+#    идома доштанд (WIP ҳамеша нав мешавад) → пули фармоиш бе хабар банд
+#    мемонд. 3 соат ≈ 50 кӯшиш (ҳар 3 дақиқа) — барои барқарорсозии
+#    пайвастагӣ кофӣ аст.
+_RETRY_HOURS = 3
 _POLL_EVERY = 30.0
 
 _CLAIM = "WIP"
@@ -68,19 +75,36 @@ _LSP_PFX = "LSP:"
 _ALU_PFX = "ALU:"
 
 # Гузаришӣ = дубра таҳо (баъди WIP-stale-reset); корӣ = бе кӯшиши дубра
-_TRANSIENT_MARKS = ("network", "timeout", "rate_limited", "http_5", "service_unavailable")
+# ⚠️ 20.12.2026 — ду хатогии воқеӣ аз фармоишҳои #28–#37:
+#   1) Ҳарф калон/хурд: `ConnectTimeout` дар худ «timeout» НАДОД
+#      («Timeout» ≠ «timeout») → фармоишҳои гузаришӣ бе дубра ноком
+#      мешуданд. Ҳоло ҳамаи хатогиҳои ТРАНСПОРТИИ httpx (ConnectTimeout,
+#      ReadTimeout, ConnectError, NetworkError, …) → дубра бехатар.
+#   2) «out_of_stock … try_again»-и провайдер = гузаришӣ: rejected
+#      яъне ҳеҷ чиз харҷ нашудааст → то муҳлати 3 соат такрор бехатар.
+_TRANSIENT_MARKS = (
+    "network",
+    "timeout",
+    "rate_limited",
+    "http_5",
+    "service_unavailable",
+    "out_of_stock",
+    "try_again",
+)
 
 
-def _is_transient_fireloot_error(exc: BaseException) -> bool:
-    """Хатои муваққатии шабака набояд фармоишро фавран ноком кунад.
-
-    `httpx` барои timeout/network error номҳои синфии CamelCase медиҳад
-    (масалан `ConnectTimeout`), дар ҳоле ки нишонаҳои мо бо ҳарфи хурданд.
-    """
-    if isinstance(exc, (httpx.TimeoutException, httpx.NetworkError)):
+def _is_transient(exc: BaseException) -> bool:
+    """Хатогии гузаришӣ → WIP мемонад → дубраи худкор бехатар аст."""
+    if isinstance(exc, httpx.TransportError):
         return True
-    text = f"{exc.__class__.__name__}:{exc}".lower()
-    return any(mark in text for mark in _TRANSIENT_MARKS)
+    code = (str(exc).strip() or exc.__class__.__name__).lower()
+    return any(m in code for m in _TRANSIENT_MARKS)
+
+
+def _stock_code(code: str) -> bool:
+    """«Носток + лозим аст дубра» — бе харҷ, бехатар барои кӯшиши дубра."""
+    c = (code or "").lower()
+    return "out_of_stock" in c or "try_again" in c
 
 
 def configured() -> bool:
@@ -132,6 +156,30 @@ def _cas(db: Session, order_id: int, where_extra, **values) -> int:
     return int(res.rowcount or 0)
 
 
+def _hint(code: str) -> str:
+    """Тавзеҳи одамона барои коди хато — ба админ дар Telegram.
+
+    Кодҳои хом (ConnectTimeout, out_of_stock…) барои одам фаҳмо нестанд →
+    як сатри тавзеҳ илова мекунем (забон — ҳамон русии хабарҳои бот)."""
+    c = (code or "").lower()
+    if "out_of_stock" in c or "try_again" in c:
+        return "Маҳсулот дар провайдер муввақатан носток буд."
+    if c == "delivery_timeout" or "timeout" in c:
+        return (
+            "Кӯшишҳои худкор (3 соат) натиҷа надоданд: провайдер дастрас "
+            "набуд ё мол носток буд."
+        )
+    if "rate_limited" in c:
+        return "Маҳдудияти дархост дар провайдер — каме баъд такрор кунед."
+    if "already_likes_today" in c:
+        return "Лайкии имрӯзаи ин бозигар аллакай пур аст."
+    if "insufficient_balance" in c:
+        return "Баланси провайдер кофӣ нест."
+    if c.startswith("http_5") or "unavailable" in c:
+        return "Хизматрасонии провайдер мувақатан кор намекунад."
+    return ""
+
+
 async def _notify_failed(
     order_id: int, code: str, refunded: Decimal | None = None
 ) -> None:
@@ -140,9 +188,11 @@ async def _notify_failed(
         if refunded
         else ""
     )
+    hint = _hint(code)
+    hint_line = f"\nℹ️ {hint}" if hint else ""
     try:
         await telegram_service.notify_admin(
-            f"❌ Фармоиш #{order_id} ба бозигар расонда нашуд: <code>{code}</code>\n"
+            f"❌ Фармоиш #{order_id} ба бозигар расонда нашуд: <code>{code}</code>{hint_line}\n"
             f"Аз панели админ дастӣ ҷо кунед.{extra}"
         )
     except Exception:  # noqa: BLE001
@@ -444,8 +494,13 @@ async def _deliver(db: Session, order: Order) -> None:
             return
 
         try:
+            # 🔱 Mobile Legends: uid = «user_id (zone_id)» — FireLoot zone-ро
+            #    алоҳида мехоҳад (тағйироти дар сервер иловашуда, 20.12.2026;
+            #    бо ислоҳи гузаришӣ муттаҳид карда шуд).
             fireloot_uid, fireloot_zone = (
-                _split_zone(uid) if game and game.slug == "mobile-legends" else (uid, "")
+                _split_zone(uid)
+                if game is not None and game.slug == "mobile-legends"
+                else (uid, "")
             )
             order_payload = {
                 "external_id": _part_ref("order-", order.id, part),
@@ -462,7 +517,7 @@ async def _deliver(db: Session, order: Order) -> None:
             )
         except Exception as exc:  # noqa: BLE001
             code = str(exc).strip() or exc.__class__.__name__
-            if _is_transient_fireloot_error(exc):
+            if _is_transient(exc):
                 # гузаришӣ: WIP мемонад → 3 дақиқа баъд сикл аз сар кӯшиш мекунад
                 logger.warning("delivery: гузаришӣ (#%s) — дубра таҳо: %s", order.id, code)
             else:
@@ -500,7 +555,17 @@ async def _deliver(db: Session, order: Order) -> None:
 #    яъне таҳои бехатар. (FireLoot ҳамин тавр нест — вай external_id дорад.)
 #    IP бояд дар профили aluu.in whitelist шавад, вагарна 403.
 # =====================================================================
-_ALU_TRANSIENT = ("network", "timeout", "rate_limited", "http_5", "service_unavailable")
+# Ҳамон масъалаи ҳарфҳои калон: кодҳои httpx (`ConnectTimeout`) ва
+# `alu_<code>` ҳамеша бо ҳарфи паст тафтиш мешаванд + TransportError.
+_ALU_TRANSIENT = (
+    "network",
+    "timeout",
+    "rate_limited",
+    "http_5",
+    "service_unavailable",
+    "out_of_stock",
+    "try_again",
+)
 
 
 def alu_auth_headers(method: str, path: str, raw_body: bytes = b"") -> dict[str, str]:
@@ -577,9 +642,7 @@ async def _alu(method: str, path: str, *, json: dict | None = None, timeout: flo
         headers["Content-Type"] = "application/json"
     url = f"{settings.ALU_API_URL.rstrip('/')}{path}"
     async with httpx.AsyncClient(timeout=timeout) as client:
-        resp = await client.request(
-            method, url, headers=headers, content=raw_body or None
-        )
+        resp = await client.request(method, url, headers=headers, content=raw_body or None)
     try:
         data = resp.json()
     except Exception:  # noqa: BLE001
@@ -662,7 +725,9 @@ async def _deliver_alu(db: Session, order: Order, product: Product, uid: str) ->
             data = await _alu("POST", "/api/v.1/create", json=payload, timeout=60.0)
         except Exception as exc:  # noqa: BLE001
             code = str(exc).strip() or exc.__class__.__name__
-            if any(m in code for m in _ALU_TRANSIENT):
+            if isinstance(exc, httpx.TransportError) or any(
+                m in code.lower() for m in _ALU_TRANSIENT
+            ):
                 # гузаришӣ → WIP мемонад → 3 дақиқа баъд аз сар
                 logger.warning("delivery: ALU гузаришӣ (#%s) — дубра таҳо: %s", order.id, code)
             else:
@@ -835,8 +900,18 @@ async def _deliver_ls(
                 f"Webhook ё админ тасдиқ мекунад — ДУБРА НАКОШ.",
             )
     else:
-        # rejected → ҳеҷ чиз барнаёмад → _fail + баргардони пул
-        await _fail(db, order.id, str(res.get("code") or "rejected"), provider="leakstudio")
+        code = str(res.get("code") or "rejected")
+        if _stock_code(code):
+            # Ностокии мувақатанӣ (провайдер худаш «try_again» гуфт):
+            # rejected = ҳеҷ чиз харҷ НАШУД → WIP мемонад → дубра ҳар
+            # 3 дақиқа то 3 соат (баъд ноком + баргардон). Кодҳои дигари
+            # rejected (already_likes_today, bad_uid, …) → ҳамон лаҳза.
+            logger.warning(
+                "delivery: LS носток (#%s) — дубра то муҳлати 3 соат: %s",
+                order.id, code,
+            )
+            return
+        await _fail(db, order.id, code, provider="leakstudio")
 
 
 async def _poll_ref(db: Session, order: Order, ref: str) -> None:
@@ -895,9 +970,28 @@ async def poller_once() -> None:
                 elif ref == _CLAIM:
                     updated = order.updated_at or utcnow()
                     if updated <= stale_wip:
-                        # кӯшиши паст монд → иҷозати дубра
-                        _cas(db, order.id, Order.fl_ref == _CLAIM, fl_ref="")
-                        logger.info("delivery: WIP-и кӯҳна барқарор шуд (#%s)", order.id)
+                        # ⏱️ Муҳлати кӯшиш (3 соат аз лаҳзаи офаридан):
+                        # аз он зиёд → ноком + БАРГАРДОНИИ ПУЛ + админ —
+                        # пули фармоиш дар WIP ҳамеша банд намемонад.
+                        born = order.created_at or updated
+                        if utcnow() - born > timedelta(hours=_RETRY_HOURS):
+                            prod = (
+                                db.get(Product, order.product_id)
+                                if order.product_id
+                                else None
+                            )
+                            prov = (
+                                ((prod.provider if prod else "") or "").strip()
+                                or "fireloot"
+                            )
+                            await _fail(
+                                db, order.id, "delivery_timeout", provider=prov
+                            )
+                        else:
+                            _cas(db, order.id, Order.fl_ref == _CLAIM, fl_ref="")
+                            logger.info(
+                                "delivery: WIP-и кӯҳна барқарор шуд (#%s)", order.id
+                            )
                 elif ref == "":
                     await _deliver(db, order)
                 # ERR:* → бе кӯшиш (аллакай дар лог/аудит/Telegram)

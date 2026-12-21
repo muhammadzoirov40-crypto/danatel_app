@@ -81,6 +81,8 @@ def _public_out(s: WinterSettings) -> dict:
         "snowSpeed": speed,
         "snowCaps": bool(s.snow_caps),
         "tileCaps": bool(s.tile_caps),
+        "buttonCaps": bool(s.button_caps),
+        "frostPanels": bool(s.frost_panels),
         "icicles": bool(s.icicles),
         "drifts": bool(s.drifts),
         "icyStyle": bool(s.icy_style),
@@ -146,6 +148,9 @@ class WinterSettingsIn(BaseModel):
     icicles: bool = True
     drifts: bool = True
     scheduleEnabled: bool = False
+    # ── майдонҳои нав (зимистон-2: шоха дар тугмаҳо + лёд дар панелҳо) ──
+    buttonCaps: bool = True
+    frostPanels: bool = True
 
 
 @admin_router.get("/winter-settings")
@@ -207,6 +212,8 @@ def admin_put_winter(
     s.snow_speed = payload.snowSpeed
     s.snow_caps = payload.snowCaps
     s.tile_caps = payload.tileCaps
+    s.button_caps = payload.buttonCaps
+    s.frost_panels = payload.frostPanels
     s.icicles = payload.icicles
     s.drifts = payload.drifts
     s.icy_style = payload.icyStyle

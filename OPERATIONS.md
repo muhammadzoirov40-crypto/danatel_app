@@ -25,6 +25,26 @@ systemctl --user enable --now danatel-healthcheck.timer
 systemctl --user list-timers danatel-healthcheck.timer
 ```
 
+## DB дар прод (тағйироти 19.12.2026)
+
+Прод ҳоло аз **SQLite** (`backend/danatel.db`) кор мекунад: пароли
+PostgreSQL дар `backend/.env` нодуруст аст
+(`FATAL: password authentication failed for user "danatel"`) →
+`app.database._build_engine()` тибқи тарҳ ба SQLite фолбэк мекунад.
+`bash backend/scripts/backup_db.sh` аввал PG-ро кӯшиш мекунад ва дар
+натиҷа **худкор ба SQLite** мегузарад → бэкап ҳамеша гирифта мешавад.
+
+Барои барқарорсозии PostgreSQL (лағзиши маъмур бо root):
+
+```bash
+sudo -u postgres psql -c "ALTER USER danatel PASSWORD 'NEW_PASSWORD';"
+# баъд backend/.env (DATABASE_URL)-ро нав кунед.
+# ⚠️ ПЕШ аз гузариш ба PG: маълумоти SQLite → PG миграция лозим аст,
+#    вагарна базаи кӯҳна/холӣ истифода мешавад → маълумоти корбарон гум мешавад!
+systemctl --user restart danatel.service
+bash backend/scripts/healthcheck.sh
+```
+
 ## Backup
 
 Пеш аз migration backup гиред:

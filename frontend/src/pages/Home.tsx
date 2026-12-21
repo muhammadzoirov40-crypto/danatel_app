@@ -366,7 +366,10 @@ const filtered = useMemo(() => {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl flex flex-col gap-6 px-4 pb-[calc(var(--bottom-nav-height,72px)+16px)]">
+      {/* 📉 20.12.2026 (талаби соҳиб «scroli ziyoti»): pb-88-и беҳуда
+          (ҷои навигатсия — ҳоло сугроб медиҳад) бардошта шуд → байни
+          бозиҳо ва футер танҳо `mt-14`-и футер мемонад. */}
+      <div className="mx-auto max-w-6xl flex flex-col gap-6 px-4">
         {/* ⚽ Промо-баннери Пеналти → /penalty (бевуруд → /login?next=/penalty) */}
         <PenaltyPromo />
 

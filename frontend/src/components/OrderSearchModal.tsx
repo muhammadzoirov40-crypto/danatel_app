@@ -44,10 +44,12 @@ export default function OrderSearchModal({ open, onClose }: Props) {
         className="relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-100"
         role="dialog"
         aria-modal="true"
+        data-snow="panel"
       >
         <button
           onClick={onClose}
           aria-label={t("close")}
+          data-snow="button"
           className="absolute top-4 right-4 grid place-items-center w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           <Ic icon={X} />
@@ -86,6 +88,7 @@ export default function OrderSearchModal({ open, onClose }: Props) {
 
           <button
             type="submit"
+            data-snow="button"
             className="w-full py-2.5 px-4 rounded-xl bg-brand-600 text-white font-bold text-sm shadow-md hover:bg-brand-700 transition"
           >
             {lang === "ru" ? "Найти заказ →" : "Ҷустуҷӯи фармоиш →"}

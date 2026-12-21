@@ -388,6 +388,7 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
         <button
           onClick={onClose}
           aria-label={t("close")}
+          data-snow="button"
           className="absolute top-4 right-4 z-10 grid place-items-center w-9 h-9 rounded-full
                      bg-slate-100/90 text-slate-500 ring-1 ring-slate-200/80
                      hover:bg-slate-200 hover:text-slate-700 active:scale-95 transition
@@ -495,7 +496,10 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
             {/* Ҳолати корбар — картти glass бо кикер + рақами калон.
                 320px: телефон дар як сатр (nowrap), «сомонӣ» зери рақам → ҳеҷ печидан */}
             {user ? (
-              <div className="mb-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/70 border border-slate-200/80 p-3.5 sm:p-4 flex items-center justify-between gap-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+              <div
+                data-snow="panel"
+                className="mb-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/70 border border-slate-200/80 p-3.5 sm:p-4 flex items-center justify-between gap-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+              >
                 <div className="min-w-0">
                   <div className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-slate-400 whitespace-nowrap">
                     {lang === "ru" ? "Текущий баланс:" : "Баланси ҷорӣ:"}
@@ -563,6 +567,7 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
                       type="button"
                       onClick={() => handleSelect(p)}
                       aria-pressed={active}
+                      data-snow="chip"
                       className={`relative rounded-2xl py-3.5 px-2 text-[13px] font-extrabold
                                   min-h-[44px] tabular-nums tracking-[0.01em] transition-all duration-150
                                   ring-1 active:scale-[0.97]
@@ -699,6 +704,7 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
             <button
               onClick={handlePrepare}
               disabled={!user || sending || !inRange}
+              data-snow="button"
               className="w-full relative overflow-hidden rounded-2xl py-3.5 px-4
                          bg-gradient-to-r from-blue-600 via-blue-600 to-indigo-600
                          text-white text-[15px] font-extrabold tracking-[0.01em]

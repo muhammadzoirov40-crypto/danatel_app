@@ -131,6 +131,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  // 🧊 CLS: сугроби зимистон то тайёр шудани барнома нодида мемонад
+  // (`visibility: hidden` — ҷойро нигоҳ дорад, ҳаракат CLS намедиҳад).
+  // Пас аз `authReady` МОНИТОРИНГИ layout: ҳар боре ки контейнер (main,
+  // navbar, футер, худи сугроб) тағйир меёбад — бори кулча, скелетон,
+  // маълумоти дер — сугроб дубора пинҳон мешавад; танҳо пас аз 300ms-и
+  // ОРОМӢ (`w-drift-settled`) кушода мешавад. Ҳамин тавр сугроб ҲЕҶ ГОҲ
+  // ҳангоми ҳаракати контент рангдор нест → CLS = 0 (ON ≈ OFF).
+  useEffect(() => {
+    if (!authReady) return;
+    const root = document.documentElement;
+    root.classList.add("app-ready");
+    const host = document.querySelector("main")?.parentElement;
+    // Ҳифз: браузери кӯҳна бе ResizeObserver → кушодан бо таймер
+    if (!host || typeof ResizeObserver === "undefined") {
+      const t = window.setTimeout(() => root.classList.add("w-drift-settled"), 500);
+      return () => window.clearTimeout(t);
+    }
+    let timer = 0;
+    const arm = () => {
+      root.classList.remove("w-drift-settled");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(
+        () => root.classList.add("w-drift-settled"),
+        300,
+      );
+    };
+    arm(); // аввалин қадам — агар контент аллакай ором бошад
+    const ro = new ResizeObserver(arm);
+    ro.observe(host);
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [authReady]);
+
   // 🔄 Боргирӣ вақти оғоз (агар токен бошад)
   const refreshUser = useCallback(async () => {
     setBalanceLoading(true);
