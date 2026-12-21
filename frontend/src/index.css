@@ -508,9 +508,9 @@ html[data-anim="off"] .auth-logo {
   padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none;
   display: flex; flex-direction: column; align-items: stretch;
 }
-.auth-logo-wrap { margin-bottom: 8px; }
-.auth-logo { height: 82px; margin-bottom: 4px; filter: drop-shadow(0 0 24px rgba(76, 133, 255, .7)); }
-.auth-title { font-size: 28px; letter-spacing: -.03em; margin: 0; }
+.auth-logo-wrap { margin-bottom: 8px; text-align: center; }
+.auth-logo { display: block; height: 82px; margin: 0 auto 4px; filter: drop-shadow(0 0 24px rgba(76, 133, 255, .7)); }
+.auth-title { font-size: 28px; letter-spacing: -.03em; margin: 0; text-align: center; }
 .auth-subtitle { color: rgba(218, 227, 255, .62); margin: 4px 0 28px; }
 .auth-provider-hint { margin: -12px 0 12px; color: rgba(218, 227, 255, .72); font-size: 13px; text-align: center; }
 .auth-providers { display: grid; grid-template-columns: 1fr; gap: 12px; }
@@ -623,7 +623,7 @@ html[data-anim="off"] .auth-logo {
     margin: 0;
   }
   .auth-logo-wrap { margin-bottom: 6px; }
-  .auth-logo { height: 68px; }
+  .auth-logo { height: 76px; }
   .auth-providers { gap: 10px; }
   .auth-links {
     margin-top: 16px;
