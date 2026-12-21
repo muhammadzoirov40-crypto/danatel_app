@@ -220,9 +220,61 @@ URL и равно 256×256.
    центрирование, зазоры) зафиксирована константами и не зависит от шрифта.
 3. Главная Wikimedia-иконка в этом запуске не изменялась; `robux-tier-1..6` в
    репозитории отсутствуют — использовать их нечего.
-4. Регрессия футера (+84 px, чужой pb) не исправлялась — нет явного разрешения.
+4. Регрессия футера (+84 px, чужой pb) при деплойном merge ушла сама: исправление
+   `f2bccfea` (скролл-фикс pb) пришло из `game-catalog` вместе с остальными его коммитами.
 5. Работа велась в sparse-worktree `danatel-roblox` (общий worktree `danatel`
    занят другой веткой); скриншоты сняты на локальном backend `:8001` с копией
    каталога (`roblox_test.db`), данные заказов и оплаты не затрагивались.
 6. Чанк `productArt` ≈ 427 kB — известная отдельная задача, в эту работу не входила.
-7. Production deploy не выполнялся.
+7. Production deploy выполнен 21.12.2026 — см. раздел «Деплой в production».
+
+---
+
+## Деплой в production (21.12.2026)
+
+Сайт: `https://dcn709.dcn.tj` (ветка прод — `game-catalog`).
+
+**Подготовка.**
+- `origin/game-catalog` (17 коммитов: ваучер-фиксы, скролл-фикс, доставка) слит
+  в `feature/roblox-icons` → merge-коммит `86783a58`. Конфликты в 2 файлах:
+  - `backend/app/services/delivery.py` — за основу взята версия `game-catalog`
+    (3-часовой лимит дубра + возврат, `_hint`, `_stock_code`) **+** наши ALU
+    HMAC-подписи (`alu_auth_headers`, `X-Timestamp`/`X-Signature`) из нашей ветки;
+  - `frontend/src/utils/productArt.ts` — `?v=…-roblox-icons-v3` (наш) **+**
+    условие «лайт»/`lite` (их фикс).
+- Проверки после merge: backend `pytest` → **435 passed, 3 skipped**; frontend
+  `npm run build`, `npm test`, `npm run check:no-emoji` → всё зелёное.
+- Пуш: `feature/roblox-icons` и fast-forward `game-catalog` (`7c5f4613..86783a58`).
+- CI-workflow `Deploy` на пуше `game-catalog` запустился, но завершился
+  **skipped** (repository variable `DEPLOY_ENABLED` не `true`) — гонки с ручным
+  деплоем не было.
+
+**Выполнение на сервере (по процедуре `deploy.sh`, SSH + `paramiko`).**
+- ⚠️ На сервере были **12 локальных коммитов** `feature/auth-simplify` + hotfix
+  `0e9c4c7` (автор `deploy@localhost`), которых нет на GitHub, плюс свежие
+  untracked-файлы другой сессии. Ничего не сброшено: сохранено в ветках
+  `backup/auth-server-20261221` и `backup/auth-github-d2cfa51c`; их содержимое
+  также сверено с GitHub (`d2cfa51c`, md5 совпали).
+- Дерево переключено на `git checkout --detach -f 86783a58`; их untracked
+  `TelegramCallback.tsx` на время сборки переименован (ломал `tsc`) и после
+  деплоя возвращён байт-в-байт (md5 `32f2b1ae…` = исходный).
+- `npm ci` + `npm run build` на сервере — хэши чанков совпали с локальной сборкой
+  того же коммита (`productArt-B10bWh2d.js`, `index-CXDbHdnp.js`).
+- `rsync -a dist/ → /var/www/dcn709/data/www/dcn709.dcn.tj/` (09:43 EST),
+  `systemctl --user restart danatel.service` → `active`,
+  `backend/scripts/healthcheck.sh` → **passed** (attempt 3/12).
+
+**Верификация живого сайта** (Playwright, `https://dcn709.dcn.tj/game/roblox`, 414px):
+- 17/17 товаров отдают `…roblox-robux-*.png?v=20261221-roblox-icons-v3`;
+- natural 256×256, отображение 68 px, `loading=lazy`, `alt` = «10 Robux»…«5 000 Robux»;
+- broken = 0, внешних картинок = 0, console errors = 0;
+- логотип локальный (`…wikimedia-roblox-v2`), `sw.js` = `donatshop-v40`;
+- скриншот: `reports/roblox-icons-screenshots/prod-after-414.png`.
+
+**Побочные следы деплоя (осознанно, по решению пользователя «танҳо roblox»).**
+- UI auth (Telegram-логин и др.) временно не на сайте: фронт и бэкенд деплоены
+  единообразно из `86783a58` (старый логин с паролем работает). Код auth-сессии
+  цел: GitHub `feature/auth-simplify` (`d2cfa51c`) + backup-ветки на сервере +
+  их untracked-файлы на сервере не тронуты.
+- На сервере рабочее дерево осталось переключённым на `86783a58` (detached), их
+  ветка `game-catalog` с 12 локальными коммитами сохранена как есть.
