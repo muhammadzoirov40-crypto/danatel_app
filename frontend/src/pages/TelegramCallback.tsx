@@ -24,14 +24,27 @@ export default function TelegramCallback() {
     if (handled.current) return;
     handled.current = true;
     const hash = window.location.hash;
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    const query = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
+    const state = query.get("state") || hashParams.get("state");
+    window.history.replaceState(null, "", window.location.pathname);
     void (async () => {
       try {
-        const encoded = new URLSearchParams(hash.replace(/^#/, "")).get("tgAuthResult");
-        if (!encoded) throw new Error("telegram_result_missing");
-        const state = params.get("state");
         if (!state) throw new Error("telegram_state_missing");
-        const result = await api.telegramWidgetLogin({ ...decodeTelegramResult(encoded), state });
+        const encoded = hashParams.get("tgAuthResult") || query.get("tgAuthResult");
+        let telegramData: Record<string, string>;
+        if (encoded) {
+          telegramData = decodeTelegramResult(encoded);
+        } else {
+          const source = hashParams.has("hash") ? hashParams : query;
+          telegramData = Object.fromEntries(
+            Array.from(source.entries()).filter(([key]) => key !== "state"),
+          );
+        }
+        if (!telegramData.hash || (!telegramData.id && !telegramData.user)) {
+          throw new Error("telegram_result_missing");
+        }
+        const result = await api.telegramWidgetLogin({ ...telegramData, state });
         setToken(result.access_token);
         await refreshUser();
         nav(next, { replace: true });
