@@ -624,6 +624,8 @@ html[data-anim="off"] .auth-logo {
   }
   .auth-logo-wrap { margin-bottom: 6px; }
   .auth-logo { height: 76px; }
+  .auth-logo-wrap,
+  .auth-title { transform: translateY(-10px); }
   .auth-providers { gap: 10px; }
   .auth-links {
     margin-top: 16px;
