@@ -79,22 +79,25 @@ html {
   font-family: inherit;
 }
 
-/* 🚫 Scroll нест (auth screen ҳамеша як экран) */
+/* Login бояд дар экранҳои кӯтоҳ ҳам пурра хонда шавад. */
 html:has(.auth-page),
 body:has(.auth-page) {
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: none;
 }
 .auth-page {
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .auth-page.auth-scrollable {
   overflow-y: auto;
 }
 .auth-page .auth-card {
-  max-height: calc(100dvh - 32px);
-  overflow: hidden;
+  max-height: none;
+  overflow: visible;
 }
 .auth-page.auth-scrollable .auth-card {
   overflow-y: auto;
@@ -472,7 +475,7 @@ html[data-anim="off"] .auth-logo {
   min-height: 100dvh;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background: #050914;
-  align-items: flex-end;
+  align-items: center;
 }
 .auth-bg {
   background:
@@ -494,7 +497,7 @@ html[data-anim="off"] .auth-logo {
   background: radial-gradient(ellipse at center, rgba(78, 141, 255, .26) 0%, rgba(57, 104, 232, .12) 28%, transparent 67%);
   filter: blur(18px);
 }
-.auth-wrap { max-width: 420px; width: 100%; margin: auto auto 2vh; }
+.auth-wrap { max-width: 420px; width: min(100%, 420px); margin: 0 auto; }
 .auth-card {
   padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none;
   display: flex; flex-direction: column; align-items: stretch;
@@ -507,7 +510,8 @@ html[data-anim="off"] .auth-logo {
 .auth-providers { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .auth-provider {
   position: relative; min-height: 52px; height: 52px; border-radius: 999px; padding: 0 20px;
-  flex-direction: row; justify-content: center; gap: 11px; font-size: 15px; font-weight: 650;
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 11px;
+  text-align: center; font-size: 15px; font-weight: 650; line-height: 1.2;
   border: 1px solid rgba(255,255,255,.14); box-shadow: 0 8px 24px rgba(0,0,0,.16);
 }
 .auth-provider-light {
@@ -574,7 +578,7 @@ html[data-anim="off"] .auth-logo {
   border-color: var(--btn-border);
   -webkit-text-fill-color: var(--btn-fg);
 }
-.auth-provider-icon { width: 20px; height: 20px; object-fit: contain; flex: 0 0 20px; }
+.auth-provider-icon { width: 24px; height: 24px; object-fit: contain; flex: 0 0 24px; display: block; }
 .auth-provider .auth-last-used {
   position: absolute;
   top: -9px;
