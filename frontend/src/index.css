@@ -615,7 +615,7 @@ html[data-anim="off"] .auth-logo {
     align-items: flex-end;
     padding-top: max(16px, env(safe-area-inset-top));
     padding-right: max(16px, env(safe-area-inset-right));
-    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    padding-bottom: max(32px, calc(env(safe-area-inset-bottom) + 18px));
     padding-left: max(16px, env(safe-area-inset-left));
   }
   .auth-wrap {
