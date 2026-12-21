@@ -92,7 +92,7 @@ def _provider_user(db: Session, provider: str, provider_id: str, email: str | No
 
 
 @router.post("/email/request")
-def request_email_code(payload: EmailLoginRequest, request: Request, db: Session = Depends(get_db)) -> dict[str, object]:
+def request_email_code(payload: EmailLoginRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> dict[str, object]:
     email = _email(payload.email)
     now = utcnow()
     eh, ih = _hash(email), _hash(_ip(request))
@@ -105,8 +105,18 @@ def request_email_code(payload: EmailLoginRequest, request: Request, db: Session
     if recent >= MAX_REQUESTS:
         raise HTTPException(status_code=429, detail="rate_limited")
     code = f"{secrets.randbelow(1_000_000):06d}"
-    db.add(EmailLoginChallenge(email_hash=eh, code_hash=_hash(email + ":" + code), ip_hash=ih, expires_at=now + CODE_TTL))
+    challenge = EmailLoginChallenge(email_hash=eh, code_hash=_hash(email + ":" + code), ip_hash=ih, expires_at=now + CODE_TTL)
+    db.add(challenge)
+    db.flush()
     db.commit()
+    response.set_cookie(
+        "email_login_challenge",
+        str(challenge.id),
+        max_age=int(CODE_TTL.total_seconds()),
+        httponly=True,
+        secure=(settings.AUTH_PUBLIC_BASE_URL or "").startswith("https://"),
+        samesite="lax",
+    )
     if not send_login_code_email(email, code):
         # Тафсилоти SMTP ба client дода намешавад.
         raise HTTPException(status_code=503, detail="email_delivery_unavailable")
@@ -114,7 +124,7 @@ def request_email_code(payload: EmailLoginRequest, request: Request, db: Session
 
 
 @router.post("/email/verify", response_model=Token)
-def verify_email_code(payload: EmailVerifyRequest, request: Request, db: Session = Depends(get_db)) -> Token:
+def verify_email_code(payload: EmailVerifyRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> Token:
     email = _email(payload.email)
     now = utcnow()
     row = db.scalar(select(EmailLoginChallenge).where(
@@ -122,6 +132,9 @@ def verify_email_code(payload: EmailVerifyRequest, request: Request, db: Session
         EmailLoginChallenge.used.is_(False),
     ).order_by(EmailLoginChallenge.created_at.desc()))
     if row is None or row.expires_at < now:
+        raise HTTPException(status_code=400, detail="code_invalid_or_expired")
+    challenge_cookie = request.cookies.get("email_login_challenge", "")
+    if not challenge_cookie.isdigit() or int(challenge_cookie) != row.id:
         raise HTTPException(status_code=400, detail="code_invalid_or_expired")
     if row.locked_until and row.locked_until > now:
         raise HTTPException(status_code=429, detail="code_locked")
@@ -149,6 +162,7 @@ def verify_email_code(payload: EmailVerifyRequest, request: Request, db: Session
     _link(db, user, "email", email, email)
     db.commit()
     db.refresh(user)
+    response.delete_cookie("email_login_challenge")
     return Token(access_token=_token(user), is_admin=bool(user.is_admin))
 
 
