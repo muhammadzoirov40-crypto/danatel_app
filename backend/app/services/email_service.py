@@ -4,6 +4,7 @@ If SMTP not configured, email silently skipped.
 """
 from __future__ import annotations
 
+import logging
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -12,10 +13,19 @@ from html import escape
 
 from app.config import settings
 
+logger = logging.getLogger(__name__)
+
 
 def send_login_code_email(to_email: str, code: str) -> bool:
     """Коди якдафъаинаи Login-ро тавассути SMTP мефиристад."""
-    if not settings.SMTP_HOST or not settings.SMTP_USERNAME:
+    if not settings.SMTP_HOST or not settings.SMTP_USERNAME or not settings.SMTP_PASSWORD:
+        logger.error(
+            "Login code email is unavailable: SMTP configuration is incomplete "
+            "(host=%s, username=%s, password_set=%s)",
+            bool(settings.SMTP_HOST),
+            bool(settings.SMTP_USERNAME),
+            bool(settings.SMTP_PASSWORD),
+        )
         return False
     msg = MIMEMultipart("alternative")
     msg["Subject"] = "Коди воридшавӣ ба Donatshop"
@@ -32,6 +42,7 @@ def send_login_code_email(to_email: str, code: str) -> bool:
             server.sendmail(settings.SMTP_FROM_EMAIL, [to_email], msg.as_string())
         return True
     except Exception:
+        logger.exception("Login code email delivery failed")
         return False
 
 
