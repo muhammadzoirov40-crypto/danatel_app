@@ -141,6 +141,12 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = ""
+    APPLE_CLIENT_ID: str = ""
+    APPLE_TEAM_ID: str = ""
+    APPLE_KEY_ID: str = ""
+    APPLE_PRIVATE_KEY: str = ""
+    APPLE_CLIENT_SECRET: str = ""
+    APPLE_REDIRECT_URI: str = ""
     TELEGRAM_LOGIN_BOT_ID: str = ""
     TELEGRAM_LOGIN_REDIRECT_URI: str = ""
 

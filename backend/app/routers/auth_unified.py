@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
+import logging
 import secrets
 import time
 from datetime import timedelta
@@ -24,6 +26,7 @@ from app.services.email_service import send_login_code_email
 from app.time import utcnow
 
 router = APIRouter(prefix="/api/auth", tags=["auth-unified"])
+logger = logging.getLogger("auth-unified")
 
 CODE_TTL = timedelta(minutes=10)
 LOCK_TTL = timedelta(minutes=15)
@@ -65,8 +68,6 @@ def _link(db: Session, user: User, provider: str, provider_id: str, email: str |
 
 
 def _provider_user(db: Session, provider: str, provider_id: str, email: str | None, *, verified: bool, name: str | None = None) -> User:
-    if not verified:
-        raise HTTPException(status_code=403, detail="provider_email_not_verified")
     identity = db.scalar(select(AuthIdentity).where(
         AuthIdentity.provider == provider,
         AuthIdentity.provider_user_id == provider_id,
@@ -76,6 +77,8 @@ def _provider_user(db: Session, provider: str, provider_id: str, email: str | No
         if not user:
             raise HTTPException(status_code=409, detail="identity_user_missing")
         return user
+    if not verified:
+        raise HTTPException(status_code=403, detail="provider_email_not_verified")
     user = db.scalar(select(User).where(User.email == email)) if email else None
     if user is None:
         user = User(email=email, email_verified=True, full_name=(name or "").strip()[:128] or None, language="tj")
@@ -164,6 +167,99 @@ def _decode_state(value: str, provider: str) -> dict[str, str]:
     return {k: str(data[k]) for k in ("redirect_uri", "verifier")}
 
 
+def _safe_next(value: str | None) -> str:
+    value = (value or "").strip()
+    return value if value.startswith("/") and not value.startswith("//") else "/profile"
+
+
+def _apple_client_secret() -> str:
+    if settings.APPLE_CLIENT_SECRET.strip():
+        return settings.APPLE_CLIENT_SECRET.strip()
+    if not all((settings.APPLE_CLIENT_ID, settings.APPLE_TEAM_ID, settings.APPLE_KEY_ID, settings.APPLE_PRIVATE_KEY)):
+        raise RuntimeError("apple_credentials_missing")
+    private_key = settings.APPLE_PRIVATE_KEY.replace("\\n", "\n")
+    now = int(time.time())
+    return jwt.encode(
+        {
+            "iss": settings.APPLE_TEAM_ID,
+            "iat": now,
+            "exp": now + 15777000,
+            "aud": "https://appleid.apple.com",
+            "sub": settings.APPLE_CLIENT_ID,
+        },
+        private_key,
+        algorithm="ES256",
+        headers={"kid": settings.APPLE_KEY_ID},
+    )
+
+
+def _apple_error_redirect() -> RedirectResponse:
+    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login?error=apple"
+    redirect = RedirectResponse(target, status_code=303)
+    redirect.delete_cookie("apple_login_state")
+    return redirect
+
+
+def _decode_apple_state(value: str) -> dict[str, str]:
+    try:
+        data = jwt.decode(value, settings.SECRET_KEY, algorithms=["HS256"])
+    except JWTError as exc:
+        raise ValueError("apple_state_invalid") from exc
+    if data.get("provider") != "apple":
+        raise ValueError("apple_state_invalid")
+    return {
+        "redirect_uri": str(data.get("redirect_uri") or ""),
+        "verifier": str(data.get("verifier") or ""),
+        "nonce": str(data.get("nonce") or ""),
+        "next": _safe_next(str(data.get("next") or "/profile")),
+    }
+
+
+@router.get("/apple/start")
+def apple_start(request: Request):
+    required = (settings.APPLE_CLIENT_ID, settings.APPLE_REDIRECT_URI)
+    if not all(required):
+        return _apple_error_redirect()
+    verifier = secrets.token_urlsafe(48)
+    challenge = hashlib.sha256(verifier.encode()).digest()
+    import base64
+    challenge_b64 = base64.urlsafe_b64encode(challenge).rstrip(b"=").decode()
+    nonce = secrets.token_urlsafe(32)
+    state = jwt.encode(
+        {
+            "provider": "apple",
+            "redirect_uri": settings.APPLE_REDIRECT_URI,
+            "verifier": verifier,
+            "nonce": nonce,
+            "next": _safe_next(request.query_params.get("next")),
+            "exp": int(time.time()) + 600,
+        },
+        settings.SECRET_KEY,
+        algorithm="HS256",
+    )
+    params = {
+        "client_id": settings.APPLE_CLIENT_ID,
+        "redirect_uri": settings.APPLE_REDIRECT_URI,
+        "response_type": "code id_token",
+        "response_mode": "form_post",
+        "scope": "name email",
+        "state": state,
+        "nonce": nonce,
+        "code_challenge": challenge_b64,
+        "code_challenge_method": "S256",
+    }
+    response = RedirectResponse("https://appleid.apple.com/auth/authorize?" + urlencode(params))
+    response.set_cookie(
+        "apple_login_state",
+        state,
+        max_age=600,
+        httponly=True,
+        secure=(settings.AUTH_PUBLIC_BASE_URL or "").startswith("https://"),
+        samesite="lax",
+    )
+    return response
+
+
 @router.get("/{provider}/start")
 def oauth_start(provider: str):
     # Route-и параметрӣ пеш аз route-и махсуси Telegram сабт мешавад.
@@ -195,6 +291,97 @@ def telegram_callback():
     # Callback-и асосӣ дар frontend онро мехонад ва ба POST /telegram мефиристад.
     target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login?error=telegram"
     return RedirectResponse(target)
+
+
+@router.api_route("/apple/callback", methods=["GET", "POST"])
+async def apple_callback(request: Request, db: Session = Depends(get_db)):
+    try:
+        if request.method == "POST":
+            body = (await request.body()).decode("utf-8")
+            payload = dict(parse_qsl(body, keep_blank_values=True))
+        else:
+            payload = dict(request.query_params)
+        if payload.get("error"):
+            logger.info("Apple login cancelled or rejected: %s", payload.get("error"))
+            return _apple_error_redirect()
+
+        state = str(payload.get("state") or "")
+        expected_state = request.cookies.get("apple_login_state")
+        if not state or not expected_state or not hmac.compare_digest(state, expected_state):
+            logger.warning("Apple login state mismatch")
+            return _apple_error_redirect()
+        state_data = _decode_apple_state(state)
+        code = str(payload.get("code") or "")
+        if not code:
+            logger.warning("Apple callback did not contain an authorization code")
+            return _apple_error_redirect()
+
+        client_secret = _apple_client_secret()
+        async with httpx.AsyncClient(timeout=15) as client:
+            token_res = await client.post(
+                "https://appleid.apple.com/auth/token",
+                data={
+                    "client_id": settings.APPLE_CLIENT_ID,
+                    "client_secret": client_secret,
+                    "code": code,
+                    "grant_type": "authorization_code",
+                    "redirect_uri": state_data["redirect_uri"],
+                    "code_verifier": state_data["verifier"],
+                },
+                headers={"Accept": "application/json"},
+            )
+            if token_res.status_code >= 400:
+                logger.warning("Apple token exchange failed with status %s", token_res.status_code)
+                return _apple_error_redirect()
+            token_data = token_res.json()
+            id_token = str(token_data.get("id_token") or payload.get("id_token") or "")
+            if not id_token:
+                logger.warning("Apple token response did not contain an id_token")
+                return _apple_error_redirect()
+            header = jwt.get_unverified_header(id_token)
+            keys_res = await client.get("https://appleid.apple.com/auth/keys")
+            keys_res.raise_for_status()
+            jwk = next((key for key in keys_res.json().get("keys", []) if key.get("kid") == header.get("kid")), None)
+            if jwk is None:
+                logger.warning("Apple signing key was not found")
+                return _apple_error_redirect()
+        claims = jwt.decode(
+            id_token,
+            jwk,
+            algorithms=["RS256"],
+            audience=settings.APPLE_CLIENT_ID,
+            issuer="https://appleid.apple.com",
+        )
+        if not state_data["nonce"] or claims.get("nonce") != state_data["nonce"]:
+            logger.warning("Apple nonce mismatch")
+            return _apple_error_redirect()
+        provider_id = str(claims.get("sub") or "")
+        email = str(claims.get("email") or "").strip().lower() or None
+        email_verified = str(claims.get("email_verified", "")).lower() == "true" or claims.get("email_verified") is True
+        display_name = ""
+        if payload.get("user"):
+            try:
+                user_data = json.loads(payload["user"])
+                name_data = user_data.get("name") or {}
+                display_name = f"{name_data.get('firstName', '')} {name_data.get('lastName', '')}".strip()
+            except (TypeError, ValueError):
+                display_name = ""
+        if not provider_id:
+            logger.warning("Apple ID token did not contain a subject")
+            return _apple_error_redirect()
+        user = _provider_user(db, "apple", provider_id, email, verified=email_verified, name=display_name)
+        target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
+        if state_data["next"] != "/profile":
+            target += "?" + urlencode({"next": state_data["next"]})
+        redirect = RedirectResponse(target + "#token=" + _token(user), status_code=303)
+        redirect.delete_cookie("apple_login_state")
+        return redirect
+    except (JWTError, ValueError, KeyError, httpx.HTTPError) as exc:
+        logger.warning("Apple callback validation failed: %s", type(exc).__name__)
+        return _apple_error_redirect()
+    except Exception:
+        logger.exception("Apple callback failed unexpectedly")
+        return _apple_error_redirect()
 
 
 @router.get("/{provider}/callback")

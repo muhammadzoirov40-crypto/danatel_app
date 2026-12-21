@@ -4,7 +4,7 @@ import { KeyRound, Loader2, Mail, X } from "lucide-react";
 import { api, ApiError, setToken } from "../api/client";
 import { useApp } from "../context/AppContext";
 
-type Provider = "google" | "telegram" | "github" | "email";
+type Provider = "google" | "telegram" | "github" | "apple" | "email";
 const LAST_PROVIDER_KEY = "donatshop_last_auth_provider";
 
 function ProviderIcon({ provider }: { provider: Exclude<Provider, "email"> }) {
@@ -22,7 +22,7 @@ export default function Login() {
   const [codeStep, setCodeStep] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState(() => params.get("error") === "telegram" ? "Не удалось войти через Telegram. Попробуйте ещё раз." : "");
+  const [error, setError] = useState(() => params.get("error") === "telegram" ? "Не удалось войти через Telegram. Попробуйте ещё раз." : params.get("error") === "apple" ? "Не удалось войти через Apple. Попробуйте ещё раз." : "");
   const [seconds, setSeconds] = useState(0);
   const [lastProvider, setLastProvider] = useState<Provider | null>(() => {
     try { return localStorage.getItem(LAST_PROVIDER_KEY) as Provider | null; } catch { return null; }
@@ -62,7 +62,7 @@ export default function Login() {
   const updateCode = (value: string, index: number) => { const digits = value.replace(/\D/g, "").slice(0, 6); const nextCode = (code.slice(0, index) + digits + code.slice(index + 1)).slice(0, 6); setCode(nextCode); if (nextCode.length === 6) void verifyCode(nextCode); else if (digits && index < 5) codeRefs.current[index + 1]?.focus(); };
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => { event.preventDefault(); const digits = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6); setCode(digits); if (digits.length === 6) void verifyCode(digits); else codeRefs.current[digits.length]?.focus(); };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>, index: number) => { if (event.key === "Backspace" && !code[index] && index > 0) codeRefs.current[index - 1]?.focus(); };
-  const oauth = (provider: Exclude<Provider, "email">) => { remember(provider); window.location.assign(`/api/auth/${provider}/start`); };
+  const oauth = (provider: Exclude<Provider, "email">) => { remember(provider); const suffix = provider === "apple" ? `?next=${encodeURIComponent(next)}` : ""; window.location.assign(`/api/auth/${provider}/start${suffix}`); };
   const telegram = async () => {
     remember("telegram");
     const webApp = (window as Window & { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp;
@@ -85,6 +85,7 @@ export default function Login() {
         <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("google")} disabled={loading}><ProviderIcon provider="google" /><span>Continue with Google</span>{badge("google")}</button>
         <button className="auth-provider auth-provider-light" type="button" onClick={() => void telegram()} disabled={loading}><ProviderIcon provider="telegram" /><span>Continue with Telegram</span>{badge("telegram")}</button>
         <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("github")} disabled={loading}><ProviderIcon provider="github" /><span>Continue with GitHub</span>{badge("github")}</button>
+        <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("apple")} disabled={loading}><ProviderIcon provider="apple" /><span>Continue with Apple</span>{badge("apple")}</button>
         <button className="auth-provider auth-provider-email" type="button" onClick={openEmail} disabled={loading}><Mail size={20} /><span>Continue with email</span>{badge("email")}</button>
       </div>
       {error && !sheetOpen && <div className="auth-error auth-page-error" role="alert">{error}</div>}
