@@ -16,6 +16,74 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
+def _send_login_code_email_html(to_email: str, code: str) -> bool:
+    """Send a branded, responsive OTP email with a plain-text fallback."""
+    logo_url = f"{settings.AUTH_PUBLIC_BASE_URL.rstrip('/')}/icons/donatshop-logo.png" if settings.AUTH_PUBLIC_BASE_URL else ""
+    safe_code = escape(code)
+    safe_logo = escape(logo_url, quote=True)
+    plain_body = (
+        f"Коди тасдиқи Donat.shop: {code}\n\n"
+        "Ин кодро дар саҳифаи воридшавӣ ворид кунед. Код баъди 10 дақиқа бекор мешавад.\n"
+        "Агар ин дархост аз шумо набошад, ин паёмро нодида гиред."
+    )
+    logo_block = (
+        f'<img src="{safe_logo}" width="72" height="72" alt="Donat.shop" '
+        'style="display:block;width:72px;height:72px;border:0;border-radius:18px;margin:0 auto 18px;" />'
+        if safe_logo else
+        '<div style="font-size:24px;font-weight:800;color:#ffffff;margin:0 0 18px;">Donat.shop</div>'
+    )
+    html_body = f'''<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <title>Коди тасдиқи Donat.shop</title>
+  <style>
+    @media screen and (max-width: 600px) {{
+      .email-shell {{ width:100% !important; }}
+      .email-card {{ padding:28px 20px !important; }}
+      .otp-code {{ font-size:34px !important; letter-spacing:8px !important; }}
+    }}
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:#17233f;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Коди воридшавии Donat.shop</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#eef3fb;">
+    <tr><td align="center" style="padding:28px 12px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" class="email-shell" style="width:100%;max-width:600px;">
+        <tr><td class="email-card" style="padding:40px 34px;background:#081634;background:linear-gradient(145deg,#102b66 0%,#07142f 62%,#050b1e 100%);border-radius:24px;box-shadow:0 18px 50px rgba(13,35,84,.24);text-align:center;">
+          {logo_block}
+          <div style="font-size:24px;line-height:30px;font-weight:800;color:#ffffff;">Donat.shop</div>
+          <div style="margin-top:8px;font-size:15px;line-height:23px;color:#b9c9ef;">Коди тасдиқи воридшавӣ</div>
+          <div class="otp-code" style="margin:26px 0 20px;padding:18px 14px;border:1px solid rgba(143,177,255,.35);border-radius:16px;background:rgba(255,255,255,.09);color:#ffffff;font-size:40px;line-height:44px;font-weight:800;letter-spacing:10px;">{safe_code}</div>
+          <div style="font-size:14px;line-height:22px;color:#d6e0fa;">Ин код баъди <strong style="color:#ffffff;">10 дақиқа</strong> бекор мешавад.</div>
+          <div style="margin-top:24px;padding-top:20px;border-top:1px solid rgba(190,210,255,.16);font-size:12px;line-height:19px;color:#8fa6d6;">Агар ин дархост аз шумо набошад, паёмро нодида гиред. Кодро ба каси дигар нафиристед.</div>
+        </td></tr>
+        <tr><td align="center" style="padding:18px 12px 0;font-size:11px;line-height:17px;color:#7484a6;">© Donat.shop</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>'''
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = "Коди тасдиқи Donat.shop"
+        msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
+        msg["To"] = to_email
+        msg["Date"] = formatdate(localtime=True)
+        msg.attach(MIMEText(plain_body, "plain", "utf-8"))
+        msg.attach(MIMEText(html_body, "html", "utf-8"))
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+            server.starttls()
+            server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+            server.send_message(msg)
+        return True
+    except Exception:
+        logger.exception("Login code email delivery failed")
+        return False
+
+
 def send_login_code_email(to_email: str, code: str) -> bool:
     """Коди якдафъаинаи Login-ро тавассути SMTP мефиристад."""
     if not settings.SMTP_HOST or not settings.SMTP_USERNAME or not settings.SMTP_PASSWORD:
@@ -27,23 +95,7 @@ def send_login_code_email(to_email: str, code: str) -> bool:
             bool(settings.SMTP_PASSWORD),
         )
         return False
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = "Коди воридшавӣ ба Donatshop"
-    msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
-    msg["To"] = to_email
-    msg.attach(MIMEText(
-        f"Коди воридшавии шумо: {code}\n\nКод баъди 10 дақиқа бекор мешавад. Агар ин дархост аз шумо набошад, ин номаро нодида гиред.",
-        "plain", "utf-8",
-    ))
-    try:
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-            server.starttls()
-            server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-            server.sendmail(settings.SMTP_FROM_EMAIL, [to_email], msg.as_string())
-        return True
-    except Exception:
-        logger.exception("Login code email delivery failed")
-        return False
+    return _send_login_code_email_html(to_email, code)
 
 
 def send_balance_topup_email(

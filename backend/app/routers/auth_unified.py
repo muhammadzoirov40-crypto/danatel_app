@@ -207,6 +207,13 @@ def _github_error_redirect() -> RedirectResponse:
     return redirect
 
 
+def _google_error_redirect() -> RedirectResponse:
+    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login?error=google"
+    redirect = RedirectResponse(target, status_code=303)
+    redirect.delete_cookie("google_oauth_state")
+    return redirect
+
+
 def _decode_apple_state(value: str) -> dict[str, str]:
     try:
         data = jwt.decode(value, settings.SECRET_KEY, algorithms=["HS256"])
@@ -318,8 +325,19 @@ def oauth_start(provider: str):
     challenge = hashlib.sha256(verifier.encode()).digest()
     import base64
     challenge_b64 = base64.urlsafe_b64encode(challenge).rstrip(b"=").decode()
-    params = {"client_id": cid, "redirect_uri": redirect_uri, "response_type": "code", "scope": scope, "state": _state(provider, redirect_uri, verifier), "code_challenge": challenge_b64, "code_challenge_method": "S256"}
-    return RedirectResponse(f"{auth}?{urlencode(params)}")
+    state = _state(provider, redirect_uri, verifier)
+    params = {"client_id": cid, "redirect_uri": redirect_uri, "response_type": "code", "scope": scope, "state": state, "code_challenge": challenge_b64, "code_challenge_method": "S256"}
+    response = RedirectResponse(f"{auth}?{urlencode(params)}")
+    if provider == "google":
+        response.set_cookie(
+            "google_oauth_state",
+            state,
+            max_age=600,
+            httponly=True,
+            secure=(settings.AUTH_PUBLIC_BASE_URL or "").startswith("https://"),
+            samesite="lax",
+        )
+    return response
 
 
 @router.get("/telegram/callback")
@@ -504,6 +522,99 @@ async def github_callback(request: Request, db: Session = Depends(get_db)):
     except Exception:
         logger.exception("GitHub callback failed unexpectedly")
         return _github_error_redirect()
+
+
+@router.get("/google/callback")
+async def google_callback(request: Request, db: Session = Depends(get_db)):
+    """Google OIDC callback with one-time state cookie and ID-token validation."""
+    try:
+        payload = dict(request.query_params)
+        if payload.get("error"):
+            logger.info("Google login cancelled or rejected: %s", payload.get("error"))
+            return _google_error_redirect()
+        state = str(payload.get("state") or "")
+        expected_state = request.cookies.get("google_oauth_state")
+        if not state or not expected_state or not hmac.compare_digest(state, expected_state):
+            logger.warning("Google login state mismatch")
+            return _google_error_redirect()
+        state_data = _decode_state(state, "google")
+        code = str(payload.get("code") or "")
+        if not code or not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
+            logger.warning("Google callback missing code or backend credentials")
+            return _google_error_redirect()
+
+        async with httpx.AsyncClient(timeout=15) as client:
+            token_res = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "client_id": settings.GOOGLE_CLIENT_ID,
+                    "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                    "code": code,
+                    "redirect_uri": state_data["redirect_uri"],
+                    "grant_type": "authorization_code",
+                    "code_verifier": state_data["verifier"],
+                },
+                headers={"Accept": "application/json"},
+            )
+            if token_res.status_code >= 400:
+                logger.warning("Google token exchange failed with status %s", token_res.status_code)
+                return _google_error_redirect()
+            token_data = token_res.json()
+            id_token = str(token_data.get("id_token") or "")
+            if not id_token:
+                logger.warning("Google token response did not contain id_token")
+                return _google_error_redirect()
+            header = jwt.get_unverified_header(id_token)
+            keys_res = await client.get("https://www.googleapis.com/oauth2/v3/certs")
+            keys_res.raise_for_status()
+            jwk = next((key for key in keys_res.json().get("keys", []) if key.get("kid") == header.get("kid")), None)
+            if jwk is None:
+                logger.warning("Google signing key was not found")
+                return _google_error_redirect()
+
+        claims = jwt.decode(
+            id_token,
+            jwk,
+            algorithms=["RS256"],
+            audience=settings.GOOGLE_CLIENT_ID,
+        )
+        if claims.get("iss") not in {"https://accounts.google.com", "accounts.google.com"}:
+            logger.warning("Google issuer validation failed")
+            return _google_error_redirect()
+        if claims.get("email_verified") is not True:
+            logger.warning("Google email is not verified")
+            return _google_error_redirect()
+        provider_id = str(claims.get("sub") or "")
+        email = str(claims.get("email") or "").strip().lower()
+        if not provider_id or not email:
+            logger.warning("Google ID token did not contain subject or email")
+            return _google_error_redirect()
+
+        user = _provider_user(
+            db,
+            "google",
+            provider_id,
+            email,
+            verified=True,
+            name=str(claims.get("name") or ""),
+        )
+        picture = str(claims.get("picture") or "").strip()[:512] or None
+        changed = False
+        if picture and user.avatar_url != picture:
+            user.avatar_url = picture
+            changed = True
+        if changed:
+            db.commit()
+        target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
+        redirect = RedirectResponse(target + "#token=" + _token(user), status_code=303)
+        redirect.delete_cookie("google_oauth_state")
+        return redirect
+    except (JWTError, ValueError, KeyError, httpx.HTTPError) as exc:
+        logger.warning("Google callback validation failed: %s", type(exc).__name__)
+        return _google_error_redirect()
+    except Exception:
+        logger.exception("Google callback failed unexpectedly")
+        return _google_error_redirect()
 
 
 @router.get("/{provider}/callback")
