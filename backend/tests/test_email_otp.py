@@ -151,6 +151,19 @@ def test_successful_code_is_one_time_and_old_code_is_invalidated(client, monkeyp
     assert client.post("/api/auth/email/verify", json={"email": email, "code": second_code}).status_code == 400
 
 
+def test_successful_code_sets_httponly_session_cookie(client, monkeypatch):
+    sent: list[str] = []
+    monkeypatch.setattr(auth_unified, "send_login_code_email", lambda *args: sent.append(args[1]) or True)
+    email = f"cookie-{uuid.uuid4().hex}@example.net"
+    assert client.post("/api/auth/email/request", json={"email": email}).status_code == 200
+    verified = client.post("/api/auth/email/verify", json={"email": email, "code": sent[-1]})
+    assert verified.status_code == 200
+    cookie = verified.headers.get("set-cookie", "")
+    assert "danatshop_session=" in cookie
+    assert "HttpOnly" in cookie
+    assert client.get("/api/auth/me").status_code == 200
+
+
 def test_expired_code_is_rejected(client, monkeypatch):
     sent: list[str] = []
     monkeypatch.setattr(auth_unified, "send_login_code_email", lambda *args: sent.append(args[1]) or True)

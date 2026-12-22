@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-🔌 WebSocket: `GET /api/ws?token=<JWT>` — зиндаи огоҳиномаҳои мизоҷ.
+🔌 WebSocket: `GET /api/ws` — зиндаи огоҳиномаҳои мизоҷ бо session cookie-и HttpOnly.
 
 Мисол: админ дархости пур карданро тасдиқ мекунад → ба мизоҷи дар
 модали «Пур кардани баланс» буда фавран `topup_updated` мефиристад →
 клиент бе ягон refresh рӯйхат + баланси навро мегирад.
 
-• Токен: ҳамон JWT-и оддӣ (`danatel_token`), дар query —
-  браузер дар WebSocket сарлавҳаи Authorization дода наметавонад;
+• Сессия аз cookie-и HttpOnly гирифта мешавад; токен дар URL фиристода намешавад.
 • Токен нодуруст/бекор → `close(4401)` бе accept;
 • Пинги сервер ҳар 25s (майдони proxy/NAT зинда мемонад);
 • Ҳар паём аз `realtime.publish` танҳо ба соҳиби `user_id` мефиристад.
@@ -18,7 +17,7 @@ import asyncio
 import json
 import logging
 
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.database import SessionLocal
 from app.security import decode_token
@@ -48,10 +47,10 @@ async def _writer(ws: WebSocket, queue: asyncio.Queue) -> None:
 
 
 @router.websocket("/api/ws")
-async def ws_endpoint(ws: WebSocket, token: str = Query(default="")) -> None:
+async def ws_endpoint(ws: WebSocket) -> None:
     # Браузер Authorization header-ро барои WebSocket намефиристад, аммо cookie
     # ба таври автоматӣ меравад. Query-token танҳо барои clients-и кӯҳна аст.
-    token = token or ws.cookies.get("danatshop_session", "")
+    token = ws.cookies.get("danatshop_session", "")
     user_id: int | None = None
     is_admin = False
     if token:
@@ -77,6 +76,8 @@ async def ws_endpoint(ws: WebSocket, token: str = Query(default="")) -> None:
             user_id = None
             is_admin = False
     if user_id is None:
+        # Пеш аз close handshake-ро қабул мекунем, то браузер ҳамеша 4401-ро бинад.
+        await ws.accept()
         await ws.close(code=4401, reason="unauthorized")
         return
 

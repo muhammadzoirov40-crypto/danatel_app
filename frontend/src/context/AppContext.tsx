@@ -67,13 +67,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
 
   const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    try {
-      return !!localStorage.getItem("danatel_token");
-    } catch {
-      return false;
-    }
-  });
+  // Нақши admin танҳо аз `/me` дар backend гирифта мешавад; localStorage барои иҷозат истифода намешавад.
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [balance, setBalance] = useState<number>(0);
   const [balanceLoading, setBalanceLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>("");

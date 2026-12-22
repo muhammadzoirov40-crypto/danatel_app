@@ -12,7 +12,7 @@ function ProviderIcon({ provider }: { provider: Exclude<Provider, "email"> }) {
 }
 
 export default function Login() {
-  const { refreshUser, lang } = useApp();
+  const { refreshUser, lang, t } = useApp();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const next = (() => { const value = params.get("next") || params.get("redirect") || ""; return value.startsWith("/") && !value.startsWith("//") ? value : "/"; })();
@@ -23,7 +23,7 @@ export default function Login() {
   const [codeStep, setCodeStep] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState(() => params.get("error") === "telegram" ? "Не удалось войти через Telegram. Попробуйте ещё раз." : params.get("error") === "apple" ? "Не удалось войти через Apple. Попробуйте ещё раз." : params.get("error") === "github" ? "Не удалось войти через GitHub. Попробуйте ещё раз." : params.get("error") === "google" ? "Не удалось войти через Google. Попробуйте ещё раз." : "");
+  const [error, setError] = useState(() => ["telegram", "apple", "github", "google"].includes(params.get("error") || "") ? t("providerLoginError") : "");
   const [seconds, setSeconds] = useState(0);
   const [lastProvider, setLastProvider] = useState<Provider | null>(() => {
     try { return localStorage.getItem(LAST_PROVIDER_KEY) as Provider | null; } catch { return null; }
@@ -34,12 +34,12 @@ export default function Login() {
   const friendlyEmailError = (value: unknown, fallback: string) => {
     const detail = value instanceof ApiError ? value.message : "";
     const messages: Record<string, string> = {
-      email_delivery_unavailable: "Хизматрасонии email ҳоло дастрас нест. Лутфан баъдтар кӯшиш кунед.",
-      code_invalid_or_expired: "Код нодуруст аст ё муҳлати он гузаштааст.",
-      code_locked: "Кӯшишҳо зиёд шуданд. Барои 15 дақиқа интизор шавед.",
-      rate_limited: "Дархостҳо зиёд шуданд. Лутфан каме баъдтар кӯшиш кунед.",
-      resend_too_soon: "Коди нав баъди 60 сония дастрас мешавад.",
-      email_invalid: "Суроғаи email-ро дуруст ворид кунед.",
+      email_delivery_unavailable: t("emailDeliveryError"),
+      code_invalid_or_expired: t("invalidOrExpiredCode"),
+      code_locked: t("codeLocked"),
+      rate_limited: t("rateLimited"),
+      resend_too_soon: t("resendTooSoon"),
+      email_invalid: t("emailInvalid"),
     };
     return messages[detail] || fallback;
   };
@@ -79,9 +79,9 @@ export default function Login() {
   };
   const requestCode = async (event?: FormEvent) => {
     event?.preventDefault(); setError(""); setMessage("");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError("Enter a valid email address."); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError(t("emailInvalid")); return; }
     setLoading(true); remember("email");
-    try { await api.requestEmailCode(email.trim(), lang); setCodeStep(true); setCode(""); setSeconds(60); setMessage("If this email is valid, a 6-digit code has been sent."); setTimeout(() => codeRefs.current[0]?.focus(), 120); }
+    try { await api.requestEmailCode(email.trim(), lang); setCodeStep(true); setCode(""); setSeconds(60); setMessage(t("codeSent")); setTimeout(() => codeRefs.current[0]?.focus(), 120); }
     catch (err) { if (err instanceof ApiError && err.retryAfter) setSeconds(Math.min(err.retryAfter, 3600)); setError(friendlyEmailError(err, "Кодро фиристода натавонистем. Лутфан баъдтар кӯшиш кунед.")); }
     finally { setLoading(false); }
   };
@@ -117,25 +117,25 @@ export default function Login() {
     catch (err) { setError(err instanceof ApiError ? err.message : "Воридшавӣ тавассути Telegram ноком шуд."); }
     finally { setLoading(false); }
   };
-  const badge = (provider: Provider) => lastProvider === provider ? <span className="auth-last-used">Last used</span> : null;
+  const badge = (provider: Provider) => lastProvider === provider ? <span className="auth-last-used">{t("lastUsed")}</span> : null;
 
   return <main className="auth-page" aria-labelledby="login-title">
     <div className="auth-bg" aria-hidden="true" />
     <section className="auth-wrap"><div className="auth-card">
       <div className="auth-logo-wrap"><img src="/icons/donatshop-logo.png" alt="Donat.shop" className="auth-logo" /></div>
       <h1 id="login-title" className="auth-title">Donat.shop</h1>
-      <div className="auth-providers" aria-label="Sign-in methods">
-        <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("google")} disabled={loading}><ProviderIcon provider="google" /><span>Continue with Google</span>{badge("google")}</button>
-        <button className="auth-provider auth-provider-light" type="button" onClick={() => void telegram()} disabled={loading}><ProviderIcon provider="telegram" /><span>Continue with Telegram</span>{badge("telegram")}</button>
-        <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("github")} disabled={loading}><ProviderIcon provider="github" /><span>Continue with GitHub</span>{badge("github")}</button>
-        <button className="auth-provider auth-provider-email" type="button" onClick={openEmail} disabled={loading}><Mail size={20} /><span>Continue with email</span>{badge("email")}</button>
+      <div className="auth-providers" aria-label={t("signInMethod")}>
+        <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("google")} disabled={loading}><ProviderIcon provider="google" /><span>{t("continueGoogle")}</span>{badge("google")}</button>
+        <button className="auth-provider auth-provider-light" type="button" onClick={() => void telegram()} disabled={loading}><ProviderIcon provider="telegram" /><span>{t("continueTelegram")}</span>{badge("telegram")}</button>
+        <button className="auth-provider auth-provider-light" type="button" onClick={() => oauth("github")} disabled={loading}><ProviderIcon provider="github" /><span>{t("continueGithub")}</span>{badge("github")}</button>
+        <button className="auth-provider auth-provider-email" type="button" onClick={openEmail} disabled={loading}><Mail size={20} /><span>{t("continueEmail")}</span>{badge("email")}</button>
       </div>
       {error && !sheetOpen && <div className="auth-error auth-page-error" role="alert">{error}</div>}
     </div></section>
     {sheetOpen && <div className={`auth-sheet-backdrop${sheetClosing ? " is-closing" : ""}`} role="presentation" onMouseDown={closeSheet}><section className={`auth-sheet${sheetClosing ? " is-closing" : ""}`} role="dialog" aria-modal="true" aria-labelledby="email-sheet-title" onMouseDown={(event) => event.stopPropagation()}>
-      <button className="auth-sheet-close" type="button" onClick={closeSheet} aria-label="Close"><X size={20} /></button>
-      <h2 id="email-sheet-title">{codeStep ? "Enter verification code" : "Continue with email"}</h2>
-      {!codeStep ? <form onSubmit={requestCode} className="auth-form"><label className="auth-label" htmlFor="login-email">Email</label><input id="login-email" className="auth-input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" required />{error && <div className="auth-error" role="alert">{error}</div>}<button className="auth-submit" type="submit" disabled={loading}>{loading ? <Loader2 className="animate-spin" size={20} /> : <Mail size={20} />} {loading ? "Sending..." : "Continue"}</button></form> : <div className="auth-form"><p className="auth-sheet-note">{message || "Enter the 6-digit code from your email."}</p><div className="auth-code-grid">{Array.from({ length: 6 }, (_, index) => <input key={index} ref={(node) => { codeRefs.current[index] = node; }} className="auth-code-cell" inputMode="numeric" autoComplete={index === 0 ? "one-time-code" : "off"} maxLength={index === 0 ? 6 : 1} value={code[index] || ""} onChange={(event) => updateCode(event.target.value, index)} onPaste={onPaste} onKeyDown={(event) => onKeyDown(event, index)} aria-label={`Code digit ${index + 1}`} disabled={loading} />)}</div>{error && <div className="auth-error" role="alert">{error}</div>}<button className="auth-secondary" type="button" disabled={loading || seconds > 0} onClick={() => void requestCode()}>{seconds ? `Resend code (${seconds})` : "Resend code"}</button><button className="auth-change-email" type="button" onClick={() => { setCodeStep(false); setCode(""); setError(""); }}>Change email</button></div>}
+      <button className="auth-sheet-close" type="button" onClick={closeSheet} aria-label={t("close")}><X size={20} /></button>
+      <h2 id="email-sheet-title">{codeStep ? t("enterCode") : t("continueEmail")}</h2>
+      {!codeStep ? <form onSubmit={requestCode} className="auth-form"><label className="auth-label" htmlFor="login-email">{t("emailLabel")}</label><input id="login-email" className="auth-input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("emailPlaceholder")} required />{error && <div className="auth-error" role="alert">{error}</div>}<button className="auth-submit" type="submit" disabled={loading}>{loading ? <Loader2 className="animate-spin" size={20} /> : <Mail size={20} />} {loading ? t("sendingCode") : t("sendCode")}</button></form> : <div className="auth-form"><p className="auth-sheet-note">{message || t("enterCode")}</p><div className="auth-code-grid">{Array.from({ length: 6 }, (_, index) => <input key={index} ref={(node) => { codeRefs.current[index] = node; }} className="auth-code-cell" inputMode="numeric" autoComplete={index === 0 ? "one-time-code" : "off"} maxLength={index === 0 ? 6 : 1} value={code[index] || ""} onChange={(event) => updateCode(event.target.value, index)} onPaste={onPaste} onKeyDown={(event) => onKeyDown(event, index)} aria-label={`${t("codeDigit")} ${index + 1}`} disabled={loading} />)}</div>{error && <div className="auth-error" role="alert">{error}</div>}<button className="auth-secondary" type="button" disabled={loading || seconds > 0} onClick={() => void requestCode()}>{seconds ? `${t("resendCode")} (${seconds})` : t("resendCode")}</button><button className="auth-change-email" type="button" onClick={() => { setCodeStep(false); setCode(""); setError(""); }}>{t("changeEmail")}</button></div>}
     </section></div>}
   </main>;
 }
