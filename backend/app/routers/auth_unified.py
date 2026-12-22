@@ -14,6 +14,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from jose import JWTError, jwt
+from jose.utils import calculate_at_hash
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -608,10 +609,18 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
             id_token,
             jwk,
             algorithms=["RS256"],
-            options={"verify_aud": False, "leeway": 60},
+            options={"verify_aud": False, "verify_at_hash": False, "leeway": 60},
             issuer=("https://accounts.google.com", "accounts.google.com"),
-            access_token=access_token or None,
         )
+        if claims.get("at_hash"):
+            try:
+                expected_at_hash = calculate_at_hash(access_token, str(header.get("alg") or ""))
+            except (KeyError, TypeError, ValueError):
+                logger.warning("Google at_hash calculation failed")
+                return _google_error_redirect()
+            if not access_token or not hmac.compare_digest(str(claims["at_hash"]), expected_at_hash):
+                logger.warning("Google at_hash validation failed")
+                return _google_error_redirect()
         aud = claims.get("aud")
         audiences = aud if isinstance(aud, list) else [aud]
         if settings.GOOGLE_CLIENT_ID not in audiences:
