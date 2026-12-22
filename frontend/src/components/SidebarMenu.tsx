@@ -9,7 +9,6 @@ import {
   LogOut,
   Settings,
   Star,
-  UserPlus,
   X,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -253,20 +252,6 @@ export default function SidebarMenu({
               >
                 <Ic icon={LogIn} />
                 {t("login")}
-              </button>
-              {/* 📝 Ба қайд гирифтан (CTA) */}
-              <button
-                type="button"
-                onClick={() => go("/login?register=1")}
-                className="w-full flex items-center justify-center gap-2 rounded-2xl
-                           bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3
-                           text-[15px] font-extrabold text-white
-                           shadow-[0_10px_24px_-8px_rgba(37,99,235,0.7)]
-                           hover:from-blue-700 hover:to-indigo-700 active:scale-[.98] transition
-                           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-              >
-                <Ic icon={UserPlus} />
-                {t("registerNow")}
               </button>
             </div>
           )}

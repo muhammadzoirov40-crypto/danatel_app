@@ -34,15 +34,6 @@ interface AppState {
   refreshUser: () => Promise<void>;
   /** 💰 Фавран баланси навро аз ҷавоби сервер нишон додан */
   syncBalance: (value: number) => void;
-  /** 🔑 Вуруд + боргирӣ */
-  login: (phone: string, password: string) => Promise<boolean>;
-  /** 📱 Қайд + боргирӣ */
-  register: (data: {
-    phone: string;
-    password: string;
-    full_name?: string;
-    language?: string;
-  }) => Promise<boolean>;
   /** 🚪 Баромад аз аккаунт */
   logout: () => void;
 
@@ -171,39 +162,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setBalance(Number.isFinite(next) ? next : 0);
   }, []);
 
-  const login = useCallback(
-    async (phone: string, password: string) => {
-      try {
-        const res = await api.login(phone, password);
-        setIsAdmin(res.is_admin);
-        await refreshUser();
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [refreshUser],
-  );
-
-  const register = useCallback(
-    async (data: {
-      phone: string;
-      password: string;
-      full_name?: string;
-      language?: string;
-    }) => {
-      try {
-        const res = await api.register(data);
-        setIsAdmin(res.is_admin);
-        await refreshUser();
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [refreshUser],
-  );
-
   const logout = useCallback(() => {
     // 🚪 Аввал токенро дар СЕРВЕР бекор мекунем (сеанс дигар кор намекунад)
     void api.logout();
@@ -228,8 +186,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       authReady,
       refreshUser,
       syncBalance,
-      login,
-      register,
       logout,
       setAdmin: setIsAdmin,
       search,
@@ -237,7 +193,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       theme,
       toggleTheme,
     }),
-    [lang, setLang, t, user, isAdmin, balance, balanceLoading, authReady, refreshUser, syncBalance, login, register, logout, search, theme, toggleTheme],
+    [lang, setLang, t, user, isAdmin, balance, balanceLoading, authReady, refreshUser, syncBalance, logout, search, theme, toggleTheme],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
