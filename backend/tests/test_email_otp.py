@@ -173,6 +173,21 @@ def test_email_hourly_limit_is_enforced(client, monkeypatch):
     assert responses[5].json()["detail"] == "rate_limited"
 
 
+def test_invalid_email_is_rejected_before_smtp(client, monkeypatch):
+    called = False
+
+    def fail_if_called(*args):
+        nonlocal called
+        called = True
+        return True
+
+    monkeypatch.setattr(auth_unified, "send_login_code_email", fail_if_called)
+    result = client.post("/api/auth/email/request", json={"email": "not-an-email"})
+    assert result.status_code == 422
+    assert result.json()["detail"] == "email_invalid"
+    assert called is False
+
+
 def test_failed_new_delivery_does_not_restore_the_previous_code(client, monkeypatch):
     sent: list[str] = []
 

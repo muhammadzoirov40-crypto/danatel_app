@@ -86,7 +86,7 @@ endpoint бо `404` пӯшида мешавад.
 ## Санҷишҳо
 
 - `python -m compileall -q backend/app backend/tests/test_email_otp.py` — гузашт.
-- `pytest -q backend/tests/test_email_otp.py` — **9 passed**; як warning-и мавҷудаи
+- `pytest -q backend/tests/test_email_otp.py` — **10 passed**; як warning-и мавҷудаи
   `httpx`/`starlette` боқӣ монд.
 - `npm.cmd --prefix frontend test -- --runInBand` — **3 passed**.
 - `npm.cmd --prefix frontend run build` — build бо муваффақият анҷом ёфт.

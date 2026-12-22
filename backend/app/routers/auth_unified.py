@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import secrets
 import time
 from datetime import timedelta
@@ -39,6 +40,7 @@ MAX_REQUESTS = 5
 MAX_IP_REQUESTS = 30
 MAX_ATTEMPTS = 5
 RESEND_INTERVAL = timedelta(seconds=60)
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
 
 
 @router.get("/dev/email/otp-preview", include_in_schema=False, response_class=HTMLResponse)
@@ -51,7 +53,7 @@ def otp_email_preview(language: str = "tj") -> HTMLResponse:
 
 def _email(value: str) -> str:
     normalized = (value or "").strip().lower()
-    if "@" not in normalized or len(normalized) > 255 or normalized.startswith("@"):
+    if len(normalized) > 255 or not EMAIL_PATTERN.fullmatch(normalized):
         raise HTTPException(status_code=422, detail="email_invalid")
     return normalized
 
