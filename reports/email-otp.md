@@ -16,6 +16,8 @@
 - Пас аз 5 коди нодуруст email 15 дақиқа баста мешавад; дар ин муддат дархости коди
   нав ҳам баста аст.
 - Дархости нав пешинаашро бо интихоби охирин challenge беэътибор мекунад.
+- Challenge-и пешина пеш аз сохтани challenge-и нав `used=True` мешавад; агар фиристодани
+  коди нав ноком шавад ҳам, коди кӯҳна дубора фаъол намешавад.
 - Лимитҳо: 5 дархост дар як соат барои email, 30 дархост дар як соат барои IP ва
   60 сония байни resend.
 - Ҷавоби request барои корбари мавҷуд ва нав яксон аст.
@@ -84,7 +86,7 @@ endpoint бо `404` пӯшида мешавад.
 ## Санҷишҳо
 
 - `python -m compileall -q backend/app backend/tests/test_email_otp.py` — гузашт.
-- `pytest -q backend/tests/test_email_otp.py` — **8 passed**; як warning-и мавҷудаи
+- `pytest -q backend/tests/test_email_otp.py` — **9 passed**; як warning-и мавҷудаи
   `httpx`/`starlette` боқӣ монд.
 - `npm.cmd --prefix frontend test -- --runInBand` — **3 passed**.
 - `npm.cmd --prefix frontend run build` — build бо муваффақият анҷом ёфт.
