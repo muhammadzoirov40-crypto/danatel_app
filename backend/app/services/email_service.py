@@ -5,18 +5,21 @@ If SMTP not configured, email silently skipped.
 from __future__ import annotations
 
 import logging
+import re
 import smtplib
+from pathlib import Path
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.utils import formatdate, make_msgid
 from html import escape
 
 from app.config import settings
+from app.i18n.email import OTP_EMAIL_TEXTS, normalize_email_language
 
 logger = logging.getLogger(__name__)
 
 
-def _send_login_code_email_html(to_email: str, code: str) -> bool:
+def _send_login_code_email_legacy(to_email: str, code: str) -> bool:
     """Send a branded, responsive OTP email with a plain-text fallback."""
     recipient_domain = to_email.rsplit("@", 1)[-1].lower() if "@" in to_email else "unknown"
     envelope_from = (settings.SMTP_USERNAME or settings.SMTP_FROM_EMAIL or "").strip()
@@ -123,7 +126,137 @@ def _send_login_code_email_html(to_email: str, code: str) -> bool:
     return False
 
 
-def send_login_code_email(to_email: str, code: str) -> bool:
+_OTP_TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "templates" / "email"
+_TEMPLATE_TOKEN = re.compile(r"\{\{([a-z_]+)\}\}")
+
+
+def _render_otp_template(name: str, values: dict[str, str], *, html: bool) -> str:
+    """Шаблони OTP-ро мехонад ва ҳамаи подстановкаро бехатар мегузорад."""
+    template = (_OTP_TEMPLATE_DIR / name).read_text(encoding="utf-8")
+    raw_keys = {"logo_block", "code_cells"} if html else set()
+
+    def replace(match: re.Match[str]) -> str:
+        key = match.group(1)
+        value = values.get(key, "")
+        return value if key in raw_keys else (escape(value) if html else value)
+
+    return _TEMPLATE_TOKEN.sub(replace, template)
+
+
+def _otp_code_cells(code: str) -> str:
+    cells: list[str] = []
+    for digit in code:
+        cells.append(
+            '<td class="otp-cell" style="width:48px;height:56px;background:#eaf1ff;'
+            'border:1px solid #b7caf2;border-radius:10px;text-align:center;'
+            'font-family:Consolas,Monaco,"Courier New",monospace;font-size:32px;'
+            'line-height:56px;font-weight:800;color:#14213d;">'
+            f"{escape(digit)}</td>"
+        )
+    return '<td class="otp-cell-spacer" style="width:6px;font-size:0;line-height:0;">&nbsp;</td>'.join(cells)
+
+
+def _otp_template_values(code: str, language: str = "tj") -> tuple[dict[str, str], dict[str, str]]:
+    language = normalize_email_language(language)
+    text = OTP_EMAIL_TEXTS[language]
+    site_url = (settings.AUTH_PUBLIC_BASE_URL or settings.FRONTEND_URL or "").strip().rstrip("/")
+    from_email = (settings.SMTP_FROM_EMAIL or settings.SMTP_USERNAME or "").strip()
+    minutes = "10"
+    logo_url = f"{site_url}/icons/donatshop-logo.png" if site_url else ""
+    logo_block = (
+        f'<img src="{escape(logo_url, quote=True)}" width="72" height="72" alt="Donatshop" '
+        'style="display:block;width:72px;height:72px;border:0;border-radius:16px;margin:0 auto 18px;" />'
+        if logo_url
+        else '<div style="margin:0 0 18px;font-size:26px;line-height:32px;font-weight:800;color:#14213d;">Donatshop</div>'
+    )
+    values = {
+        "language": language,
+        "code": code,
+        "minutes": minutes,
+        "site_url": site_url,
+        "logo_block": logo_block,
+        "code_cells": _otp_code_cells(code),
+        "title": text["title"],
+        "preheader": text["preheader"],
+        "intro": text["intro"].format(minutes=minutes),
+        "intro_expiry": text["expiry"].format(minutes=minutes),
+        "cta": text["cta"],
+        "warning": text["warning"],
+        "footer": text["footer"].format(site_url=site_url),
+        "support": text["support"].format(support_email=from_email),
+    }
+    return values, text
+
+
+def render_login_code_email_preview(code: str = "123456", language: str = "tj") -> str:
+    """HTML-и пешнамоишро месозад; фиристодани email иҷро намешавад."""
+    values, _ = _otp_template_values(code, language)
+    return _render_otp_template("otp.html", values, html=True)
+
+
+def _send_login_code_email_html(to_email: str, code: str, language: str = "tj") -> bool:
+    """OTP-и 6-рақамаро бо HTML + text/plain тавассути SMTP мефиристад."""
+    recipient_domain = to_email.rsplit("@", 1)[-1].lower() if "@" in to_email else "unknown"
+    envelope_from = (settings.SMTP_USERNAME or settings.SMTP_FROM_EMAIL or "").strip()
+    from_email = (settings.SMTP_FROM_EMAIL or envelope_from).strip()
+    values, text = _otp_template_values(code, language)
+    html_body = _render_otp_template("otp.html", values, html=True)
+    plain_body = _render_otp_template("otp.txt", values, html=False)
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = text["subject"].format(code=code)
+    msg["From"] = f"{settings.SMTP_FROM_NAME or 'Donatshop'} <{from_email}>"
+    msg["To"] = to_email
+    msg["Date"] = formatdate(localtime=True)
+    msg["Message-ID"] = make_msgid()
+    msg["Reply-To"] = from_email
+    msg["Auto-Submitted"] = "auto-generated"
+    msg.attach(MIMEText(plain_body, "plain", "utf-8"))
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+    for attempt in (1, 2, 3):
+        try:
+            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+                server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+                refused = server.send_message(
+                    msg,
+                    from_addr=envelope_from or from_email,
+                    to_addrs=[to_email],
+                )
+                if refused:
+                    logger.error(
+                        "Login code SMTP refused recipient: domain=%s count=%d",
+                        recipient_domain,
+                        len(refused),
+                    )
+                    return False
+            logger.info(
+                "Login code accepted by SMTP: recipient_domain=%s attempt=%d",
+                recipient_domain,
+                attempt,
+            )
+            return True
+        except (smtplib.SMTPException, OSError):
+            if attempt < 3:
+                logger.warning(
+                    "Login code SMTP temporary failure; retrying: recipient_domain=%s attempt=%d",
+                    recipient_domain,
+                    attempt,
+                    exc_info=True,
+                )
+                continue
+            logger.exception(
+                "Login code email delivery failed: recipient_domain=%s",
+                recipient_domain,
+            )
+            return False
+    return False
+
+
+def send_login_code_email(to_email: str, code: str, language: str = "tj") -> bool:
     """Коди якдафъаинаи Login-ро тавассути SMTP мефиристад."""
     if not settings.SMTP_HOST or not settings.SMTP_USERNAME or not settings.SMTP_PASSWORD:
         logger.error(
@@ -134,7 +267,7 @@ def send_login_code_email(to_email: str, code: str) -> bool:
             bool(settings.SMTP_PASSWORD),
         )
         return False
-    return _send_login_code_email_html(to_email, code)
+    return _send_login_code_email_html(to_email, code, language)
 
 
 def send_balance_topup_email(

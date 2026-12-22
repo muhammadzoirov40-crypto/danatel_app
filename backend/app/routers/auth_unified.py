@@ -12,7 +12,8 @@ from urllib.parse import parse_qsl, urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
+from starlette.concurrency import run_in_threadpool
 from jose.constants import Algorithms
 from jose import JWTError, jwt
 from jose.utils import calculate_at_hash
@@ -24,7 +25,7 @@ from app.database import get_db
 from app.models import AuthIdentity, EmailLoginChallenge, TelegramAuthReplay, User
 from app.schemas import EmailLoginRequest, EmailVerifyRequest, Token
 from app.security import create_access_token
-from app.services.email_service import send_login_code_email
+from app.services.email_service import render_login_code_email_preview, send_login_code_email
 from app.time import utcnow
 
 router = APIRouter(prefix="/api/auth", tags=["auth-unified"])
@@ -37,6 +38,15 @@ MAX_REQUESTS = 5
 # Лимити email ва IP ҷудоанд, то як шабакаи умумӣ email-ҳои дигарро набандад.
 MAX_IP_REQUESTS = 30
 MAX_ATTEMPTS = 5
+RESEND_INTERVAL = timedelta(seconds=60)
+
+
+@router.get("/dev/email/otp-preview", include_in_schema=False, response_class=HTMLResponse)
+def otp_email_preview(language: str = "tj") -> HTMLResponse:
+    """Пешнамоиши email танҳо дар development/test дастрас аст."""
+    if (settings.ENVIRONMENT or "").strip().lower() not in {"dev", "development", "test", "local"}:
+        raise HTTPException(status_code=404, detail="not_found")
+    return HTMLResponse(render_login_code_email_preview("123456", language))
 
 
 def _email(value: str) -> str:
@@ -96,11 +106,28 @@ def _provider_user(db: Session, provider: str, provider_id: str, email: str | No
 
 
 @router.post("/email/request")
-def request_email_code(payload: EmailLoginRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> dict[str, object]:
+async def request_email_code(payload: EmailLoginRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> dict[str, object]:
     email = _email(payload.email)
     now = utcnow()
     eh, ih = _hash(email), _hash(_ip(request))
     since = now - RATE_WINDOW
+    latest = db.scalar(select(EmailLoginChallenge).where(
+        EmailLoginChallenge.email_hash == eh,
+    ).order_by(EmailLoginChallenge.created_at.desc(), EmailLoginChallenge.id.desc()))
+    if latest and latest.locked_until and latest.locked_until > now:
+        retry_after = max(1, int((latest.locked_until - now).total_seconds()))
+        raise HTTPException(
+            status_code=429,
+            detail="code_locked",
+            headers={"Retry-After": str(retry_after)},
+        )
+    if latest and latest.created_at and now - latest.created_at < RESEND_INTERVAL:
+        retry_after = max(1, int((RESEND_INTERVAL - (now - latest.created_at)).total_seconds()))
+        raise HTTPException(
+            status_code=429,
+            detail="resend_too_soon",
+            headers={"Retry-After": str(retry_after)},
+        )
     recent_email = db.scalar(select(func.count(EmailLoginChallenge.id)).where(
         EmailLoginChallenge.created_at >= since,
         EmailLoginChallenge.email_hash == eh,
@@ -129,7 +156,9 @@ def request_email_code(payload: EmailLoginRequest, request: Request, response: R
         secure=(settings.AUTH_PUBLIC_BASE_URL or "").startswith("https://"),
         samesite="lax",
     )
-    if not send_login_code_email(email, code):
+    language = payload.language or request.headers.get("accept-language", "").split(",", 1)[0]
+    delivered = await run_in_threadpool(send_login_code_email, email, code, language)
+    if not delivered:
         # Агар SMTP фиристода натавонад, challenge бояд лимитро беҳуда пур накунад.
         # Дархости баъдӣ барои ҳамин ё email-и дигар бояд фавран retry карда шавад.
         db.delete(challenge)
@@ -146,7 +175,7 @@ def verify_email_code(payload: EmailVerifyRequest, request: Request, response: R
     row = db.scalar(select(EmailLoginChallenge).where(
         EmailLoginChallenge.email_hash == _hash(email),
         EmailLoginChallenge.used.is_(False),
-    ).order_by(EmailLoginChallenge.created_at.desc()))
+    ).order_by(EmailLoginChallenge.created_at.desc(), EmailLoginChallenge.id.desc()))
     if row is None or row.expires_at < now:
         raise HTTPException(status_code=400, detail="code_invalid_or_expired")
     challenge_cookie = request.cookies.get("email_login_challenge", "")

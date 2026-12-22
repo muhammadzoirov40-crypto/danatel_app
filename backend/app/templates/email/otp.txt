@@ -1,0 +1,14 @@
+{{title}}
+
+{{intro}}
+
+{{code}}
+
+{{intro_expiry}}
+
+{{cta}}: {{site_url}}
+
+{{warning}}
+
+{{footer}}
+{{support}}

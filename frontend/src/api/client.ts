@@ -478,10 +478,10 @@ export const api = {
   },
 
   // ========================== АВТОРИЗАТСИЯ ==========================
-  requestEmailCode: (email: string) =>
+  requestEmailCode: (email: string, language?: string) =>
     request<{ ok: boolean; message: string }>(
       "/auth/email/request",
-      { method: "POST", body: JSON.stringify({ email }) },
+      { method: "POST", body: JSON.stringify({ email, ...(language ? { language } : {}) }) },
     ),
   verifyEmailCode: (email: string, code: string) =>
     request<{ access_token: string; is_admin: boolean }>(

@@ -12,7 +12,7 @@ function ProviderIcon({ provider }: { provider: Exclude<Provider, "email"> }) {
 }
 
 export default function Login() {
-  const { refreshUser } = useApp();
+  const { refreshUser, lang } = useApp();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const next = (() => { const value = params.get("next") || params.get("redirect") || ""; return value.startsWith("/") && !value.startsWith("//") ? value : "/"; })();
@@ -38,6 +38,7 @@ export default function Login() {
       code_invalid_or_expired: "Код нодуруст аст ё муҳлати он гузаштааст.",
       code_locked: "Кӯшишҳо зиёд шуданд. Барои 15 дақиқа интизор шавед.",
       rate_limited: "Дархостҳо зиёд шуданд. Лутфан каме баъдтар кӯшиш кунед.",
+      resend_too_soon: "Коди нав баъди 60 сония дастрас мешавад.",
       email_invalid: "Суроғаи email-ро дуруст ворид кунед.",
     };
     return messages[detail] || fallback;
@@ -80,8 +81,8 @@ export default function Login() {
     event?.preventDefault(); setError(""); setMessage("");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError("Enter a valid email address."); return; }
     setLoading(true); remember("email");
-    try { await api.requestEmailCode(email.trim()); setCodeStep(true); setCode(""); setSeconds(60); setMessage("If this email is valid, a 6-digit code has been sent."); setTimeout(() => codeRefs.current[0]?.focus(), 120); }
-    catch (err) { setError(friendlyEmailError(err, "Кодро фиристода натавонистем. Лутфан баъдтар кӯшиш кунед.")); }
+    try { await api.requestEmailCode(email.trim(), lang); setCodeStep(true); setCode(""); setSeconds(60); setMessage("If this email is valid, a 6-digit code has been sent."); setTimeout(() => codeRefs.current[0]?.focus(), 120); }
+    catch (err) { if (err instanceof ApiError && err.retryAfter) setSeconds(Math.min(err.retryAfter, 3600)); setError(friendlyEmailError(err, "Кодро фиристода натавонистем. Лутфан баъдтар кӯшиш кунед.")); }
     finally { setLoading(false); }
   };
   const verifyCode = async (value: string) => {
