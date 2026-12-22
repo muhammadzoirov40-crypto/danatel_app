@@ -94,7 +94,19 @@ export default function Login() {
   const updateCode = (value: string, index: number) => { const digits = value.replace(/\D/g, "").slice(0, 6); const nextCode = (code.slice(0, index) + digits + code.slice(index + 1)).slice(0, 6); setCode(nextCode); if (nextCode.length === 6) void verifyCode(nextCode); else if (digits && index < 5) codeRefs.current[index + 1]?.focus(); };
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => { event.preventDefault(); const digits = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6); setCode(digits); if (digits.length === 6) void verifyCode(digits); else codeRefs.current[digits.length]?.focus(); };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>, index: number) => { if (event.key === "Backspace" && !code[index] && index > 0) codeRefs.current[index - 1]?.focus(); };
-  const oauth = (provider: Exclude<Provider, "email">) => { remember(provider); const suffix = provider === "apple" ? `?next=${encodeURIComponent(next)}` : ""; window.location.assign(`/api/auth/${provider}/start${suffix}`); };
+  const oauth = (provider: Exclude<Provider, "email">) => {
+    remember(provider);
+    const suffix = provider === "apple" ? `?next=${encodeURIComponent(next)}` : "";
+    const url = new URL(`/api/auth/${provider}/start${suffix}`, window.location.origin).toString();
+    const webApp = (window as Window & { Telegram?: { WebApp?: { openLink?: (link: string, options?: { try_instant_view?: boolean }) => void } } }).Telegram?.WebApp;
+    // Google Web OAuth-ро дар Telegram WebView иҷозат намедиҳад. Дар Mini App
+    // онро ба browser-и беруна мекушоем, то cookie-и state ва callback якҷо бошанд.
+    if (provider === "google" && webApp?.openLink) {
+      webApp.openLink(url, { try_instant_view: false });
+      return;
+    }
+    window.location.assign(url);
+  };
   const telegram = async () => {
     remember("telegram");
     const webApp = (window as Window & { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp;
