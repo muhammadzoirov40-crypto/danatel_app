@@ -69,38 +69,58 @@ def _send_login_code_email_html(to_email: str, code: str) -> bool:
   </table>
 </body>
 </html>'''
-    try:
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = "Коди тасдиқи Donat.shop"
-        msg["From"] = f"{settings.SMTP_FROM_NAME} <{from_email}>"
-        msg["To"] = to_email
-        msg["Date"] = formatdate(localtime=True)
-        msg["Message-ID"] = make_msgid()
-        msg["Reply-To"] = from_email
-        msg.attach(MIMEText(plain_body, "plain", "utf-8"))
-        msg.attach(MIMEText(html_body, "html", "utf-8"))
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
-            server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-            refused = server.send_message(
-                msg,
-                from_addr=envelope_from or from_email,
-                to_addrs=[to_email],
-            )
-            if refused:
-                logger.error(
-                    "Login code SMTP refused recipient: domain=%s count=%d",
-                    recipient_domain,
-                    len(refused),
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = "Коди тасдиқи Donat.shop"
+    msg["From"] = f"{settings.SMTP_FROM_NAME} <{from_email}>"
+    msg["To"] = to_email
+    msg["Date"] = formatdate(localtime=True)
+    msg["Message-ID"] = make_msgid()
+    msg["Reply-To"] = from_email
+    msg["Auto-Submitted"] = "auto-generated"
+    msg.attach(MIMEText(plain_body, "plain", "utf-8"))
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+    # Қатъи кӯтоҳи SMTP барои email-и дигар набояд дархостро шикаст диҳад.
+    # Ҳадди аксар як такрор мешавад, то код дубора фиристода нашавад.
+    for attempt in (1, 2):
+        try:
+            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+                server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+                refused = server.send_message(
+                    msg,
+                    from_addr=envelope_from or from_email,
+                    to_addrs=[to_email],
                 )
-                return False
-        logger.info("Login code accepted by SMTP: recipient_domain=%s", recipient_domain)
-        return True
-    except Exception:
-        logger.exception("Login code email delivery failed")
-        return False
+                if refused:
+                    logger.error(
+                        "Login code SMTP refused recipient: domain=%s count=%d",
+                        recipient_domain,
+                        len(refused),
+                    )
+                    return False
+            logger.info(
+                "Login code accepted by SMTP: recipient_domain=%s attempt=%d",
+                recipient_domain,
+                attempt,
+            )
+            return True
+        except (smtplib.SMTPException, OSError):
+            if attempt == 1:
+                logger.warning(
+                    "Login code SMTP temporary failure; retrying: recipient_domain=%s",
+                    recipient_domain,
+                    exc_info=True,
+                )
+                continue
+            logger.exception(
+                "Login code email delivery failed: recipient_domain=%s",
+                recipient_domain,
+            )
+            return False
+    return False
 
 
 def send_login_code_email(to_email: str, code: str) -> bool:
