@@ -130,7 +130,11 @@ def request_email_code(payload: EmailLoginRequest, request: Request, response: R
         samesite="lax",
     )
     if not send_login_code_email(email, code):
-        # Тафсилоти SMTP ба client дода намешавад.
+        # Агар SMTP фиристода натавонад, challenge бояд лимитро беҳуда пур накунад.
+        # Дархости баъдӣ барои ҳамин ё email-и дигар бояд фавран retry карда шавад.
+        db.delete(challenge)
+        db.commit()
+        response.delete_cookie("email_login_challenge")
         raise HTTPException(status_code=503, detail="email_delivery_unavailable")
     return {"ok": True, "message": "Агар email дуруст бошад, код фиристода шуд."}
 
