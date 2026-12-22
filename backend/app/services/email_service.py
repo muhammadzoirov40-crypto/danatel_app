@@ -8,7 +8,7 @@ import logging
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from email.utils import formatdate
+from email.utils import formatdate, make_msgid
 from html import escape
 
 from app.config import settings
@@ -18,6 +18,9 @@ logger = logging.getLogger(__name__)
 
 def _send_login_code_email_html(to_email: str, code: str) -> bool:
     """Send a branded, responsive OTP email with a plain-text fallback."""
+    recipient_domain = to_email.rsplit("@", 1)[-1].lower() if "@" in to_email else "unknown"
+    envelope_from = (settings.SMTP_USERNAME or settings.SMTP_FROM_EMAIL or "").strip()
+    from_email = (settings.SMTP_FROM_EMAIL or envelope_from).strip()
     logo_url = f"{settings.AUTH_PUBLIC_BASE_URL.rstrip('/')}/icons/donatshop-logo.png" if settings.AUTH_PUBLIC_BASE_URL else ""
     safe_code = escape(code)
     safe_logo = escape(logo_url, quote=True)
@@ -69,15 +72,31 @@ def _send_login_code_email_html(to_email: str, code: str) -> bool:
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = "Коди тасдиқи Donat.shop"
-        msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
+        msg["From"] = f"{settings.SMTP_FROM_NAME} <{from_email}>"
         msg["To"] = to_email
         msg["Date"] = formatdate(localtime=True)
+        msg["Message-ID"] = make_msgid()
+        msg["Reply-To"] = from_email
         msg.attach(MIMEText(plain_body, "plain", "utf-8"))
         msg.attach(MIMEText(html_body, "html", "utf-8"))
         with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+            server.ehlo()
             server.starttls()
+            server.ehlo()
             server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+            refused = server.send_message(
+                msg,
+                from_addr=envelope_from or from_email,
+                to_addrs=[to_email],
+            )
+            if refused:
+                logger.error(
+                    "Login code SMTP refused recipient: domain=%s count=%d",
+                    recipient_domain,
+                    len(refused),
+                )
+                return False
+        logger.info("Login code accepted by SMTP: recipient_domain=%s", recipient_domain)
         return True
     except Exception:
         logger.exception("Login code email delivery failed")
