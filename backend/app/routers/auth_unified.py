@@ -32,6 +32,8 @@ CODE_TTL = timedelta(minutes=10)
 LOCK_TTL = timedelta(minutes=15)
 RATE_WINDOW = timedelta(hours=1)
 MAX_REQUESTS = 5
+# Лимити email ва IP ҷудоанд, то як шабакаи умумӣ email-ҳои дигарро набандад.
+MAX_IP_REQUESTS = 30
 MAX_ATTEMPTS = 5
 
 
@@ -97,13 +99,21 @@ def request_email_code(payload: EmailLoginRequest, request: Request, response: R
     now = utcnow()
     eh, ih = _hash(email), _hash(_ip(request))
     since = now - RATE_WINDOW
-    recent = db.scalar(select(func.count(EmailLoginChallenge.id)).where(
+    recent_email = db.scalar(select(func.count(EmailLoginChallenge.id)).where(
         EmailLoginChallenge.created_at >= since,
-        ((EmailLoginChallenge.email_hash == eh) | (EmailLoginChallenge.ip_hash == ih)),
+        EmailLoginChallenge.email_hash == eh,
+    )) or 0
+    recent_ip = db.scalar(select(func.count(EmailLoginChallenge.id)).where(
+        EmailLoginChallenge.created_at >= since,
+        EmailLoginChallenge.ip_hash == ih,
     )) or 0
     # Ҷавоб яксон аст; мавҷудияти email ошкор карда намешавад.
-    if recent >= MAX_REQUESTS:
-        raise HTTPException(status_code=429, detail="rate_limited")
+    if recent_email >= MAX_REQUESTS or recent_ip >= MAX_IP_REQUESTS:
+        raise HTTPException(
+            status_code=429,
+            detail="rate_limited",
+            headers={"Retry-After": str(int(RATE_WINDOW.total_seconds()))},
+        )
     code = f"{secrets.randbelow(1_000_000):06d}"
     challenge = EmailLoginChallenge(email_hash=eh, code_hash=_hash(email + ":" + code), ip_hash=ih, expires_at=now + CODE_TTL)
     db.add(challenge)
