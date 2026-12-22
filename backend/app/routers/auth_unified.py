@@ -351,6 +351,10 @@ def oauth_start(provider: str):
     challenge_b64 = base64.urlsafe_b64encode(challenge).rstrip(b"=").decode()
     state = _state(provider, redirect_uri, verifier)
     params = {"client_id": cid, "redirect_uri": redirect_uri, "response_type": "code", "scope": scope, "state": state, "code_challenge": challenge_b64, "code_challenge_method": "S256"}
+    if provider == "google":
+        # Дар mobile ҳам интихоби аккаунтро нишон медиҳад ва session-и кӯҳнаро
+        # бе иҷозати корбар истифода намекунад.
+        params["prompt"] = "select_account"
     response = RedirectResponse(f"{auth}?{urlencode(params)}")
     if provider == "google":
         response.set_cookie(
@@ -596,12 +600,24 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
                 logger.warning("Google signing key was not found")
                 return _google_error_redirect()
 
+        # python-jose барои баъзе ID token-ҳои Google, ки aud-ро ҳамчун list
+        # меоранд, JWTClaimsError медиҳад. Аввал signature/expiry-ро бо китобхона
+        # месанҷем, aud-ро баъд бо қоидаи OIDC-и худ муқоиса мекунем.
         claims = jwt.decode(
             id_token,
             jwk,
             algorithms=["RS256"],
-            audience=settings.GOOGLE_CLIENT_ID,
+            options={"verify_aud": False},
         )
+        aud = claims.get("aud")
+        audiences = aud if isinstance(aud, list) else [aud]
+        if settings.GOOGLE_CLIENT_ID not in audiences:
+            logger.warning("Google audience validation failed")
+            return _google_error_redirect()
+        azp = claims.get("azp")
+        if azp and azp != settings.GOOGLE_CLIENT_ID:
+            logger.warning("Google authorized-party validation failed")
+            return _google_error_redirect()
         if claims.get("iss") not in {"https://accounts.google.com", "accounts.google.com"}:
             logger.warning("Google issuer validation failed")
             return _google_error_redirect()
