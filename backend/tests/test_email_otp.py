@@ -171,3 +171,19 @@ def test_email_hourly_limit_is_enforced(client, monkeypatch):
     assert [response.status_code for response in responses[:5]] == [200] * 5
     assert responses[5].status_code == 429
     assert responses[5].json()["detail"] == "rate_limited"
+
+
+def test_failed_new_delivery_does_not_restore_the_previous_code(client, monkeypatch):
+    sent: list[str] = []
+
+    def fake_send(*args):
+        sent.append(args[1])
+        return len(sent) == 1
+
+    monkeypatch.setattr(auth_unified, "send_login_code_email", fake_send)
+    monkeypatch.setattr(auth_unified, "RESEND_INTERVAL", timedelta(0))
+    email = f"failed-new-{uuid.uuid4().hex}@example.net"
+    assert client.post("/api/auth/email/request", json={"email": email}).status_code == 200
+    old_code = sent[0]
+    assert client.post("/api/auth/email/request", json={"email": email}).status_code == 503
+    assert client.post("/api/auth/email/verify", json={"email": email, "code": old_code}).status_code == 400

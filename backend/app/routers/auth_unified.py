@@ -144,6 +144,12 @@ async def request_email_code(payload: EmailLoginRequest, request: Request, respo
             headers={"Retry-After": str(int(RATE_WINDOW.total_seconds()))},
         )
     code = f"{secrets.randbelow(1_000_000):06d}"
+    previous_challenges = db.scalars(select(EmailLoginChallenge).where(
+        EmailLoginChallenge.email_hash == eh,
+        EmailLoginChallenge.used.is_(False),
+    )).all()
+    for previous in previous_challenges:
+        previous.used = True
     challenge = EmailLoginChallenge(email_hash=eh, code_hash=_hash(email + ":" + code), ip_hash=ih, expires_at=now + CODE_TTL)
     db.add(challenge)
     db.flush()
