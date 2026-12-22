@@ -608,6 +608,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
             jwk,
             algorithms=["RS256"],
             options={"verify_aud": False},
+            issuer=("https://accounts.google.com", "accounts.google.com"),
         )
         aud = claims.get("aud")
         audiences = aud if isinstance(aud, list) else [aud]
