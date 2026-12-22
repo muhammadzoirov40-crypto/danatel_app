@@ -37,7 +37,7 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
     # 📧 Имола / Email — барои огоҳисозни дохилӣ
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True, nullable=True)
-    email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="0")
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default=text("false"))
     password_hash: Mapped[str | None] = mapped_column(String(255))
     username: Mapped[str | None] = mapped_column(String(64))
     full_name: Mapped[str | None] = mapped_column(String(128))
@@ -1096,7 +1096,9 @@ class AluSettings(Base):
     # 🕐 Ҷадвал: ҳар N соат синхрони худкор (0 = хомӯш)
     auto_sync_hours: Mapped[int] = mapped_column(Integer, default=6, server_default=text("6"))
     # ➕ Бастаҳои НАВ аз ALU ба каталог илова шаванд (бе дубликат — UNIQUE)
-    add_new_packs: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    # PostgreSQL барои сутуни BOOLEAN default-и рақамии `1`-ро қабул намекунад.
+    # `true` ҳам дар PostgreSQL ва ҳам дар SQLite дуруст кор мекунад.
+    add_new_packs: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     updated_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
@@ -1113,7 +1115,7 @@ class WinterSettings(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # 🎚️ асосӣ: фурӯзон / хомӯш
-    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     # 🌨️ шиддати барф: low | medium | high
     snow_intensity: Mapped[str] = mapped_column(String(8), default="medium")
     # 🔵 андозаи зарраи барф: small | medium | large
@@ -1121,19 +1123,19 @@ class WinterSettings(Base):
     # 🐢 суръати афтодани барф: slow | medium | fast
     snow_speed: Mapped[str] = mapped_column(String(8), default="medium", server_default=text("'medium'"))
     # ⛰️ шохаи барф (snow cap) дар КОРТҲОИ МАҲСУЛОТ
-    snow_caps: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    snow_caps: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     # 🎮 шохаи барф дар ПЛИТКАҲОИ БОЗИ (ҳар як плитка алоҳида)
-    tile_caps: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    tile_caps: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     # 🧊 услуби яхдӯшта (frosty UI) — ларзиши сард дар рамзҳо
-    icy_style: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    icy_style: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     # 🌲 ларзишҳои ях (сосульки) дар поёни сарлавҳаи сайт
-    icicles: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    icicles: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     # ⛰️ тухмипоҳандаи барф (сугробы) дар поёни саҳифа
-    drifts: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    drifts: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     # 📱 барф дар мобил — АЛОҲИДА аз компютер (таҳлили қаблӣ: дар мобил зиёд аст)
-    mobile_snow: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
+    mobile_snow: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     # 📅 ҷадвали худкор: танҳо вақте ки schedule_enabled=1 санаҳо кор мекунанд
-    schedule_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    schedule_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     # 📅 санаҳои худкори фурӯзон/хомӯш (холӣ = ҳамеша, то он даме ки enabled=1)
     auto_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     auto_end: Mapped[date | None] = mapped_column(Date, nullable=True)
