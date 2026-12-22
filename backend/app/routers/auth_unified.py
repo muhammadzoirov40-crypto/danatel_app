@@ -13,6 +13,7 @@ from urllib.parse import parse_qsl, urlencode
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
+from jose.constants import Algorithms
 from jose import JWTError, jwt
 from jose.utils import calculate_at_hash
 from sqlalchemy import func, select
@@ -614,7 +615,11 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
         )
         if claims.get("at_hash"):
             try:
-                expected_at_hash = calculate_at_hash(access_token, str(header.get("alg") or ""))
+                hash_algorithm = Algorithms.HASHES.get(str(header.get("alg") or ""))
+                if hash_algorithm is None:
+                    logger.warning("Google at_hash algorithm is unsupported")
+                    return _google_error_redirect()
+                expected_at_hash = calculate_at_hash(access_token, hash_algorithm)
             except (KeyError, TypeError, ValueError):
                 logger.warning("Google at_hash calculation failed")
                 return _google_error_redirect()
