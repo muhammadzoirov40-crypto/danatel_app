@@ -10,6 +10,7 @@
 - WebSocket дигар JWT-ро дар query string қабул намекунад; танҳо cookie-и сессияро истифода мебарад. Барои пайвасти бе иҷозат handshake қабул шуда, бо `4401` баста мешавад.
 - Дар production оғозёбӣ `AUTH_PUBLIC_BASE_URL` акнун ҳатман бояд `https://` бошад, то cookie-и сессия бе `Secure` тасодуфан фаъол нашавад.
 - Нақши admin танҳо аз `/api/auth/me` гирифта мешавад, на аз `localStorage`.
+- Telegram Login Widget callback ислоҳ шуд: fragment-и `tgAuthResult` дигар гум намешавад, ба `/auth/telegram/callback`-и frontend мегузарад ва `state`/`next` нигоҳ дошта мешаванд.
 - Матнҳои Login ва OTP ба `i18n` пайваст шуданд: номи усулҳои вуруд, email, код, timer, resend ва паёмҳои хатогӣ.
 - Барои номиналҳои deal-и Blood Strike интихоби иконка илова шуд, то маҳсулоти `deal` иконкаи мувофиқ гирад.
 
@@ -21,6 +22,7 @@
 - `python -m compileall -q backend/app` — муваффақ.
 - `backend/tests/test_email_otp.py` — 10/10 муваффақ.
 - `backend/tests/test_realtime.py -k "no_token or bad_token"` — 2/2 муваффақ.
+- `backend/tests/test_telegram_callback.py` — 2/2 муваффақ.
 - `git diff --check` — бе хатои формат.
 
 ## Қарзҳои санҷишӣ ва маҳдудиятҳо

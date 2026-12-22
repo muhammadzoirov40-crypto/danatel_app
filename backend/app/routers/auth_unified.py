@@ -389,11 +389,11 @@ def github_start():
 
 
 @router.get("/{provider}/start")
-def oauth_start(provider: str):
+def oauth_start(provider: str, request: Request):
     # Route-и параметрӣ пеш аз route-и махсуси Telegram сабт мешавад.
     # Telegram-ро ба handler-и имзошудаи худ равона мекунем, то 404 нашавад.
     if provider == "telegram":
-        return telegram_start()
+        return telegram_start(request.query_params.get("next", ""))
     if provider not in {"google", "github"}:
         raise HTTPException(status_code=404, detail="provider_not_found")
     if provider == "google":
@@ -428,12 +428,25 @@ def oauth_start(provider: str):
     return response
 
 
-@router.get("/telegram/callback")
+@router.get("/telegram/callback", response_class=HTMLResponse)
 def telegram_callback():
-    # Widget натиҷаро дар URL fragment мефиристад; fragment ба server намерасад.
-    # Callback-и асосӣ дар frontend онро мехонад ва ба POST /telegram мефиристад.
-    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login?error=telegram"
-    return RedirectResponse(target)
+    """Fragment-и Telegram-ро дар браузер нигоҳ дошта, ба callback-и frontend мегузаронад.
+
+    URL fragment ба server фиристода намешавад. Ин саҳифаи хурд fragment ва
+    query-и `state`/`next`-ро бе сабт ё log кардан ба React мерасонад.
+    """
+    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/auth/telegram/callback"
+    target_json = json.dumps(target)
+    html = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Telegram sign-in</title></head>
+<body><p>Signing in with Telegram…</p>
+<script>
+(() => {{
+  const target = {target_json} + window.location.search + window.location.hash;
+  window.location.replace(target);
+}})();
+</script></body></html>"""
+    return HTMLResponse(html)
 
 
 @router.api_route("/apple/callback", methods=["GET", "POST"], include_in_schema=False)
@@ -739,13 +752,13 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/telegram/start")
-def telegram_start():
+def telegram_start(next: str = ""):
     if not settings.TELEGRAM_LOGIN_BOT_ID or not settings.TELEGRAM_LOGIN_REDIRECT_URI:
         raise HTTPException(status_code=503, detail="telegram_login_not_configured")
     origin = settings.AUTH_PUBLIC_BASE_URL or ""
     state = secrets.token_urlsafe(32)
     separator = "&" if "?" in settings.TELEGRAM_LOGIN_REDIRECT_URI else "?"
-    return_to = f"{settings.TELEGRAM_LOGIN_REDIRECT_URI}{separator}{urlencode({'state': state})}"
+    return_to = f"{settings.TELEGRAM_LOGIN_REDIRECT_URI}{separator}{urlencode({'state': state, 'next': _safe_next(next)})}"
     params = {"bot_id": settings.TELEGRAM_LOGIN_BOT_ID, "origin": origin, "embed": "0", "return_to": return_to}
     response = RedirectResponse("https://oauth.telegram.org/auth?" + urlencode(params))
     response.set_cookie(

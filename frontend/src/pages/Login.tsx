@@ -111,7 +111,10 @@ export default function Login() {
   const telegram = async () => {
     remember("telegram");
     const webApp = (window as Window & { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp;
-    if (!webApp?.initData) { window.location.assign("/api/auth/telegram/start"); return; }
+    if (!webApp?.initData) {
+      window.location.assign(`/api/auth/telegram/start?next=${encodeURIComponent(next)}`);
+      return;
+    }
     setLoading(true);
     try { const result = await api.telegramLogin(webApp.initData); setToken(result.access_token); await refreshUser(); nav(next, { replace: true }); }
     catch (err) { setError(err instanceof ApiError ? err.message : "Воридшавӣ тавассути Telegram ноком шуд."); }
