@@ -8,6 +8,7 @@
 - `Authorization` аз frontend барои сессияи асосӣ истифода намешавад; `credentials: include` истифода мешавад.
 - `logout` cookie-ро аз сервер пок мекунад.
 - WebSocket дигар JWT-ро дар query string қабул намекунад; танҳо cookie-и сессияро истифода мебарад. Барои пайвасти бе иҷозат handshake қабул шуда, бо `4401` баста мешавад.
+- Дар production оғозёбӣ `AUTH_PUBLIC_BASE_URL` акнун ҳатман бояд `https://` бошад, то cookie-и сессия бе `Secure` тасодуфан фаъол нашавад.
 - Нақши admin танҳо аз `/api/auth/me` гирифта мешавад, на аз `localStorage`.
 - Матнҳои Login ва OTP ба `i18n` пайваст шуданд: номи усулҳои вуруд, email, код, timer, resend ва паёмҳои хатогӣ.
 - Барои номиналҳои deal-и Blood Strike интихоби иконка илова шуд, то маҳсулоти `deal` иконкаи мувофиқ гирад.

@@ -252,6 +252,9 @@ def _validate_runtime_security() -> None:
         weak.append("SECRET_KEY")
     if (settings.ADMIN_PASSWORD or "").strip().lower() in {"", "admin", "password"}:
         weak.append("ADMIN_PASSWORD")
+    public_base = (settings.AUTH_PUBLIC_BASE_URL or "").strip()
+    if not public_base.startswith("https://"):
+        weak.append("AUTH_PUBLIC_BASE_URL(HTTPS)")
     if weak:
         raise RuntimeError(f"Танзимоти production заиф аст: {', '.join(weak)}")
     if settings.ENABLE_DOCS:
