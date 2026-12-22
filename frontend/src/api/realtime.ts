@@ -10,8 +10,6 @@
  * • бе токен → ҳеҷ кор намекунад;
  * • `ping`-и сервер → `pong` (канда нашудани proxy/NAT).
  */
-import { getToken } from "./client";
-
 export interface RealtimeMsg {
   type: string;
   [key: string]: unknown;
@@ -25,8 +23,7 @@ export function openRealtime(
   onEvent: (msg: RealtimeMsg) => void,
   onStatus?: (connected: boolean, reconnected: boolean) => void,
 ): () => void {
-  const token = getToken() ?? "";
-  if (!token || typeof WebSocket === "undefined") {
+  if (typeof WebSocket === "undefined") {
     onStatus?.(false, false);
     return () => {};
   }
@@ -48,7 +45,7 @@ export function openRealtime(
     const proto = window.location.protocol === "https:" ? "wss" : "ws";
     try {
       ws = new WebSocket(
-        `${proto}://${window.location.host}/api/ws?token=${encodeURIComponent(token)}`,
+        `${proto}://${window.location.host}/api/ws`,
       );
     } catch {
       schedule();

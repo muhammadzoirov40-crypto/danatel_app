@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../api/client";
 
 const STORAGE_KEY = "danatel_login_lock";
 
@@ -16,12 +15,10 @@ export function useLoginLock(phone: string) {
 
   // Saqlangan qulfni tiklash (qayta yuklashda ham davom etadi)
   useEffect(() => {
-    let savedPhone = "";
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as { phone?: string; until?: number };
-        savedPhone = parsed.phone ?? "";
         if (parsed.until && parsed.until > Date.now()) {
           setLockUntil(parsed.until);
           setNow(Date.now());
@@ -30,20 +27,8 @@ export function useLoginLock(phone: string) {
     } catch {
       /* storage cheklangan */
     }
-    if (!savedPhone) return;
-    let alive = true;
-    void api
-      .loginStatus(savedPhone)
-      .then((res) => {
-        if (!alive || !res.locked || !res.retry_after) return;
-        const until = Date.now() + res.retry_after * 1000;
-        setLockUntil(until);
-        setNow(Date.now());
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
+    // Авторизатсияи телефонӣ ғайрифаъол аст; қулфи кӯҳна танҳо аз sessionStorage
+    // хонда мешавад, то hook-и боқимондаи legacy ба API-и кӯҳна муроҷиат накунад.
   }, []);
 
   useEffect(() => {

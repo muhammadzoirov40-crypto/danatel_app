@@ -49,6 +49,9 @@ async def _writer(ws: WebSocket, queue: asyncio.Queue) -> None:
 
 @router.websocket("/api/ws")
 async def ws_endpoint(ws: WebSocket, token: str = Query(default="")) -> None:
+    # Браузер Authorization header-ро барои WebSocket намефиристад, аммо cookie
+    # ба таври автоматӣ меравад. Query-token танҳо барои clients-и кӯҳна аст.
+    token = token or ws.cookies.get("danatshop_session", "")
     user_id: int | None = None
     is_admin = False
     if token:

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { getToken } from "../api/client";
 
 /**
  * 🎁 Танзимоти бонус (ADMIN). strict backend; not retroactive; audit.
@@ -15,8 +14,7 @@ export default function BonusSettingsAdmin() {
   useEffect(() => {
     void (async () => {
       try {
-        const token = getToken();
-        const res = await fetch("/api/admin/bonus-settings", { headers: token ? { Authorization: `Bearer ${token}` } : {}, credentials: "include" });
+        const res = await fetch("/api/admin/bonus-settings", { credentials: "include" });
         if (!res.ok) { const body = await res.text(); throw new Error(`${res.status} ${body}`); }
         const d = await res.json(); setThreshold(String(d.threshold ?? 100)); setPercent(String(d.percent ?? 10));
       } catch (err) { console.error("[BonusSettingsAdmin] GET", err); setMsg(`Хато дар боркунии танзимот: ${err instanceof Error ? err.message : String(err)}`); }
@@ -40,8 +38,7 @@ export default function BonusSettingsAdmin() {
     if (!(thresholdN > 0 && thresholdN <= 100000)) { setMsg("Ҳадди пурра бояд > 0 ва <= 100000 sm бошад"); setSaving(false); return; }
     if (!(percentN >= 1 && percentN <= 100)) { setMsg("Фоиз бояд аз 1 то 100 бошад"); setSaving(false); return; }
     try {
-      const token = getToken();
-      const res = await fetch("/api/admin/bonus-settings", { method: "PUT", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, credentials: "include", body: JSON.stringify({ threshold: thresholdN, percent: percentN }) });
+      const res = await fetch("/api/admin/bonus-settings", { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ threshold: thresholdN, percent: percentN }) });
       if (!res.ok) { const body = await res.text(); throw new Error(`${res.status} ${body}`); }
       setMsg("Сабт шуд"); // success toast text
     } catch (err) { console.error("[BonusSettingsAdmin] PUT", err); setMsg(`Хато дар сабт: ${err instanceof Error ? err.message : String(err)}`); } finally { setSaving(false); }

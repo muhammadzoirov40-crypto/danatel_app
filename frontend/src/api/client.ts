@@ -78,14 +78,6 @@ function safeGet(key: string): string | null {
   }
 }
 
-function safeSet(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* маҳдуд — беҳуда нест */
-  }
-}
-
 function safeRemove(key: string): void {
   try {
     localStorage.removeItem(key);
@@ -94,16 +86,16 @@ function safeRemove(key: string): void {
   }
 }
 
-let token: string | null = safeGet("danatel_token");
+// Сессияи асосӣ пурра дар cookie-и HttpOnly нигоҳ дошта мешавад.
+// JWT дигар дар JavaScript нигоҳдорӣ ё ба URL фиристода намешавад.
+if (safeGet("danatel_token")) safeRemove("danatel_token");
+let sessionGeneration = 0;
 
-export function setToken(v: string | null) {
-  token = v;
-  if (v) safeSet("danatel_token", v);
-  else safeRemove("danatel_token");
-}
-
-export function getToken(): string | null {
-  return token;
+export function setToken(_v: string | null) {
+  // Барои мутобиқати компонентҳои кӯҳна нигоҳ дошта шудааст; cookie аз backend меояд.
+  safeRemove("danatel_token");
+  sessionGeneration += 1;
+  readCache.clear();
 }
 
 // ========================== 🎫 ТОКЕНИ ФАРМОИШ (мизоҷи бе вуруд) ==========================
@@ -156,7 +148,6 @@ async function request<T>(
     "Content-Type": "application/json",
     ...(options.headers as Record<string, string>),
   };
-  if (token) headers.Authorization = `Bearer ${token}`;
   // 🎫 Токени фармоиш барои дархостҳои /orders/{id}
   const orderToken = orderTokenFor(path);
   if (orderToken) headers["X-Order-Token"] = orderToken;
@@ -245,7 +236,7 @@ function isCacheablePath(path: string): boolean {
 
 /** Калид = токен + роҳ → нархи шахсӣ ҳеҷ гоҳ омехта намешавад. */
 function cacheKey(path: string): string {
-  return `${token || "anon"}|${path}`;
+  return `${sessionGeneration}|${path}`;
 }
 
 function cachePut(key: string, data: unknown): void {
@@ -454,7 +445,6 @@ export const api = {
     fd.append("lang", data.lang ?? "tj");
 
     const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
     const orderToken = orderTokenFor(`/orders/${id}/receipt`);
     if (orderToken) headers["X-Order-Token"] = orderToken;
 
@@ -462,6 +452,7 @@ export const api = {
       method: "POST",
       headers,
       body: fd,
+      credentials: "include",
     });
 
     if (!res.ok) {
@@ -498,36 +489,6 @@ export const api = {
       "/auth/telegram",
       { method: "POST", body: JSON.stringify(payload) },
     ),
-  login: async (phone: string, password: string) => {
-    const res = await request<{ access_token: string; is_admin: boolean }>(
-      "/auth/login",
-      { method: "POST", body: JSON.stringify({ phone, password }) },
-    );
-    setToken(res.access_token);
-    return res;
-  },
-  /** ⏳ Қулф ҳолати — ҳеҷ кӯшиш ҳисоб намекунад (countdown-ро давом медиҳад) */
-  loginStatus: (phone: string) =>
-    request<{ locked: boolean; retry_after: number }>(
-      `/auth/login-status?phone=${encodeURIComponent(phone)}`,
-    ),
-
-  register: async (data: {
-    phone: string;
-    password: string;
-    full_name?: string;
-    language?: string;
-    /** 🔗 Коди даъвати дӯст (аз линки ?ref=) */
-    referral_code?: string;
-  }) => {
-    const res = await request<{ access_token: string; is_admin: boolean }>(
-      "/auth/register",
-      { method: "POST", body: JSON.stringify(data) },
-    );
-    setToken(res.access_token);
-    return res;
-  },
-
   me: () => request<User>("/auth/me"),
 
   /** 🚪 Хуруҷ — токен дар сервер БЕКОР мешавад (на танҳо дар браузер) */
@@ -539,24 +500,12 @@ export const api = {
     }
   },
 
-  /** 🔐 Ивазкунии парол — токени нав бармегардонад, кӯҳнаҳо бекор мешавад */
-  changePassword: async (current_password: string, new_password: string) => {
-    const res = await request<{ access_token: string; is_admin: boolean }>(
-      "/auth/password/change",
-      { method: "POST", body: JSON.stringify({ current_password, new_password }) },
-    );
-    setToken(res.access_token); // сеанс ҷорӣ идома меёбад
-    return res;
-  },
-
   /**
    * 🧾 Гирифтани расми чек барои админ.
    * Расмҳои чек (маълумоти корти шахсӣ) бе токени админ кушода намешавад.
    */
   fetchReceipt: async (path: string): Promise<string> => {
-    const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(path, { headers });
+    const res = await fetch(path, { credentials: "include" });
     if (!res.ok) throw new ApiError(res.status, res.statusText);
     const blob = await res.blob();
     return URL.createObjectURL(blob);
@@ -574,11 +523,9 @@ export const api = {
   submitTopupReceipt: async (id: number, file: File): Promise<Topup> => {
     const fd = new FormData();
     fd.append("file", file);
-    const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${BASE}/balance-requests/${id}/receipt`, {
       method: "POST",
-      headers,
+      credentials: "include",
       body: fd,
     });
     if (!res.ok) {

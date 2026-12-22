@@ -1,18 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  CircleCheck,
-  CircleX,
   Gift,
   History,
-  Loader2,
   LogOut,
-  Save,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { api, ApiError } from "../api/client";
+import { api } from "../api/client";
 import type { CoinsInfo } from "../types";
 import { Ic } from "../components/Icons";
 import TopUpModal from "../components/TopUpModal";
@@ -116,49 +112,6 @@ export default function Profile() {
     }
   };
 
-  // 🔐 Ивазкунии парол
-  const [pwdCur, setPwdCur] = useState("");
-  const [pwdNew, setPwdNew] = useState("");
-  const [pwdCheck, setPwdCheck] = useState("");
-  const [pwdMsg, setPwdMsg] = useState("");
-  const [pwdOk, setPwdOk] = useState(false);
-  const [pwdBusy, setPwdBusy] = useState(false);
-
-  const submitPassword = async (e: FormEvent) => {
-    e.preventDefault();
-    setPwdMsg("");
-    if (pwdNew.length < 8) {
-      setPwdOk(false);
-      setPwdMsg(t("passwordShort"));
-      return;
-    }
-    if (pwdNew !== pwdCheck) {
-      setPwdOk(false);
-      setPwdMsg(t("passwordMismatch"));
-      return;
-    }
-    setPwdBusy(true);
-    try {
-      await api.changePassword(pwdCur, pwdNew);
-      setPwdOk(true);
-      setPwdMsg(t("passwordChanged"));
-      setPwdCur("");
-      setPwdNew("");
-      setPwdCheck("");
-    } catch (e2) {
-      setPwdOk(false);
-      setPwdMsg(
-        e2 instanceof ApiError && e2.status === 403
-          ? t("wrongCurrentPassword")
-          : e2 instanceof ApiError
-            ? e2.message
-            : t("error"),
-      );
-    } finally {
-      setPwdBusy(false);
-    }
-  };
-
   // Агар токен набошад ё вуруд накарда бошад → ба саҳифаи вуруд.
   // ⚠️ Танҳо пас аз анҷоми боргирии аввалия (`authReady`) — вагарна F5 бо
   //    токени дуруст ҳангоми боргирӣ ба `/login` партофта мешуд.
@@ -250,82 +203,10 @@ export default function Profile() {
       hint: "Парол истифода намешавад; барои воридшавӣ email-коди якдафъаинаро истифода баред.",
       open: panel === "security",
       onToggle: () => toggle("security"),
-      children: false && (
-        <>
-          <p className="mb-3 text-[13px] text-[var(--mf-text-2)]">
-            {t("currentPassword")} → {t("newPassword")} (≥ 8)
-          </p>
-          <form onSubmit={submitPassword} className="max-w-sm space-y-3">
-            <label className="block">
-              <span className="mb-1.5 block text-[13px] font-semibold text-[var(--mf-text-2)]">
-                {t("currentPassword")}
-              </span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={pwdCur}
-                onChange={(e) => setPwdCur(e.target.value)}
-                className="input rounded-xl border border-[var(--mf-divider)] bg-[var(--mf-divider)] px-4 py-3 text-sm text-[var(--mf-text)] placeholder:text-[var(--mf-text-2)] focus:border-[var(--mf-accent)] focus:ring-2 focus:ring-[var(--mf-accent)]"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-[13px] font-semibold text-[var(--mf-text-2)]">
-                {t("newPassword")}
-              </span>
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                value={pwdNew}
-                onChange={(e) => setPwdNew(e.target.value)}
-                className="input rounded-xl border border-[var(--mf-divider)] bg-[var(--mf-divider)] px-4 py-3 text-sm text-[var(--mf-text)] placeholder:text-[var(--mf-text-2)] focus:border-[var(--mf-accent)] focus:ring-2 focus:ring-[var(--mf-accent)]"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-[13px] font-semibold text-[var(--mf-text-2)]">
-                {t("confirmPassword")}
-              </span>
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                value={pwdCheck}
-                onChange={(e) => setPwdCheck(e.target.value)}
-                className="input rounded-xl border border-[var(--mf-divider)] bg-[var(--mf-divider)] px-4 py-3 text-sm text-[var(--mf-text)] placeholder:text-[var(--mf-text-2)] focus:border-[var(--mf-accent)] focus:ring-2 focus:ring-[var(--mf-accent)]"
-              />
-            </label>
-
-            {pwdMsg && (
-              <div
-                role="status"
-                className={`rounded-xl border px-4 py-2 text-sm ${
-                  pwdOk
-                    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                    : "border-rose-500/30 bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                }`}
-              >
-                <Ic icon={pwdOk ? CircleCheck : CircleX} size="xs" />
-                {pwdMsg}
-              </div>
-            )}
-
-            <button type="submit" disabled={pwdBusy} className="btn-primary text-sm">
-              {pwdBusy ? (
-                <>
-                  <Ic icon={Loader2} className="animate-spin" /> {t("loading")}
-                </>
-              ) : (
-                <>
-                  <Ic icon={Save} />
-                  {t("save")}
-                </>
-              )}
-            </button>
-          </form>
-        </>
+      children: (
+        <p className="text-[13px] leading-5 text-[var(--mf-text-2)]">
+          Барои амният парол истифода намешавад. Барои воридшавӣ email-коди якдафъаина ё яке аз провайдерҳои тасдиқшуда истифода баред.
+        </p>
       ),
     },
     {

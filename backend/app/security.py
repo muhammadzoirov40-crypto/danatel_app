@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -207,13 +207,15 @@ def _token_matches_user(payload: dict, user: User) -> bool:
 
 def _decode_user(
     credentials: HTTPAuthorizationCredentials | None,
+    request: Request,
     db: Session,
 ) -> User | None:
     """Кӯшиши гирифтани корбар аз токен. Агар нодуруст бошад → None."""
-    if credentials is None:
+    raw_token = credentials.credentials if credentials else request.cookies.get("danatshop_session")
+    if not raw_token:
         return None
     try:
-        payload = decode_token(credentials.credentials, db)
+        payload = decode_token(raw_token, db)
         user_id = payload.get("sub")
         if user_id is None:
             return None
@@ -226,6 +228,7 @@ def _decode_user(
 
 
 def get_current_user_optional(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User | None:
@@ -235,15 +238,16 @@ def get_current_user_optional(
     Барои endpoints-ҳое, ки ҳам барои мизоҷони бе вуруд ва ҳам
     барои корбарони вурудкарда кор мекунанд (масалан: фармоиш).
     """
-    return _decode_user(credentials, db)
+    return _decode_user(credentials, request, db)
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
     """Корбари ҷорӣ аз токен (ё токени нодуруст/бекоршуда)."""
-    payload = get_token_payload(credentials, db)
+    payload = get_token_payload(request, credentials, db)
     user = _payload_user(payload, db)
     if user is None:
         raise HTTPException(
@@ -255,6 +259,7 @@ def get_current_user(
 
 
 def get_token_payload(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -267,10 +272,11 @@ def get_token_payload(
         detail="Токен нодуруст ё мӯҳлаташ гузаштааст",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if credentials is None:
+    raw_token = credentials.credentials if credentials else request.cookies.get("danatshop_session")
+    if not raw_token:
         raise unauthorized
     try:
-        return decode_token(credentials.credentials, db)
+        return decode_token(raw_token, db)
     except JWTError:
         raise unauthorized from None
 

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { translate, type Lang } from "../i18n";
-import { api, getToken, setToken } from "../api/client";
+import { api, setToken } from "../api/client";
 import type { User } from "../types";
 
 interface AppState {
@@ -122,16 +122,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // 🔄 Боргирӣ вақти оғоз (агар токен бошад)
+  // 🔄 Боргирӣ вақти оғоз: cookie-и HttpOnly метавонад сессияро дошта бошад,
+  // бинобар ин танҳо ба token-и хотираи frontend такя намекунем.
   const refreshUser = useCallback(async () => {
     setBalanceLoading(true);
     try {
-      if (!getToken()) {
-        setUser(null);
-        setBalance(0);
-        setIsAdmin(false);
-        return;
-      }
       try {
         const me = await api.me();
         setUser(me);

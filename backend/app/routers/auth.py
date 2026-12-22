@@ -6,7 +6,7 @@ import logging
 import re
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -174,7 +174,7 @@ def _failed_login(remaining: int) -> None:
 # =====================================================================
 # 📱 ҚАЙДИ КОРБАР
 # =====================================================================
-@router.post("/register", response_model=Token)
+@router.post("/register", response_model=Token, include_in_schema=False)
 def register(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)):
     """
     📱 Қайди корбари нав ( телефон + парол ).
@@ -255,7 +255,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
 # =====================================================================
 # 🔑 ВУРУД
 # =====================================================================
-@router.post("/login", response_model=Token)
+@router.post("/login", response_model=Token, include_in_schema=False)
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     """
     🔑 Вуруд.
@@ -328,6 +328,7 @@ def login_status(phone: str = Query(default=""), request: Request = None) -> dic
 
 @router.post("/logout")
 def logout(
+    response: Response,
     payload: dict = Depends(get_token_payload),
     db: Session = Depends(get_db),
 ):
@@ -337,13 +338,14 @@ def logout(
     except (TypeError, ValueError):
         user_id = None
     revoke_token(db, payload.get("jti"), user_id, payload.get("exp"))
+    response.delete_cookie("danatshop_session", path="/")
     return {"ok": True}
 
 
 # =====================================================================
 # 🔐 ИВАЗКУНИИ ПАРОЛ
 # =====================================================================
-@router.post("/password/change", response_model=Token)
+@router.post("/password/change", response_model=Token, include_in_schema=False)
 def change_password(
     payload: ChangePasswordRequest,
     request: Request,

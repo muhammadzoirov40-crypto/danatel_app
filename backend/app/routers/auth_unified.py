@@ -42,6 +42,7 @@ MAX_IP_REQUESTS = 30
 MAX_ATTEMPTS = 5
 RESEND_INTERVAL = timedelta(seconds=60)
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+SESSION_COOKIE = "danatshop_session"
 
 
 @router.get("/dev/email/otp-preview", include_in_schema=False, response_class=HTMLResponse)
@@ -71,6 +72,19 @@ def _ip(request: Request) -> str:
 
 def _token(user: User) -> str:
     return create_access_token({"sub": str(user.id), "admin": bool(user.is_admin), "tv": int(user.token_version or 0)})
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    """JWT-ро дар cookie-и HttpOnly мегузорад; localStorage дигар зарур нест."""
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=max(60, int(settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)),
+        httponly=True,
+        secure=(settings.AUTH_PUBLIC_BASE_URL or "").startswith("https://"),
+        samesite="lax",
+        path="/",
+    )
 
 
 def _link(db: Session, user: User, provider: str, provider_id: str, email: str | None) -> None:
@@ -217,7 +231,9 @@ def verify_email_code(payload: EmailVerifyRequest, request: Request, response: R
     db.commit()
     db.refresh(user)
     response.delete_cookie("email_login_challenge")
-    return Token(access_token=_token(user), is_admin=bool(user.is_admin))
+    token = _token(user)
+    _set_session_cookie(response, token)
+    return Token(access_token=token, is_admin=bool(user.is_admin))
 
 
 def _state(provider: str, redirect_uri: str, verifier: str) -> str:
@@ -500,7 +516,9 @@ async def apple_callback(request: Request, db: Session = Depends(get_db)):
         target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
         if state_data["next"] != "/profile":
             target += "?" + urlencode({"next": state_data["next"]})
-        redirect = RedirectResponse(target + "#token=" + _token(user), status_code=303)
+        token = _token(user)
+        redirect = RedirectResponse(target + "#token=" + token, status_code=303)
+        _set_session_cookie(redirect, token)
         redirect.delete_cookie("apple_login_state")
         return redirect
     except (JWTError, ValueError, KeyError, httpx.HTTPError) as exc:
@@ -585,7 +603,9 @@ async def github_callback(request: Request, db: Session = Depends(get_db)):
         if changed:
             db.commit()
         target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
-        redirect = RedirectResponse(target + "#token=" + _token(user), status_code=303)
+        token = _token(user)
+        redirect = RedirectResponse(target + "#token=" + token, status_code=303)
+        _set_session_cookie(redirect, token)
         redirect.delete_cookie("github_oauth_state")
         return redirect
     except (JWTError, ValueError, KeyError, httpx.HTTPError) as exc:
@@ -705,7 +725,9 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
         if changed:
             db.commit()
         target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
-        redirect = RedirectResponse(target + "#token=" + _token(user), status_code=303)
+        token = _token(user)
+        redirect = RedirectResponse(target + "#token=" + token, status_code=303)
+        _set_session_cookie(redirect, token)
         redirect.delete_cookie("google_oauth_state")
         return redirect
     except (JWTError, ValueError, KeyError, httpx.HTTPError) as exc:
@@ -786,4 +808,6 @@ def telegram_login(payload: dict, request: Request, response: Response, db: Sess
         db.add(user); db.flush()
     _link(db, user, "telegram", tid, None)
     db.commit(); db.refresh(user)
-    return Token(access_token=_token(user), is_admin=bool(user.is_admin))
+    token = _token(user)
+    _set_session_cookie(response, token)
+    return Token(access_token=token, is_admin=bool(user.is_admin))

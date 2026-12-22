@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Gift, RefreshCw, TriangleAlert } from "lucide-react";
-import { api, getToken } from "../api/client";
+import { api } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { Ic } from "./Icons";
 
@@ -52,7 +52,7 @@ export function bonusDiramFromToppedUp(toppedUp: number | string, percent = 10, 
 
 export default function BonusCard({ variant = "full" }: Props) {
   const { t, user } = useApp();
-  const authed = !!getToken();
+  const authed = !!user;
   const [dayTotal, setDayTotal] = useState(0);
   const [bonus, setBonus] = useState(0);
   const [threshold, setThreshold] = useState(100);
@@ -62,7 +62,7 @@ export default function BonusCard({ variant = "full" }: Props) {
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
-    if (!getToken()) { setLoading(false); setError(false); setDayTotal(0); setBonus(0); return; }
+    if (!user) { setLoading(false); setError(false); setDayTotal(0); setBonus(0); return; }
     setLoading(true); setError(false);
     const fetchOnce = async () => { const c = new AbortController(); const timer = window.setTimeout(() => c.abort(), 10000); try { return await api.bonusOverview(); } finally { window.clearTimeout(timer); } };
     try {
