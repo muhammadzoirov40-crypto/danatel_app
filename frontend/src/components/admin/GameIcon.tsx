@@ -77,9 +77,10 @@ export function GameIcon({
   const radius = Math.round(size * 0.22);
 
   // навбати манбаъҳо
+  const localImage = game?.image_url?.startsWith("/") ? game.image_url : null;
   const candidates = [
     localRoblox,
-    game?.image_url || null,
+    localImage,
     game?.thumb || null,
     slug ? `/thumbs/${slug}-144.webp` : null,
     slug ? `/assets/games/${slug}.webp` : null,

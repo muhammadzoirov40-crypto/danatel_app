@@ -74,7 +74,7 @@ const WARM_FIRST = 12;
  */
 function warmGameImages(list: Game[]) {
   for (const g of list.slice(0, WARM_FIRST)) {
-    const u = g.thumb || g.image_url;
+    const u = g.thumb || (g.image_url?.startsWith("/") ? g.image_url : null);
     if (!u || warmedUrls.has(u)) continue;
     warmedUrls.add(u);
     const im = new Image();

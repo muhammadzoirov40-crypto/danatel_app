@@ -50,25 +50,19 @@ export default function GameLogo({ game, size = "card", priority = false }: Prop
   const [near, setNear] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  // Roblox icon is kept local so the game page does not request artwork from a provider/CDN.
-  // Other games retain their existing thumbnail → image_url fallback chain.
+  // Ҳамаи расмҳои бозӣ аз assets-и худи сайт меоянд. URL-и provider/CDN ҳамчун
+  // image fallback дигар истифода намешавад, то privacy, CSP ва устувории UI нигоҳ дошта шавад.
   const localRoblox = /roblox/i.test(game.name)
     ? "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2"
     : null;
   const localRobloxSrcSet = /roblox/i.test(game.name)
     ? "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
     : null;
-  const primary = localRoblox || game.thumb || game.image_url || null;
-  /** Агар thumbnail набошад/шикаста бошад → ба манбаи аслии `image_url`. */
-  const secondary = localRoblox
-    ? null
-    : game.image_url && game.image_url !== primary
-      ? game.image_url
-      : null;
+  const localImage = game.image_url?.startsWith("/") ? game.image_url : null;
+  const primary = localRoblox || game.thumb || localImage || null;
+  const secondary = null;
   /**
-   * Зиннаи фолбэк: 0 = thumbnail (бо srcset) → 1 = `image_url` → 2 = даст кашид.
-   * Хатои боркунӣ → `stage+1` = **як бор такрор** дар манбаи дигар; агар ҳарду
-   * ноком шаванд → иконкаи фолбэк (Gamepad2).
+   * Зинаи фолбэк: 0 = asset-и маҳаллӣ → 1 = иконкаи фолбэк.
    */
   const [stage, setStage] = useState(0);
   const src = stage === 0 ? primary : secondary;
@@ -156,7 +150,7 @@ export default function GameLogo({ game, size = "card", priority = false }: Prop
           onLoad={() => setLoaded(true)}
           onError={() => {
             setLoaded(false);
-            // 0 → 1 = **як бор такрор** дар `image_url`; 1 → 2 = иконкаи фолбэк
+            // Asset-и маҳаллӣ ноком шуд → иконкаи бетараф нишон дода мешавад.
             setStage((s) => s + 1);
           }}
           className={`w-full h-full object-cover transition-opacity duration-300

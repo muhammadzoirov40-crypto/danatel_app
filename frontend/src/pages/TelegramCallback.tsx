@@ -7,7 +7,8 @@ import { useApp } from "../context/AppContext";
 function decodeTelegramResult(value: string): Record<string, string> {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
-  const decoded = decodeURIComponent(escape(window.atob(padded)));
+  const bytes = Uint8Array.from(window.atob(padded), (char) => char.charCodeAt(0));
+  const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   const parsed: unknown = JSON.parse(decoded);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid_telegram_result");
   return Object.fromEntries(Object.entries(parsed).map(([key, item]) => [key, String(item)]));

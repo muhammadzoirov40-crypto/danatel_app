@@ -46,11 +46,11 @@ function isRoblox(game: Game): boolean {
 }
 
 function bannerImage(game: Game): string | null {
-  return isRoblox(game) ? ROBLOX_BANNER : game.image_url || null;
+  return isRoblox(game) ? ROBLOX_BANNER : game.image_url?.startsWith("/") ? game.image_url : null;
 }
 
 function tileImage(game: Game): string | null {
-  return isRoblox(game) ? ROBLOX_TILE : game.thumb || game.image_url || null;
+  return isRoblox(game) ? ROBLOX_TILE : game.thumb || (game.image_url?.startsWith("/") ? game.image_url : null);
 }
 
 export default function PromoCarousel({ games }: { games: Game[] }) {

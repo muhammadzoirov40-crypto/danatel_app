@@ -27,6 +27,7 @@ from app.models import AuthIdentity, EmailLoginChallenge, TelegramAuthReplay, Us
 from app.schemas import EmailLoginRequest, EmailVerifyRequest, Token
 from app.security import create_access_token
 from app.services.email_service import render_login_code_email_preview, send_login_code_email
+from app.services.privacy import client_ip
 from app.time import utcnow
 
 router = APIRouter(prefix="/api/auth", tags=["auth-unified"])
@@ -64,8 +65,8 @@ def _hash(value: str) -> str:
 
 
 def _ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    return forwarded or (request.client.host if request.client else "unknown")
+    # X-Forwarded-For танҳо баъд аз санҷиши proxy-и боэътимод хонда мешавад.
+    return client_ip(request)
 
 
 def _token(user: User) -> str:
@@ -419,7 +420,7 @@ def telegram_callback():
     return RedirectResponse(target)
 
 
-@router.api_route("/apple/callback", methods=["GET", "POST"])
+@router.api_route("/apple/callback", methods=["GET", "POST"], include_in_schema=False)
 async def apple_callback(request: Request, db: Session = Depends(get_db)):
     try:
         if request.method == "POST":
@@ -713,38 +714,6 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
     except Exception:
         logger.exception("Google callback failed unexpectedly")
         return _google_error_redirect()
-
-
-@router.get("/{provider}/callback")
-async def oauth_callback(provider: str, code: str, state: str, db: Session = Depends(get_db)):
-    if provider not in {"google", "github"}:
-        raise HTTPException(status_code=404, detail="provider_not_found")
-    data = _decode_state(state, provider)
-    if provider == "google":
-        token_url, cid, secret = "https://oauth2.googleapis.com/token", settings.GOOGLE_CLIENT_ID, settings.GOOGLE_CLIENT_SECRET
-        user_url = "https://openidconnect.googleapis.com/v1/userinfo"
-    else:
-        token_url, cid, secret = "https://github.com/login/oauth/access_token", settings.GITHUB_CLIENT_ID, settings.GITHUB_CLIENT_SECRET
-        user_url = "https://api.github.com/user"
-    async with httpx.AsyncClient(timeout=15) as client:
-        token_res = await client.post(token_url, data={"client_id": cid, "client_secret": secret, "code": code, "redirect_uri": data["redirect_uri"], "grant_type": "authorization_code", "code_verifier": data["verifier"]}, headers={"Accept": "application/json"})
-        if token_res.status_code >= 400:
-            raise HTTPException(status_code=400, detail="oauth_exchange_failed")
-        access = token_res.json().get("access_token")
-        if not access:
-            raise HTTPException(status_code=400, detail="oauth_exchange_failed")
-        profile = (await client.get(user_url, headers={"Authorization": f"Bearer {access}", "Accept": "application/json"})).json()
-        if provider == "github":
-            emails = (await client.get("https://api.github.com/user/emails", headers={"Authorization": f"Bearer {access}", "Accept": "application/json"})).json()
-            verified = next((e for e in emails if e.get("primary") and e.get("verified")), None)
-            email, is_verified = (verified or {}).get("email"), bool(verified)
-        else:
-            email, is_verified = profile.get("email"), bool(profile.get("email_verified"))
-    if not email:
-        raise HTTPException(status_code=403, detail="provider_email_missing")
-    user = _provider_user(db, provider, str(profile.get("sub") or profile.get("id")), str(email).lower(), verified=is_verified, name=profile.get("name") or profile.get("login"))
-    target = (settings.AUTH_PUBLIC_BASE_URL.rstrip("/") if settings.AUTH_PUBLIC_BASE_URL else "") + "/login"
-    return RedirectResponse(target + "#token=" + _token(user))
 
 
 @router.get("/telegram/start")

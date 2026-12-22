@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { retryImport } from "./utils/retryImport";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { AppProvider } from "./context/AppContext";
 
@@ -45,6 +45,19 @@ function FooterOnlyHome() {
   const { pathname } = useLocation();
   if (pathname !== "/" && pathname !== "/home") return null;
   return <Footer />;
+}
+
+function NotFound() {
+  return (
+    <section className="mx-auto flex min-h-[60vh] max-w-2xl items-center justify-center px-4 py-12 text-center">
+      <div className="card w-full p-8">
+        <p className="text-sm font-semibold text-brand-600">404</p>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900">Саҳифа ёфт нашуд</h1>
+        <p className="mt-2 text-slate-600">Ин суроға дигар дастрас нест ё нодуруст навишта шудааст.</p>
+        <Link to="/" className="btn-primary mt-6 inline-flex">Ба саҳифаи асосӣ</Link>
+      </div>
+    </section>
+  );
 }
 
 /**
@@ -135,8 +148,7 @@ function AppShell() {
               <Route path="/game/" element={<Navigate to="/" replace />} />
               <Route path="/catalog" element={<Navigate to="/home" replace />} />
 
-              {/* 🔁 Ҳар роҳи номаълум → ба асосӣ (ба ҷои 404) */}
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>

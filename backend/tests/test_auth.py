@@ -879,11 +879,9 @@ def test_security_headers(client: TestClient):
     r = client.get("/api/health")
     assert r.headers.get("x-content-type-options") == "nosniff"
     assert r.headers.get("referrer-policy") == "same-origin"
-    # 🖥️ Бояд дар iframe кушода шавад (масалан extension-и Mobile Simulator
-    #    барои responsive-санҷиш). Пештар `X-Frame-Options: DENY` буд ва
-    #    Chrome онро дар iframe мебаст.
-    assert r.headers.get("x-frame-options") is None
-    assert "frame-ancestors" not in (r.headers.get("content-security-policy") or "")
+    assert r.headers.get("x-frame-options") == "SAMEORIGIN"
+    assert "frame-ancestors 'self'" in (r.headers.get("content-security-policy") or "")
+    assert "permissions-policy" in r.headers
 
 
 def test_spa_fallback_blocks_path_traversal(client: TestClient):

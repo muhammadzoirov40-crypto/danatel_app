@@ -93,6 +93,51 @@ export default function GameDetail() {
 
   const theme = useMemo(() => THEMES[slug] ?? {}, [slug]);
   const bg = theme.bg ?? FALLBACK_BG;
+
+  // SEO-и ҳар бозӣ бояд аз metadata-и root ҷудо бошад. Ин title/canonical-ро
+  // ҳангоми иваз шудани slug нав мекунад, бе тағйири маълумоти бозӣ ё API.
+  useEffect(() => {
+    if (!game) return;
+    const title = `${game.name} — донат ва маҳсулоти бозӣ | Donatshop`;
+    const description = `Маҳсулоти ${game.name}-ро дар Donatshop интихоб кунед. Таҳвили зуд ва пардохти маҳаллӣ.`;
+    const canonical = `${window.location.origin}/game/${encodeURIComponent(slug)}`;
+    document.title = title;
+    const setMeta = (attr: "name" | "property", key: string, value: string) => {
+      const selector = `meta[${attr}="${key}"]`;
+      let node = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!node) {
+        node = document.createElement("meta");
+        node.setAttribute(attr, key);
+        document.head.appendChild(node);
+      }
+      node.content = value;
+    };
+    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "canonical";
+      document.head.appendChild(link);
+    }
+    link.href = canonical;
+    setMeta("name", "description", description);
+    setMeta("property", "og:url", canonical);
+    setMeta("property", "og:title", title);
+    setMeta("property", "og:description", description);
+    setMeta("name", "twitter:title", title);
+    setMeta("name", "twitter:description", description);
+    return () => {
+      const defaultTitle = "Donatshop — Донати бозиҳо: Free Fire, PUBG Mobile, Mobile Legends";
+      const defaultDescription = "Донати бозиҳо дар Тоҷикистон: Free Fire, PUBG Mobile, Mobile Legends, Blood Strike. Пардохти маҳаллӣ, таҳвили фаврӣ.";
+      document.title = defaultTitle;
+      link.href = `${window.location.origin}/`;
+      setMeta("name", "description", defaultDescription);
+      setMeta("property", "og:url", `${window.location.origin}/`);
+      setMeta("property", "og:title", defaultTitle);
+      setMeta("property", "og:description", defaultDescription);
+      setMeta("name", "twitter:title", "Donatshop — Донати бозиҳо");
+      setMeta("name", "twitter:description", "Донати бозиҳо дар Тоҷикистон: Free Fire, PUBG Mobile, Mobile Legends.");
+    };
+  }, [game, slug, lang]);
   // 🖼️ Баннер — танҳо расм + номи бозӣ (навиштаҳои иловагӣ бардошта шуд, соҳиб 21.11.2026)
 
   if (loading) {

@@ -84,17 +84,17 @@ _origins = [
     "http://127.0.0.1:5173",
     "https://danatel.tj",
     "https://www.danatel.tj",
-    # 🔍 Эмуляторҳо/превьюерҳои дастгоҳ (iframe бо sandbox БЕ allow-same-origin)
-    # → opaque origin бо номи «null» → бе ин саҳифа дар онҳо дар splash мемонад.
-    # Амният: auth танҳо Bearer-токен (cookie нест) → «null» чизи шахсиро намегирад.
-    "null",
 ]
+if (settings.ENVIRONMENT or "").strip().lower() in {"dev", "development", "test", "local"}:
+    # Origin-и null танҳо барои preview-и sandbox-и development лозим аст.
+    # Дар production он бо credentials хавфи cross-origin дорад.
+    _origins.append("null")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o for o in _origins if o],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With", "X-Idempotency-Key"],
     # 🔓 Браузер бояд сонияҳои блокро аз header хонад (JSON- низ ҳаст)
     expose_headers=["Retry-After", "X-Remaining-Attempts"],
 )
@@ -107,9 +107,23 @@ async def security_headers(request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
-    # ⚠️ X-Frame-Options: DENY НАГУЗОШТАН — сайт бояд дар iframe (масалан
-    #    extension-и Mobile Simulator / responsive-санҷиш) кушода шавад.
-    #    Барои роҳҳои ҳассос танҳо Referrer-Policy + nosniff кофӣ аст.
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; "
+        # index.html ҳоло барои splash ва JSON-LD script-и inline дорад. Барои
+        # вайрон нашудани splash дар deployment-и FastAPI онро иҷозат медиҳем;
+        # манбаи script ҳамоно танҳо self аст.
+        "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://aluu.in; "
+        "connect-src 'self' https://aluu.in https://partner.firelootshop.com https://leakstudiobd.com "
+        "https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com "
+        "https://github.com https://api.github.com https://oauth.telegram.org wss:; "
+        "form-action 'self' https://accounts.google.com https://github.com https://oauth.telegram.org",
+    )
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
 
 
@@ -218,7 +232,23 @@ async def receipt_image(
 
 
 # ========================== Оғоз ==========================
+def _validate_runtime_security() -> None:
+    """Production бо secret-и намунавӣ ё пароли пешфарз оғоз нашавад."""
+    if (settings.ENVIRONMENT or "").strip().lower() not in {"prod", "production"}:
+        return
+    weak: list[str] = []
+    if settings.SECRET_KEY in {"", "dev_secret_change_me"} or len(settings.SECRET_KEY) < 32:
+        weak.append("SECRET_KEY")
+    if (settings.ADMIN_PASSWORD or "").strip().lower() in {"", "admin", "password"}:
+        weak.append("ADMIN_PASSWORD")
+    if weak:
+        raise RuntimeError(f"Танзимоти production заиф аст: {', '.join(weak)}")
+    if settings.ENABLE_DOCS:
+        logger.warning("ENABLE_DOCS=true дар production аст; docs беҳтараш хомӯш бошад")
+
+
 async def on_startup() -> None:
+    _validate_runtime_security()
     init_db()
     from app.seed import (
         seed_bonus_tiers_if_empty,

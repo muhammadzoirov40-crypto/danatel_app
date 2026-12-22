@@ -175,7 +175,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "production"
     # 📄 Swagger UI + OpenAPI. Дар production беҳтар хомӯш аст
     #    (ба ҷои он → хатогиҳои иттилоотӣ). Барои рушд: ENABLE_DOCS=true
-    ENABLE_DOCS: bool = True
+    ENABLE_DOCS: bool = False
 
     # ===== ⚙️ ХОМУШКУНИҲО (аз .env) =====
     # ⚠️ БОЯД АЗ `settings` ХОНДА ШАВАД, на аз `os.getenv`:
