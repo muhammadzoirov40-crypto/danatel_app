@@ -82,14 +82,14 @@ export default function Login() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError(t("emailInvalid")); return; }
     setLoading(true); remember("email");
     try { await api.requestEmailCode(email.trim(), lang); setCodeStep(true); setCode(""); setSeconds(60); setMessage(t("codeSent")); setTimeout(() => codeRefs.current[0]?.focus(), 120); }
-    catch (err) { if (err instanceof ApiError && err.retryAfter) setSeconds(Math.min(err.retryAfter, 3600)); setError(friendlyEmailError(err, "Кодро фиристода натавонистем. Лутфан баъдтар кӯшиш кунед.")); }
+    catch (err) { if (err instanceof ApiError && err.retryAfter) setSeconds(Math.min(err.retryAfter, 3600)); setError(friendlyEmailError(err, t("emailDeliveryError"))); }
     finally { setLoading(false); }
   };
   const verifyCode = async (value: string) => {
     if (value.length !== 6) return;
     setError(""); setLoading(true);
     try { const result = await api.verifyEmailCode(email.trim(), value); setToken(result.access_token); await refreshUser(); nav(next, { replace: true }); }
-    catch (err) { setError(friendlyEmailError(err, "Код нодуруст аст ё муҳлати он гузаштааст.")); setCode(""); window.setTimeout(() => codeRefs.current[0]?.focus(), 80); }
+    catch (err) { setError(friendlyEmailError(err, t("invalidOrExpiredCode"))); setCode(""); window.setTimeout(() => codeRefs.current[0]?.focus(), 80); }
     finally { setLoading(false); }
   };
   const updateCode = (value: string, index: number) => { const digits = value.replace(/\D/g, "").slice(0, 6); const nextCode = (code.slice(0, index) + digits + code.slice(index + 1)).slice(0, 6); setCode(nextCode); if (nextCode.length === 6) void verifyCode(nextCode); else if (digits && index < 5) codeRefs.current[index + 1]?.focus(); };
@@ -117,7 +117,7 @@ export default function Login() {
     }
     setLoading(true);
     try { const result = await api.telegramLogin(webApp.initData); setToken(result.access_token); await refreshUser(); nav(next, { replace: true }); }
-    catch (err) { setError(err instanceof ApiError ? err.message : "Воридшавӣ тавассути Telegram ноком шуд."); }
+    catch { setError(t("providerLoginError")); }
     finally { setLoading(false); }
   };
   const badge = (provider: Provider) => lastProvider === provider ? <span className="auth-last-used">{t("lastUsed")}</span> : null;
