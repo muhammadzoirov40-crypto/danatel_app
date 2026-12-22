@@ -589,6 +589,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
                 return _google_error_redirect()
             token_data = token_res.json()
             id_token = str(token_data.get("id_token") or "")
+            access_token = str(token_data.get("access_token") or "")
             if not id_token:
                 logger.warning("Google token response did not contain id_token")
                 return _google_error_redirect()
@@ -609,6 +610,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
             algorithms=["RS256"],
             options={"verify_aud": False},
             issuer=("https://accounts.google.com", "accounts.google.com"),
+            access_token=access_token or None,
         )
         aud = claims.get("aud")
         audiences = aud if isinstance(aud, list) else [aud]
