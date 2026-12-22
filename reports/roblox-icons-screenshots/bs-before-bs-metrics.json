@@ -1,0 +1,180 @@
+[
+ {
+  "w": 375,
+  "shot": "bs-before-bs-375.png",
+  "products": 9,
+  "products_ok": 0,
+  "totalImgs": 13,
+  "broken": 9,
+  "brokenList": [
+   "/assets/bs/snake-voucher.webp?v=20261220a",
+   "/assets/bs/tg-voucher-i.webp?v=20261220a",
+   "/assets/bs/tg-voucher-ii.webp?v=20261220a",
+   "/assets/bs/pass-levelup.webp?v=20261220a",
+   "/assets/bs/pass-elite.webp?v=20261220a",
+   "/assets/bs/pass-premium.webp?v=20261220a",
+   "/assets/bs/chest-ultra.webp?v=20261220a",
+   "/assets/bs/snake-chest.webp?v=20261220a",
+   "/assets/bs/tg-upgrade-chest.webp?v=20261220a"
+  ],
+  "errors": []
+ },
+ {
+  "w": 414,
+  "shot": "bs-before-bs-414.png",
+  "products": 9,
+  "products_ok": 0,
+  "totalImgs": 13,
+  "broken": 9,
+  "brokenList": [
+   "/assets/bs/snake-voucher.webp?v=20261220a",
+   "/assets/bs/tg-voucher-i.webp?v=20261220a",
+   "/assets/bs/tg-voucher-ii.webp?v=20261220a",
+   "/assets/bs/pass-levelup.webp?v=20261220a",
+   "/assets/bs/pass-elite.webp?v=20261220a",
+   "/assets/bs/pass-premium.webp?v=20261220a",
+   "/assets/bs/chest-ultra.webp?v=20261220a",
+   "/assets/bs/snake-chest.webp?v=20261220a",
+   "/assets/bs/tg-upgrade-chest.webp?v=20261220a"
+  ],
+  "errors": [],
+  "product_imgs": [
+   {
+    "src": "/assets/bs/snake-voucher.webp?v=20261220a",
+    "alt": "Snake Movement Stash Voucher",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1073"
+   },
+   {
+    "src": "/assets/bs/tg-voucher-i.webp?v=20261220a",
+    "alt": "Tokyo Ghoul Valor I Stash Voucher",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1078"
+   },
+   {
+    "src": "/assets/bs/tg-voucher-ii.webp?v=20261220a",
+    "alt": "Tokyo Ghoul Valor II Stash Voucher",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1079"
+   },
+   {
+    "src": "/assets/bs/pass-levelup.webp?v=20261220a",
+    "alt": "Level Up Pass",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1071"
+   },
+   {
+    "src": "/assets/bs/pass-elite.webp?v=20261220a",
+    "alt": "Strike Pass Elite",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1075"
+   },
+   {
+    "src": "/assets/bs/pass-premium.webp?v=20261220a",
+    "alt": "Strike Pass Premium",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1076"
+   },
+   {
+    "src": "/assets/bs/chest-ultra.webp?v=20261220a",
+    "alt": "Ultra Skin Lucky Chest",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1080"
+   },
+   {
+    "src": "/assets/bs/snake-chest.webp?v=20261220a",
+    "alt": "Snake Movement Upgrade Point Lucky Chest",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1074"
+   },
+   {
+    "src": "/assets/bs/tg-upgrade-chest.webp?v=20261220a",
+    "alt": "Tokyo Ghoul Upgrade Point Lucky Chest",
+    "natural": [
+     0,
+     0
+    ],
+    "display": [
+     0,
+     0
+    ],
+    "ok": false,
+    "pid": "1077"
+   }
+  ]
+ },
+ {
+  "w": 1366,
+  "shot": "bs-before-bs-1366.png",
+  "products": 0,
+  "products_ok": 0,
+  "totalImgs": 2,
+  "broken": 0,
+  "brokenList": [],
+  "errors": []
+ }
+]

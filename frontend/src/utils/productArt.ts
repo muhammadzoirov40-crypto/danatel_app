@@ -130,7 +130,16 @@ function bloodStrikeArt(product: ProductArtInput): string | null {
   if (text.includes("snake") && (text.includes("chest") || text.includes("upgrade"))) return bsAsset("snake-chest");
   if (text.includes("lucky bag") || text.includes("weekly bag")) return bsAsset("lucky-bag-week");
 
-  if (text.includes("gold") || text.includes("кристалл") || text.includes("crystal") || text.includes("золото")) {
+  // 💰 Деалҳои Blood Strike (049deal…999deal) — бастаҳои тилоӣ бо маблағи
+  //    `amount` (49…999). Дар номи онҳо калимаи «gold» нест → бояд
+  //    иловагӣ истифода шавад, вагарна иконка намегирад (соҳиб 22.12.2026).
+  if (
+    text.includes("gold") ||
+    text.includes("кристалл") ||
+    text.includes("crystal") ||
+    text.includes("золото") ||
+    text.includes("deal")
+  ) {
     if (amount === null || amount <= 352) return bsAsset("gold-51");
     if (amount <= 872) return bsAsset("gold-500");
     if (amount <= 1700) return bsAsset("gold-1000");

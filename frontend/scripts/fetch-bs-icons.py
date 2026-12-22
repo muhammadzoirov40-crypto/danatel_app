@@ -1,6 +1,7 @@
 import urllib.request, os, sys
 sys.stdout.reconfigure(encoding="utf-8")
-DST = r"C:\Users\User\Desktop\donatsho_app\danatel\frontend\public\images\bs"
+# Ба папкаи ассетҳои ҲАМОН лоиҳа (на кори дигар): frontend/public/assets/bs
+DST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "assets", "bs")
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
       "Referer": "https://bonoxs.com/za/blood-strike-ww", "Accept": "image/webp,image/*,*/*;q=0.8"}
 B = "https://d148q8eudkfkrh.cloudfront.net/pdp/blood-strike/"
