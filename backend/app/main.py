@@ -231,6 +231,17 @@ async def receipt_image(
     return FileResponse(path, headers={"Cache-Control": "private, no-store"})
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    """Favicon-ро ҳамчун image баргардонад, на index.html-и SPA."""
+    from fastapi import HTTPException
+
+    path = os.path.join(_dist, "icons", "favicon-32.png") if _dist else ""
+    if not path or not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="favicon_not_found")
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 # ========================== Оғоз ==========================
 def _validate_runtime_security() -> None:
     """Production бо secret-и намунавӣ ё пароли пешфарз оғоз нашавад."""
