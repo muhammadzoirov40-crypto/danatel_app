@@ -608,7 +608,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
             id_token,
             jwk,
             algorithms=["RS256"],
-            options={"verify_aud": False},
+            options={"verify_aud": False, "leeway": 60},
             issuer=("https://accounts.google.com", "accounts.google.com"),
             access_token=access_token or None,
         )
@@ -653,7 +653,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
         redirect.delete_cookie("google_oauth_state")
         return redirect
     except (JWTError, ValueError, KeyError, httpx.HTTPError) as exc:
-        logger.warning("Google callback validation failed: %s", type(exc).__name__)
+        logger.warning("Google callback validation failed: %s: %s", type(exc).__name__, str(exc))
         return _google_error_redirect()
     except Exception:
         logger.exception("Google callback failed unexpectedly")
