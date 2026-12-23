@@ -430,6 +430,14 @@ body.order-form .w-drift-zone {
   padding-bottom: 0 !important;
 }
 
+/* Профил ҷойи калон пас аз тугмаи баромад намегирад: padding-и навигатсия
+   дар худи саҳифа нигоҳ дошта мешавад, барфи поён бошад танҳо ороиши canvas аст. */
+@media (max-width: 767px) {
+  main:has(.mf-profile) + .w-drift-zone {
+    display: none !important;
+  }
+}
+
 .w-drift {
   display: none;
   width: 100%;

@@ -45,7 +45,7 @@ export default function BonusHistory() {
 
   return (
     <section
-      className="rounded-3xl border border-[var(--mf-line)] bg-[var(--mf-card)] p-4"
+      className="min-w-0 rounded-2xl border border-[var(--mf-divider)] bg-[var(--mf-card)] p-4 shadow-sm"
       aria-label={t("topupBonusHistory")}
     >
       <h3 className="mb-3 inline-flex items-center gap-2 text-sm font-extrabold text-[var(--mf-text)]">
@@ -57,9 +57,9 @@ export default function BonusHistory() {
 
       {loading && (
         <div aria-busy="true" className="animate-pulse space-y-2">
-          <div className="h-11 rounded-xl bg-[var(--mf-line)]/60" />
-          <div className="h-11 rounded-xl bg-[var(--mf-line)]/60" />
-          <div className="h-11 rounded-xl bg-[var(--mf-line)]/60" />
+          <div className="h-11 rounded-xl bg-[var(--mf-divider)]/60" />
+          <div className="h-11 rounded-xl bg-[var(--mf-divider)]/60" />
+          <div className="h-11 rounded-xl bg-[var(--mf-divider)]/60" />
         </div>
       )}
 
@@ -91,14 +91,14 @@ export default function BonusHistory() {
             {items.map((g) => (
               <li
                 key={g.id}
-                className="flex items-center gap-3 rounded-2xl border border-[var(--mf-line)] px-3 py-2.5"
+                className="flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--mf-divider)] px-3 py-2.5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-extrabold tabular-nums text-[var(--mf-text)]">
-                    {formatSm(g.topup_amount)} sm
+                {formatSm(g.topup_amount)} сомонӣ
                     <span className="mx-1.5 text-[var(--mf-text-2)]">→</span>
                     <span className="text-emerald-500">
-                      +{formatSm(g.bonus_amount)} sm
+                      +{formatSm(g.bonus_amount)} сомонӣ
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] font-bold text-[var(--mf-text-2)]">
@@ -129,7 +129,7 @@ export default function BonusHistory() {
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
                 aria-label={t("pagePrev")}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--mf-line)] px-3 text-sm font-extrabold text-[var(--mf-text)] disabled:opacity-40"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--mf-divider)] px-3 text-sm font-extrabold text-[var(--mf-text)] disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -141,7 +141,7 @@ export default function BonusHistory() {
                 onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}
                 disabled={page >= pages - 1}
                 aria-label={t("pageNext")}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--mf-line)] px-3 text-sm font-extrabold text-[var(--mf-text)] disabled:opacity-40"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--mf-divider)] px-3 text-sm font-extrabold text-[var(--mf-text)] disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

@@ -35,13 +35,13 @@ export default function UserInfo({
   const { t } = useApp();
 
   const copyBtn =
-    "inline-flex items-center gap-1 rounded-lg px-1 py-0.5 text-[13px] " +
+    "inline-flex min-h-[44px] min-w-0 items-center gap-1 rounded-lg px-1 py-0.5 text-[13px] " +
     "text-[var(--mf-text-2)] transition hover:text-[var(--mf-text)] " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mf-accent)]";
 
   return (
-    <section className="rounded-2xl bg-[var(--mf-card)] p-4" data-snow="panel" aria-labelledby="profile-name">
-      <div className="flex items-center gap-3">
+    <section className="min-w-0 rounded-2xl bg-[var(--mf-card)] p-4" data-snow="panel" aria-labelledby="profile-name">
+      <div className="flex min-w-0 items-center gap-3">
         {/* Аватари 44px бо ҳарфи аввали ном */}
         <div
           aria-hidden

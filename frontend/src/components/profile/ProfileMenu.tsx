@@ -34,7 +34,7 @@ export default function ProfileMenu({
             type="button"
             onClick={row.onToggle}
             aria-expanded={row.open}
-            className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-black/[0.03] active:bg-black/[0.05] dark:hover:bg-white/[0.03] dark:active:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--mf-accent)]"
+            className="flex min-h-[44px] min-w-0 w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-black/[0.03] active:bg-black/[0.05] dark:hover:bg-white/[0.03] dark:active:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--mf-accent)]"
           >
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--mf-divider)] text-[var(--mf-accent)]">
               <Ic icon={row.icon} />
@@ -43,7 +43,7 @@ export default function ProfileMenu({
               <span className="block truncate text-[16px] font-semibold text-[var(--mf-text)]">
                 {row.title}
               </span>
-              <span className="block truncate text-[13px] text-[var(--mf-text-2)]">
+              <span className="block break-words text-[13px] leading-5 text-[var(--mf-text-2)]">
                 {row.hint}
               </span>
             </span>

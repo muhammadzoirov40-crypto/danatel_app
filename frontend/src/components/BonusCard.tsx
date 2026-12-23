@@ -17,7 +17,7 @@ interface BonusProgress {
 }
 interface Props { variant?: "full" | "compact" }
 
-const BLOCK = "w-full h-[178px] rounded-3xl";
+const BLOCK = "w-full min-h-[178px] rounded-3xl";
 const SM_PER = 100; // 1 sm = 100 diram
 
 /** integer diram from sm (no raw float display math). */
@@ -101,32 +101,32 @@ export default function BonusCard({ variant = "full" }: Props) {
   const openTopup = () => window.dispatchEvent(new CustomEvent("donatshop:open-topup", { detail: { amount: dayTotal } }));
 
   const shell = [BLOCK, "flex min-w-0 flex-col justify-between overflow-hidden", "rounded-3xl border border-[#f3d878] p-4 pb-[14px]", "bg-[linear-gradient(160deg,#fffbef,#fff1c7)] shadow-[0_10px_24px_-12px_rgba(180,120,10,0.28)]", "dark:border-amber-400/30 dark:bg-[linear-gradient(160deg,#2a2213,#1c1810)]", variant === "compact" ? "" : ""].join(" ");
-  const caption = `Дар як рӯз аз ${formatSm(threshold)} sm: бонус ${percent}%`;
+  const caption = `Дар як рӯз аз ${formatSm(threshold)} сомонӣ: бонус ${percent}%`;
 
-  if (!authed) return <section aria-label={t("topupBonusOffer")} className={`${shell} items-center justify-center gap-2`}><Gift className="h-6 w-6 text-amber-600" /><p className="text-[13px] font-bold text-center text-slate-700 dark:text-amber-100">{t("login")}</p><a href="/login" className="inline-flex h-[38px] w-full items-center justify-center rounded-full bg-[linear-gradient(135deg,#f59e0b,#f97316)] px-4 text-[15px] font-extrabold text-white">{t("login")}</a></section>;
+  if (!authed) return <section aria-label={t("topupBonusOffer")} className={`${shell} items-center justify-center gap-2`}><Gift className="h-6 w-6 text-amber-600" /><p className="text-[13px] font-bold text-center text-slate-700 dark:text-amber-100">{t("login")}</p><a href="/login" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[linear-gradient(135deg,#f59e0b,#f97316)] px-4 text-[15px] font-extrabold text-white">{t("login")}</a></section>;
 
-  if (loading) return <div aria-busy="true" aria-live="polite" className={`${shell} animate-pulse`}><div className="h-7 w-40 max-w-full rounded-[10px] bg-slate-200 dark:bg-slate-800" /><div className="h-[70px] rounded-2xl border border-[#f3d878]/70 bg-white/70 dark:bg-white/[0.08]" /><div className="h-[38px] rounded-full bg-slate-200 dark:bg-slate-800" /></div>;
+  if (loading) return <div aria-busy="true" aria-live="polite" className={`${shell} animate-pulse`}><div className="h-7 w-40 max-w-full rounded-[10px] bg-slate-200 dark:bg-slate-800" /><div className="h-[70px] rounded-2xl border border-[#f3d878]/70 bg-white/70 dark:bg-white/[0.08]" /><div className="h-[44px] rounded-full bg-slate-200 dark:bg-slate-800" /></div>;
 
-  if (error) return <div role="alert" className={`${shell} justify-center gap-1.5`}><Ic icon={TriangleAlert} size="sm" className="text-rose-500" /><p className="text-center text-[13px] font-bold leading-snug text-rose-800 dark:text-rose-200">{t("bonusLoadError")}</p><button type="button" onClick={() => void load()} className="inline-flex h-[38px] w-full items-center justify-center gap-2 rounded-full bg-rose-600 px-4 text-[13px] font-extrabold text-white transition active:scale-[.97]"><Ic icon={RefreshCw} size="sm" />{t("retry")}</button></div>;
+  if (error) return <div role="alert" className={`${shell} justify-center gap-1.5`}><Ic icon={TriangleAlert} size="sm" className="text-rose-500" /><p className="text-center text-[13px] font-bold leading-snug text-rose-800 dark:text-rose-200">{t("bonusLoadError")}</p><button type="button" onClick={() => void load()} className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-rose-600 px-4 text-[13px] font-extrabold text-white transition active:scale-[.97]"><Ic icon={RefreshCw} size="sm" />{t("retry")}</button></div>;
 
   const zero = dayTotal <= 0 && bonus <= 0;
   return (
     <section aria-label={t("topupBonusOffer")} className={shell}>
-      <div className="flex min-w-0 items-center gap-2 h-7"><span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-[10px] text-white bg-[linear-gradient(135deg,#fbbf24,#f97316)] shadow-[0_4px_10px_-4px_rgba(249,115,22,.6)]"><Gift className="h-4 w-4" strokeWidth={2.4} /></span><h3 className="min-w-0 flex-1 whitespace-nowrap text-[16px] font-extrabold leading-none tracking-tight text-[#3a2a06] dark:text-amber-100">{t("topupBonusOffer")}</h3></div>
+      <div className="flex min-w-0 items-start gap-2"><span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-[10px] text-white bg-[linear-gradient(135deg,#fbbf24,#f97316)] shadow-[0_4px_10px_-4px_rgba(249,115,22,.6)]"><Gift className="h-4 w-4" strokeWidth={2.4} /></span><h3 className="min-w-0 flex-1 break-words text-[16px] font-extrabold leading-tight tracking-tight text-[#3a2a06] dark:text-amber-100">{t("topupBonusOffer")}</h3></div>
 
       <div className="rounded-2xl border border-[#f3d878]/70 bg-white/70 px-3 py-2 dark:border-amber-400/30 dark:bg-white/[0.08]">
         <div className="grid w-full min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div className="min-w-0 text-left"><div className="text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">Пур кардед</div><div className={`mt-0.5 whitespace-nowrap tabular-nums font-extrabold text-[clamp(20px,6.4vw,24px)] ${zero ? "text-[#5d6a8a] dark:text-slate-400" : "text-[#12204a] dark:text-white"}`}>{formatSm(dayTotal)} sm</div></div>
+          <div className="min-w-0 text-left"><div className="text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">Пур кардед</div><div className={`mt-0.5 whitespace-nowrap tabular-nums font-extrabold text-[clamp(18px,5.6vw,23px)] ${zero ? "text-[#5d6a8a] dark:text-slate-400" : "text-[#12204a] dark:text-white"}`}>{formatSm(dayTotal)} <span className="text-[10px] font-bold">сомонӣ</span></div></div>
           <span className="grid h-7 w-7 place-items-center rounded-full text-white bg-[linear-gradient(135deg,#fbbf24,#f97316)] shadow-[0_4px_10px_-4px_rgba(249,115,22,.6)]"><ArrowRight className="h-4 w-4" /></span>
-          <div className="min-w-0 text-right"><div className="text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">Бонус</div><div className={`mt-0.5 whitespace-nowrap tabular-nums font-extrabold text-[clamp(20px,6.4vw,24px)] ${zero ? "text-[#0f8a52]/60 dark:text-green-400/60" : "text-[#0f8a52] dark:text-green-400"}`}>+{formatSm(bonus)} sm</div></div>
+          <div className="min-w-0 text-right"><div className="text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">Бонус</div><div className={`mt-0.5 whitespace-nowrap tabular-nums font-extrabold text-[clamp(18px,5.6vw,23px)] ${zero ? "text-[#0f8a52]/60 dark:text-green-400/60" : "text-[#0f8a52] dark:text-green-400"}`}>+{formatSm(bonus)} <span className="text-[10px] font-bold">сомонӣ</span></div></div>
         </div>
       </div>
 
-      {pending > 0 && <div className="text-center text-[11.5px] font-bold text-[#9a7b1f] dark:text-amber-300" aria-live="polite">В интизорӣ: {formatSm(pending)} sm</div>}
+      {pending > 0 && <div className="text-center text-[11.5px] font-bold text-[#9a7b1f] dark:text-amber-300" aria-live="polite">В интизорӣ: {formatSm(pending)} сомонӣ</div>}
 
       <div className="text-center text-[11.5px] font-bold text-[#5d6a8a] dark:text-slate-400">{caption}</div>
 
-      <button type="button" onClick={openTopup} className="mt-2 inline-flex h-[38px] w-full items-center justify-center gap-2 rounded-full border-0 px-4 text-[15px] font-extrabold text-white bg-[linear-gradient(135deg,#f59e0b,#f97316)] shadow-[0_8px_18px_rgba(249,115,22,.35),inset_0_1px_0_rgba(255,255,255,.35)] transition active:scale-[.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"><Gift className="h-[18px] w-[18px] shrink-0" strokeWidth={2.4} />{t("topup")}</button>
+      <button type="button" onClick={openTopup} className={`mt-2 inline-flex min-h-[44px] items-center justify-center gap-2 self-center rounded-full border-0 px-4 text-[13px] font-extrabold text-white bg-[linear-gradient(135deg,#f59e0b,#f97316)] shadow-[0_8px_18px_rgba(249,115,22,.35),inset_0_1px_0_rgba(255,255,255,.35)] transition active:scale-[.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 ${variant === "compact" ? "w-full max-w-[180px]" : "w-full text-[15px]"}`}><Gift className="h-[18px] w-[18px] shrink-0" strokeWidth={2.4} />{t("topup")}</button>
     </section>
   );
 }

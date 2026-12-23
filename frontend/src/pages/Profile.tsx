@@ -200,7 +200,7 @@ export default function Profile() {
       id: "security",
       icon: ShieldCheck,
       title: t("security"),
-      hint: "Парол истифода намешавад; барои воридшавӣ email-коди якдафъаинаро истифода баред.",
+      hint: t("securityHint"),
       open: panel === "security",
       onToggle: () => toggle("security"),
       children: (
@@ -306,11 +306,11 @@ export default function Profile() {
   return (
     /* 📉 20.12.2026: pb-88 дар мобилӣ ДУБОР бо pb-84-и сугроб мешуд →
         танҳо десктоп мемонад (дар мобилӣ сугроб фосила медиҳад). */
-    <div className="mf-profile min-h-[100dvh] w-full bg-[var(--mf-bg)] md:pb-[calc(88px+env(safe-area-inset-bottom))]">
+    <div className="mf-profile min-h-[100dvh] min-w-0 w-full bg-[var(--mf-bg)] pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-[calc(88px+env(safe-area-inset-bottom))]">
       {/* 1️⃣ Сари часпак: ← + «Профил» (56px + safe-area) */}
       <ProfileHeader title={t("profile")} />
 
-      <div className="mx-auto grid max-w-3xl gap-3 px-4 pt-3">
+      <div className="mx-auto grid min-w-0 w-full max-w-3xl gap-3 px-4 pt-3">
         {/* 2️⃣+3️⃣ Сатри корбар + ID/санаи қайд бо нусха */}
         <UserInfo
           displayName={displayName}
@@ -336,7 +336,7 @@ export default function Profile() {
         />
 
         {/* 5️⃣ Се тил: Пур кардан · Дастгирӣ · Фармоишҳо */}
-        <QuickActions onTopUp={openTopUp} onSupport={() => setSupportOpen(true)} />
+        <QuickActions onSupport={() => setSupportOpen(true)} />
 
         {/* 🎁 Версияи кӯтоҳи корти бонуси пур кардан (аз сервер) */}
         <div className="mt-3">

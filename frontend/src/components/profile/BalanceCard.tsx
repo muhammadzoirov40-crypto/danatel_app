@@ -23,7 +23,7 @@ export default function BalanceCard({
   const { t } = useApp();
 
   return (
-    <section className="rounded-2xl bg-[var(--mf-card)] p-4" data-snow="panel" aria-labelledby="balance-label">
+    <section className="min-w-0 rounded-2xl bg-[var(--mf-card)] p-4" data-snow="panel" aria-labelledby="balance-label">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div
