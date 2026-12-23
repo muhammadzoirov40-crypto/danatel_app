@@ -811,7 +811,6 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     NAME_CHECK_OFF.has(game.slug) ||
     (!!nickLookup?.found &&
       (!nickLookup.uid || nickLookup.uid === uidValue));
-  const checkoutStep = !selected ? 0 : payStep === "browse" ? 1 : !pidFound ? 2 : 3;
 
   /** 📞 Пурсидани ник (барои тугмаи «Санҷидан» + дебаунс). */
   const runLookup = async (uid: string) => {
@@ -1453,7 +1452,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
         >
           <div className="glass rounded-3xl p-4 sm:p-5">
             {/* Сарлавҳаи фармоиш */}
-            <div className="flex items-center gap-2.5 mb-3.5">
+            <div className="flex items-center gap-2.5 mb-4">
               <span
                 className="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-brand-500 to-brand-700
                            text-white flex items-center justify-center
@@ -1473,23 +1472,6 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
               >
                 <Ic icon={X} size="sm" />
               </button>
-            </div>
-
-            <div className="mb-4" aria-label={`${checkoutStep} / 3`}>
-              <div className="relative h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                <m.div
-                  className="absolute inset-y-0 left-0 origin-left rounded-full bg-brand-600"
-                  animate={{ scaleX: checkoutStep / 3 }}
-                  transition={reduceMotion ? { duration: 0 } : { duration: 0.24, ease: "easeOut" }}
-                />
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                {[t("chooseAmount"), t("playerId"), t("confirm")].map((label, index) => (
-                  <span key={label} className={checkoutStep >= index + 1 ? "text-brand-700 dark:text-brand-300" : ""}>
-                    {label}
-                  </span>
-                ))}
-              </div>
             </div>
 
             {/* Маҳсулоти интихобшуда — product header: 64px + ном + «Free Fire»,
@@ -1579,6 +1561,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                 searchDisabled={uidValue.length < 3}
                 loading={nickLoading}
                 label={t("playerId")}
+                playerName={nickLookup?.found ? sanitizePlayerName(nickLookup.nickname) : undefined}
                 // 09.12.2026: бозии МАТНӢ (GrowID/Username/@username) →
                 // ёрӣ набояд «Танҳо рақамҳо» гӯяд — хато сар мезад.
                 helperText={t(

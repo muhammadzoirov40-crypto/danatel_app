@@ -5,10 +5,11 @@ import {
   useState,
   type ChangeEvent,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useReducedMotion } from "framer-motion";
-import * as m from "framer-motion/m";
 import { ClipboardPaste, Check, Loader2, X, History } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { onlyDigits } from "../../utils/playerName";
@@ -62,6 +63,8 @@ interface Props {
   /** Нишондиҳандаи «Сабт шуд» */
   saved?: boolean;
   savedLabel?: string;
+  /** Номи охирини санҷидашуда; таърихи қаблӣ танҳо ID нигоҳ медорад. */
+  playerName?: string;
 }
 
 export default function PlayerIdInput({
@@ -77,6 +80,7 @@ export default function PlayerIdInput({
   loading = false,
   children,
   result,
+  playerName,
   saved = false,
   savedLabel = "Сабт шуд",
 }: Props) {
@@ -91,7 +95,6 @@ export default function PlayerIdInput({
   const canSearch = !searchDisabled && !loading && filled;
 
   // 🕘 Таърихи ID — ҳар бозӣ + ҳар корбар алоҳида
-  const histRef = useRef<HTMLDivElement | null>(null);
   const hist = usePlayerIdHistory({
     userId: user?.id ?? null,
     gameSlug: slug,
@@ -100,25 +103,73 @@ export default function PlayerIdInput({
   });
   const { open: histOpen, close: histClose } = hist;
   const reduceMotion = useReducedMotion();
-  const [swipedId, setSwipedId] = useState<string | null>(null);
+  const historySheetRef = useRef<HTMLDivElement | null>(null);
+  const historyDragRef = useRef({ startY: 0, current: 0, dragging: false });
+  const [historyMounted, setHistoryMounted] = useState(histOpen);
+  const [historyVisible, setHistoryVisible] = useState(false);
 
   // Кушодани рӯйхат → клик берун аз он → пӯшидан; Escape → пӯшидан
   useEffect(() => {
-    if (!histOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      const box = histRef.current;
-      if (box && e.target instanceof Node && !box.contains(e.target)) histClose();
-    };
+    if (histOpen) {
+      setHistoryMounted(true);
+      if (reduceMotion) {
+        setHistoryVisible(true);
+      } else {
+        const timer = window.setTimeout(() => setHistoryVisible(true), 20);
+        return () => window.clearTimeout(timer);
+      }
+      return;
+    }
+    if (historyMounted) {
+      setHistoryVisible(false);
+      const timer = window.setTimeout(
+        () => setHistoryMounted(false),
+        reduceMotion ? 0 : 260,
+      );
+      return () => window.clearTimeout(timer);
+    }
+  }, [histOpen, historyMounted, reduceMotion]);
+
+  useEffect(() => {
+    if (!histOpen || !historyMounted) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") histClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        histClose();
+      }
     };
-    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
     };
-  }, [histOpen, histClose]);
+  }, [histOpen, historyMounted, histClose]);
+
+  const onHistoryPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    historyDragRef.current = { startY: e.clientY, current: 0, dragging: true };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (historySheetRef.current) historySheetRef.current.style.transition = "none";
+  };
+
+  const onHistoryPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = historyDragRef.current;
+    if (!drag.dragging || !historySheetRef.current) return;
+    const dy = Math.max(0, e.clientY - drag.startY);
+    drag.current = dy;
+    historySheetRef.current.style.transform = `translateY(${dy}px)`;
+  };
+
+  const onHistoryPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = historyDragRef.current;
+    if (!drag.dragging || !historySheetRef.current) return;
+    drag.dragging = false;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    historySheetRef.current.style.transition = "";
+    if (drag.current > 96) histClose();
+    else historySheetRef.current.style.transform = "";
+  };
 
   /** Фавран тоза: ҳар ҳарфи ғайр аз рақам нест мешавад (рақамӣ). */
   const handleInput = (e: ChangeEvent<HTMLInputElement>) => {
@@ -213,7 +264,7 @@ export default function PlayerIdInput({
 
             <span className="ck-pid-sep" aria-hidden="true" />
 
-            <div className="ck-pid-hist" ref={histRef}>
+            <div className="ck-pid-hist">
               <button
                 type="button"
                 className="ck-pid-hist-btn"
@@ -230,84 +281,6 @@ export default function PlayerIdInput({
                 <History strokeWidth={2} aria-hidden="true" />
               </button>
 
-              {histOpen && (
-                <div
-                  id={`${id}-hist`}
-                  className="ck-pid-hist-pop"
-                  role="group"
-                  aria-label={t("pidHistoryTitle")}
-                >
-                  <div className="ck-pid-hist-head">
-                    <span className="ck-pid-hist-title">{t("pidHistoryTitle")}</span>
-                    {hist.items.length > 0 && (
-                      <button
-                        type="button"
-                        className="ck-pid-hist-clear"
-                        onClick={hist.clear}
-                      >
-                        {t("pidHistoryClear")}
-                      </button>
-                    )}
-                  </div>
-
-                  {hist.items.length === 0 ? (
-                    <p className="ck-pid-hist-empty">{t("pidHistoryEmpty")}</p>
-                  ) : (
-                      <ul className="ck-pid-hist-list">
-                        {hist.items.map((item) => {
-                          const revealed = swipedId === item;
-                          return (
-                            <li key={item} className="ck-pid-hist-row relative overflow-hidden">
-                              <div className="absolute inset-y-0 right-0 flex w-20 items-center justify-center bg-rose-500">
-                                <button
-                                  type="button"
-                                  className="inline-flex h-full w-full items-center justify-center text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                                  aria-label={`${t("pidHistoryRemove")}: ${item}`}
-                                  title={t("pidHistoryRemove")}
-                                  onClick={() => {
-                                    if (window.confirm(`${t("pidHistoryRemove")}: ${item}?`)) {
-                                      hist.remove(item);
-                                      setSwipedId(null);
-                                    }
-                                  }}
-                                >
-                                  <X strokeWidth={2.6} aria-hidden="true" />
-                                </button>
-                              </div>
-                              <m.div
-                                className="relative z-10 flex w-full items-center bg-inherit"
-                                drag="x"
-                                dragConstraints={{ left: -80, right: 0 }}
-                                dragElastic={{ left: 0.12, right: 0.04 }}
-                                animate={{ x: revealed ? -80 : 0 }}
-                                transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 38, mass: 0.7 }}
-                                onDragEnd={(_, info) => {
-                                  if (info.offset.x < -42 || info.velocity.x < -500) setSwipedId(item);
-                                  else if (info.offset.x > 24 || info.velocity.x > 300) setSwipedId(null);
-                                }}
-                              >
-                                <button
-                                  type="button"
-                                  className="ck-pid-hist-item flex-1"
-                                  onClick={() => {
-                                    if (revealed) {
-                                      setSwipedId(null);
-                                      return;
-                                    }
-                                    hist.pick(item);
-                                    onChange(item);
-                                  }}
-                                >
-                                  <span className="ck-pid-hist-id">{item}</span>
-                                </button>
-                              </m.div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                  )}
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -335,6 +308,112 @@ export default function PlayerIdInput({
         )}
         {result}
       </div>
+
+      {historyMounted && createPortal(
+        <div
+          className={`fixed inset-0 z-[100] ${histOpen || historyVisible ? "pointer-events-auto" : "pointer-events-none"}`}
+          data-snow="panel"
+        >
+          <div
+            className={`absolute inset-0 bg-slate-950/55 backdrop-blur-[2px] transition-opacity duration-200 ${
+              historyVisible ? "opacity-100" : "opacity-0"
+            }`}
+            onClick={histClose}
+            aria-hidden="true"
+          />
+          <div
+            ref={historySheetRef}
+            id={`${id}-hist`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`${id}-hist-title`}
+            className={`absolute inset-x-0 bottom-0 flex max-h-[70vh] flex-col rounded-t-[28px]
+              border-t border-white/60 bg-[rgba(255,255,255,0.92)] px-5 pt-3
+              pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.22)]
+              backdrop-blur-[28px] dark:border-white/10 dark:bg-[rgba(28,28,30,0.94)] ${
+                reduceMotion ? "" : "transition-transform duration-[250ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
+              } ${historyVisible ? "translate-y-0" : "translate-y-full"}`}
+          >
+            <div
+              className="mx-auto mb-4 h-1.5 w-10 shrink-0 cursor-grab touch-none rounded-full bg-slate-300 dark:bg-slate-600"
+              onPointerDown={onHistoryPointerDown}
+              onPointerMove={onHistoryPointerMove}
+              onPointerUp={onHistoryPointerEnd}
+              onPointerCancel={onHistoryPointerEnd}
+              aria-hidden="true"
+            />
+
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-brand-50 text-brand-600 dark:bg-brand-950/50 dark:text-brand-300">
+                  <History className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <h2 id={`${id}-hist-title`} className="truncate text-[20px] font-bold leading-tight text-slate-900 dark:text-white">
+                  {t("pidHistoryTitle")}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:bg-slate-800 dark:text-slate-300"
+                onClick={histClose}
+                aria-label={t("close")}
+                title={t("close")}
+              >
+                <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {hist.items.length === 0 ? (
+                <p className="py-10 text-center text-[14px] text-slate-500 dark:text-slate-400">
+                  {t("pidHistoryEmpty")}
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {hist.items.map((item) => (
+                    <li key={item} className="flex min-h-[52px] items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/80 px-3 dark:border-white/10 dark:bg-white/5">
+                      <button
+                        type="button"
+                        className="flex min-w-0 flex-1 flex-col items-start justify-center gap-0.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                        onClick={() => {
+                          hist.pick(item);
+                          onChange(item);
+                        }}
+                      >
+                        <span className="ck-pid-hist-id max-w-full">{item}</span>
+                        <span className="max-w-full truncate text-xs text-slate-500 dark:text-slate-400">
+                          {item === value.trim() && playerName ? playerName : t("playerNameHidden")}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-rose-500 transition hover:bg-rose-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:hover:bg-rose-950/30"
+                        aria-label={`${t("pidHistoryRemove")}: ${item}`}
+                        title={t("pidHistoryRemove")}
+                        onClick={() => {
+                          if (window.confirm(`${t("pidHistoryRemove")}: ${item}?`)) hist.remove(item);
+                        }}
+                      >
+                        <X className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="mt-4 min-h-[48px] w-full rounded-2xl border border-rose-200 bg-rose-50 px-4 text-sm font-bold text-rose-600 transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
+              onClick={hist.clear}
+              disabled={hist.items.length === 0}
+            >
+              {t("pidHistoryClear")}
+            </button>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }
