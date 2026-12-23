@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useReducedMotion } from "framer-motion";
 import * as m from "framer-motion/m";
 import { Link, useNavigate } from "react-router-dom";
-import { Inbox, PackageOpen, RefreshCw } from "lucide-react";
+import { Gamepad2, PackageOpen, RefreshCw } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { api } from "../api/client";
 import type { Order } from "../types";
@@ -192,15 +192,30 @@ export default function MyOrders() {
               <>
                 {ordersLoading && filteredOrders.length === 0 && <OrdersSkeleton />}
                 {!ordersLoading && !ordersErr && orders.length === 0 && (
-                  <div className="card py-12 text-center">
-                    <div className="mb-3 flex justify-center text-slate-300 dark:text-slate-600">
-                      <Ic icon={PackageOpen} size="xl" strokeWidth={1.5} />
+                  <div className="flex min-h-[calc(100dvh-12rem)] items-center justify-center py-4">
+                    <div className="card w-full max-w-md rounded-[24px] px-6 py-8 text-center shadow-[0_18px_45px_-24px_rgba(15,23,42,0.45)]">
+                      <m.div
+                        className="mx-auto mb-5 grid h-24 w-24 place-items-center rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300"
+                        animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
+                        transition={reduceMotion ? { duration: 0 } : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+                        aria-hidden="true"
+                      >
+                        <Ic icon={PackageOpen} size="3xl" strokeWidth={1.6} />
+                      </m.div>
+                      <h2 className="text-[18px] font-bold text-slate-900 dark:text-white">
+                        {t("noOrdersYet")}
+                      </h2>
+                      <p className="mx-auto mt-2 max-w-[260px] text-[14px] leading-5 text-slate-500 dark:text-slate-400">
+                        {t("ordersEmptyHint")}
+                      </p>
+                      <Link
+                        to="/home"
+                        className="empty-orders-cta btn-primary mx-auto mt-6 inline-flex min-h-[48px] w-full max-w-[220px] items-center justify-center gap-2 rounded-[14px] px-4 text-[15px] font-bold whitespace-nowrap transition-transform active:scale-[0.97] motion-reduce:active:scale-100"
+                      >
+                        <Ic icon={Gamepad2} size="md" />
+                        {t("chooseGame")}
+                      </Link>
                     </div>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{t("noOrdersYet")}</p>
-                    <Link to="/home" className="btn-primary mt-4 text-sm">
-                      <Ic icon={Inbox} />
-                      {t("chooseGame")}
-                    </Link>
                   </div>
                 )}
                 {ordersLoading && orders.length > 0 && (

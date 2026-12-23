@@ -255,6 +255,11 @@ html.winter.winter-frost [data-snow="panel"]::before {
   animation: w-cap-in 300ms ease-out backwards;
 }
 
+/* Empty state: барфи замина ба тугмаи интихоби бозӣ намегузарад. */
+html.winter .empty-orders-cta::before {
+  display: none !important;
+}
+
 /* ── ТИП: ПЛИТКАИ БОЗӢ (дефект 1) ─────────────────────────────────────── *
  *  Шоха ЭЛЕМЕНТИ ХУДИ ПЛИТКА аст (`<span class="w-tile-cap">`) → ҳар як
  *  плитка шохаи алоҳида дорад ва онро метавон аниматсия дод.
