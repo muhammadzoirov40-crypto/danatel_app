@@ -13,7 +13,7 @@ const STEP = 8; // фоиз дар қадам
 const TARGET = 90; // ҳадди симуляция — то ҷое ки воқеӣ мешавад
 const HOLD = 300; // вақти истодан дар 100% пеш аз fade
 const FADE = 300; // муддати fade-out
-const ASSET_TIMEOUT = 10000; // ҳифз: агар `load` натавонад — баъд 10s
+const READY_TIMEOUT = 4000;
 
 /**
  * Экрани боргирӣ: navy + D logo + progress bar + фоиз.
@@ -26,25 +26,11 @@ export default function LoadingScreen({ onDone }: { onDone: () => void }) {
     Math.min(TARGET, window.__bootPct ?? 0),
   );
   const [fading, setFading] = useState(false);
-  const [assetsReady, setAssetsReady] = useState(
-    () => document.readyState === "complete",
-  );
   // ref → timer-ҳо аз нав барпо намешаванд ҳангоми навшавии render
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
 
-  // 📦 Assets (бандл + тасвирҳо) — `load` ё `complete`
-  useEffect(() => {
-    if (assetsReady) return;
-    const done = () => setAssetsReady(true);
-    window.addEventListener("load", done, { once: true });
-    const safety = window.setTimeout(done, ASSET_TIMEOUT);
-    return () => {
-      window.removeEventListener("load", done);
-      window.clearTimeout(safety);
-    };
-  }, [assetsReady]);
-
+  // 📦 Ресурсҳои саҳифа баъд аз намоиши UI мустақилона бор мешаванд.
   // 📈 Симуляция: зуд то 90% (як state — `pct`)
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -53,15 +39,15 @@ export default function LoadingScreen({ onDone }: { onDone: () => void }) {
     return () => window.clearInterval(id);
   }, []);
 
-  // ⏱️ Ҳифз: агар auth/assets дер кашанд, пас аз 15s маҷбуран 100%
+  // ⏱️ Ҳифз: агар auth дер кашад, UI пас аз 4 сония маҷбуран нишон дода мешавад.
   const [forceReady, setForceReady] = useState(false);
   useEffect(() => {
-    const t = window.setTimeout(() => setForceReady(true), 15000);
+    const t = window.setTimeout(() => setForceReady(true), READY_TIMEOUT);
     return () => window.clearTimeout(t);
   }, []);
 
-  // ✅ Воқеӣ тайёр (auth + assets) ва симуляция ба 90% расид → 100%
-  const ready = (authReady && assetsReady) || forceReady;
+  // ✅ Воқеӣ тайёр (auth ё таймер) ва симуляция ба 90% расид → 100%
+  const ready = authReady || forceReady;
   useEffect(() => {
     if (!ready || pct < TARGET) return;
     setPct(100);

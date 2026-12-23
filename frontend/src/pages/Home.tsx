@@ -43,12 +43,29 @@ type HomeCache = {
   reviewSum: { rating_avg: number; reviews_total: number } | null;
 };
 const homeCache = new Map<string, HomeCache>();
+const HOME_GAMES_CACHE_KEY = "donatshop:home-games:v1";
+
+function readCachedGames(lang: string): Game[] | null {
+  try {
+    const raw = sessionStorage.getItem(`${HOME_GAMES_CACHE_KEY}:${lang}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as Game[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedGames(lang: string, games: Game[]): void {
+  try {
+    sessionStorage.setItem(`${HOME_GAMES_CACHE_KEY}:${lang}`, JSON.stringify(games));
+  } catch {
+    /* Кэш ихтиёрӣ аст; набояд намоиши саҳифаро вайрон кунад. */
+  }
+}
 
 /** 🖼️ Суратҳои гармшуда — истинод нигоҳ дошта мешавад, то GC боркунии
  *  нимавҷудро қатъ накунад */
-const warmImgs: HTMLImageElement[] = [];
-const warmedUrls = new Set<string>();
-
 /**
  * Чанд айкони САҲИФАИ АВВАЛ (4 сутун × 3 сатр дар мобилӣ).
  *
@@ -57,7 +74,7 @@ const warmedUrls = new Set<string>();
  *    холӣ» мемонданд. Ҳоло танҳо аввалинҳо; боқимонда бо IntersectionObserver
  *    (1 экран пеш) бор мешаванд.
  */
-const WARM_FIRST = 12;
+const WARM_FIRST = 4;
 
 /**
  * 🖼️ Пешакӣ бор кардани логотипҳои бозиҳо (талаби соҳиб 16.11.2026:
@@ -72,21 +89,11 @@ const WARM_FIRST = 12;
  * Ҳоло thumbnail-и ҳамон-маҳаллӣ (`/thumbs/…`) истифода мешавад →
  * `Cache-Control: immutable` + Service Worker = бозгашт бе умуман боркунӣ.
  */
-function warmGameImages(list: Game[]) {
-  for (const g of list.slice(0, WARM_FIRST)) {
-    const u = g.thumb || (g.image_url?.startsWith("/") ? g.image_url : null);
-    if (!u || warmedUrls.has(u)) continue;
-    warmedUrls.add(u);
-    const im = new Image();
-    im.src = u;
-    warmImgs.push(im);
-  }
-}
-
 export default function Home() {
   const { t, lang, search: query, setSearch: setQuery, isAdmin } = useApp();
-  const [games, setGames] = useState<Game[]>(() => homeCache.get(lang)?.games ?? []);
-  const [loading, setLoading] = useState(() => !homeCache.has(lang));
+  const initialGames = homeCache.get(lang)?.games ?? readCachedGames(lang) ?? [];
+  const [games, setGames] = useState<Game[]>(initialGames);
+  const [loading, setLoading] = useState(() => initialGames.length === 0);
   const [error, setError] = useState("");
   const [errorStatus, setErrorStatus] = useState(0);
   /** 🔧 Техникӣ детали (админ / ?debug=1) — бе `homeCache` ширкат нест */
@@ -136,7 +143,13 @@ export default function Home() {
       setError("");
       setErrorStatus(0);
     } else {
-      setLoading(true);
+      const storedGames = readCachedGames(lang);
+      if (storedGames?.length) {
+        setGames(storedGames);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
       setError("");
       setErrorStatus(0);
     }
@@ -147,6 +160,7 @@ export default function Home() {
         if (!alive) return;
         setGames(d);
         save({ games: d });
+        writeCachedGames(lang, d);
         retryAttemptsRef.current = 0;
         setLoading(false);
       })
@@ -196,10 +210,6 @@ export default function Home() {
 
   /** 🖼️ Логотипҳоро ҳамонзамон гарм мекунем (аз ҷумла аз кэш) → бозгашт
    *  бо суратҳои тайёр, бе пайдо шудани таъхирдор = «обновис» нест. */
-  useEffect(() => {
-    warmGameImages(games);
-  }, [games]);
-
   /** 🚀 ПЕШАКИ боркунӣ-и КОДИ саҳифаи бозӣ (chunk) ҳангоми истироҳати
    *    браузер. Пахш ба корти бозӣ → код аллакай дар браузер аст →
    *    саҳифаи БЕ ТАЪХИР кушода мешавад.
