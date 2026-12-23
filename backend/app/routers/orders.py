@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import ratelimit
@@ -186,6 +187,24 @@ def _existing_order_token(order: Order, user: User | None) -> str | None:
     return None
 
 
+def _payment_init_for_existing(
+    order: Order,
+    user: User | None,
+    *,
+    message: str,
+) -> PaymentInitOut:
+    """Ҷавоби ягона барои такрори бехатари фармоиши идемпотентӣ."""
+    return PaymentInitOut(
+        order_id=order.id,
+        status=order.status,
+        payment_url=order.dc_payment_url,
+        invoice_id=order.dc_invoice_id,
+        amount_tjs=order.amount_tjs,
+        message=message,
+        access_token=_existing_order_token(order, user),
+    )
+
+
 @router.post("", response_model=PaymentInitOut)
 async def create_order(
     payload: OrderCreate,
@@ -201,21 +220,30 @@ async def create_order(
     """
     lang = _lang(payload.language)
 
-    # 0️⃣ Идемпотентность — агар ҳамон client_token аллакай фармоиш сохта бошад,
+    # 0️⃣ Идемпотентӣ — калидро аз body ё header мегирем.
+    #    Ин ба мизоҷони мобилӣ имкон медиҳад, ки ҳангоми retry фармоиши дуюм насозанд.
+    client_token = (
+        payload.client_token
+        or request.headers.get("Idempotency-Key")
+        or request.headers.get("X-Idempotency-Key")
+        or None
+    )
+    if client_token is not None:
+        client_token = client_token.strip() or None
+        if client_token is not None and len(client_token) > 64:
+            raise HTTPException(status_code=422, detail="Idempotency-Key is too long")
+
+    # 0️⃣ Идемпотентӣ — агар ҳамон client_token аллакай фармоиш сохта бошад,
     #    яъне клики такрорӣ аст → ҳамон фармоишро бармегардонем (пул наканда бошад).
-    if payload.client_token:
+    if client_token:
         existing = db.scalar(
-            select(Order).where(Order.client_token == payload.client_token)
+            select(Order).where(Order.client_token == client_token)
         )
         if existing is not None:
-            return PaymentInitOut(
-                order_id=existing.id,
-                status=existing.status,
-                payment_url=existing.dc_payment_url,
-                invoice_id=existing.dc_invoice_id,
-                amount_tjs=existing.amount_tjs,
+            return _payment_init_for_existing(
+                existing,
+                current_user,
                 message="Фармоиш аллакай сохта шуд",
-                access_token=_existing_order_token(existing, current_user),
             )
 
     # 1️⃣ Санҷиши усули пардохт
@@ -292,7 +320,7 @@ async def create_order(
             price=price,
             quantity=quantity,
             lang=lang,
-            client_token=payload.client_token,
+            client_token=client_token,
         )
 
     # ---------- 💳 ПАРДОХТ АЗ DC WALLET (линк + чек) ----------
@@ -310,12 +338,25 @@ async def create_order(
         language=lang,
         payment_method=PaymentMethod.DC,
         status=OrderStatus.PENDING,
-        client_token=payload.client_token,
+        client_token=client_token,
         access_token=_new_order_token(),
     )
 
     db.add(order)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Ду дархости ҳамзамон бо як калид танҳо фармоиши аввалро нигоҳ медорад.
+        db.rollback()
+        if client_token:
+            existing = db.scalar(select(Order).where(Order.client_token == client_token))
+            if existing is not None:
+                return _payment_init_for_existing(
+                    existing,
+                    current_user,
+                    message="Фармоиш аллакай сохта шуд",
+                )
+        raise
     db.refresh(order)
 
     # Линки пардохти берунӣ (бо маблағ) — ҳамон усули боти Telegram
@@ -477,6 +518,19 @@ async def _pay_from_balance(
         db.rollback()
         logger.info("Донат манъ шуд (user=%s): %s", user.id, exc)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except IntegrityError:
+        # Дар retry-и ҳамзамон unique(client_token) сабт шуда метавонад.
+        # Дар ин ҳолат баланс дубора кам намешавад: фармоиши аввал баргардонда мешавад.
+        db.rollback()
+        if client_token:
+            existing = db.scalar(select(Order).where(Order.client_token == client_token))
+            if existing is not None:
+                return _payment_init_for_existing(
+                    existing,
+                    user,
+                    message="Фармоиш аллакай сохта шуд",
+                )
+        raise
     except HTTPException:
         db.rollback()
         raise

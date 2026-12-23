@@ -94,7 +94,14 @@ app.add_middleware(
     allow_origins=[o for o in _origins if o],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With", "X-Idempotency-Key"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "Accept",
+        "X-Requested-With",
+        "Idempotency-Key",
+        "X-Idempotency-Key",
+    ],
     # 🔓 Браузер бояд сонияҳои блокро аз header хонад (JSON- низ ҳаст)
     expose_headers=["Retry-After", "X-Remaining-Attempts"],
 )
