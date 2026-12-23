@@ -4,6 +4,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
+import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
@@ -49,6 +51,8 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
 )
 logger = logging.getLogger("danatel")
+
+_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 
 # ========================== Роҳи React build ==========================
 # Муштарак барои SPA fallback ва Mount("/")
@@ -106,6 +110,31 @@ app.add_middleware(
     # 🔓 Браузер бояд сонияҳои блокро аз header хонад (JSON- низ ҳаст)
     expose_headers=["Retry-After", "X-Remaining-Attempts"],
 )
+
+
+@app.middleware("http")
+async def request_id_middleware(request, call_next):
+    """Ба ҳар ҷавоб ID-и пайгирии бехатар медиҳад.
+
+    ID маълумоти шахсӣ ё token нест. Агар мизоҷ ID-и дуруст фиристад, ҳамон
+    ID нигоҳ дошта мешавад; қиматҳои дароз/бо аломатҳои хатарнок иваз мешаванд.
+    """
+    supplied = (request.headers.get("X-Request-ID") or "").strip()
+    request_id = supplied if _REQUEST_ID_RE.fullmatch(supplied) else secrets.token_hex(8)
+    request.state.request_id = request_id
+    try:
+        response = await call_next(request)
+    except Exception:  # noqa: BLE001
+        # Ба лог танҳо method/path ва ID мераванд; query ва body қасдан сабт намешаванд.
+        logger.exception(
+            "Дархости коркарднашуда request_id=%s method=%s path=%s",
+            request_id,
+            request.method,
+            request.url.path,
+        )
+        raise
+    response.headers.setdefault("X-Request-ID", request_id)
+    return response
 
 
 # ========================== 🛡️ Сарлавияҳои амниятӣ ==========================
