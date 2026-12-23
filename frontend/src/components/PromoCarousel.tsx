@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import * as m from "framer-motion/m";
 import { Link } from "react-router-dom";
 import { ArrowRight, Gamepad2 } from "lucide-react";
 import type { Game } from "../types";
@@ -60,6 +61,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
   const [iconFailed, setIconFailed] = useState<Record<string, boolean>>({});
   const reduced = useReducedMotion();
+  const pointerStartX = useRef<number | null>(null);
   const n = games.length;
 
   // Авто-ҳаракат: ҳар 5 сония, аммо ҳангоми ламс/reduced-motion таваққуф.
@@ -71,21 +73,40 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
 
   if (!n) return null;
 
+  const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointerStartX.current = event.clientX;
+    setPaused(true);
+  };
+  const handlePointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    const start = pointerStartX.current;
+    pointerStartX.current = null;
+    setPaused(false);
+    if (start === null || n < 2) return;
+    const delta = event.clientX - start;
+    if (Math.abs(delta) < 48) return;
+    setI((value) => (value + (delta < 0 ? 1 : -1) + n) % n);
+  };
+
   return (
     <section
       aria-label={t("featured")}
-      onPointerDown={() => setPaused(true)}
-      onPointerUp={() => setPaused(false)}
-      onPointerCancel={() => setPaused(false)}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        pointerStartX.current = null;
+        setPaused(false);
+      }}
       onTouchStart={() => setPaused(true)}
       onTouchEnd={() => setPaused(false)}
       className="w-full h-[178px]"
     >
       <div className="overflow-hidden h-full rounded-3xl shadow-[0_18px_40px_-22px_rgba(37,99,235,0.6)]">
         {/* 🛞 Треки уфуқӣ — слайдҳо дар ҷои худ, translateX ба чап (1s ҳамвор) */}
-        <div
-          className={`flex h-full ${reduced ? "" : "transition-transform duration-1000 ease-in-out"}`}
-          style={{ transform: `translateX(-${i * 100}%)` }}
+        <m.div
+          className="flex h-full touch-pan-y"
+          animate={{ x: `-${i * 100}%` }}
+          transition={reduced ? { duration: 0 } : { duration: 0.32, ease: "easeOut" }}
         >
           {games.map((g) => (
             <Link
@@ -217,7 +238,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
               </div>
             </Link>
           ))}
-        </div>
+        </m.div>
       </div>
 
       {/* 🔘 Нуқтаҳо */}
