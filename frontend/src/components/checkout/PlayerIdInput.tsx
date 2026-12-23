@@ -2,10 +2,13 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ChangeEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { useReducedMotion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { ClipboardPaste, Check, Loader2, X, History } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { onlyDigits } from "../../utils/playerName";
@@ -96,6 +99,8 @@ export default function PlayerIdInput({
     numeric,
   });
   const { open: histOpen, close: histClose } = hist;
+  const reduceMotion = useReducedMotion();
+  const [swipedId, setSwipedId] = useState<string | null>(null);
 
   // Кушодани рӯйхат → клик берун аз он → пӯшидан; Escape → пӯшидан
   useEffect(() => {
@@ -248,31 +253,58 @@ export default function PlayerIdInput({
                   {hist.items.length === 0 ? (
                     <p className="ck-pid-hist-empty">{t("pidHistoryEmpty")}</p>
                   ) : (
-                    <ul className="ck-pid-hist-list">
-                      {hist.items.map((item) => (
-                        <li key={item} className="ck-pid-hist-row">
-                          <button
-                            type="button"
-                            className="ck-pid-hist-item"
-                            onClick={() => {
-                              hist.pick(item);
-                              onChange(item);
-                            }}
-                          >
-                            <span className="ck-pid-hist-id">{item}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="ck-pid-hist-del"
-                            aria-label={`${t("pidHistoryRemove")}: ${item}`}
-                            title={t("pidHistoryRemove")}
-                            onClick={() => hist.remove(item)}
-                          >
-                            <X strokeWidth={2.6} aria-hidden="true" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                      <ul className="ck-pid-hist-list">
+                        {hist.items.map((item) => {
+                          const revealed = swipedId === item;
+                          return (
+                            <li key={item} className="ck-pid-hist-row relative overflow-hidden">
+                              <div className="absolute inset-y-0 right-0 flex w-20 items-center justify-center bg-rose-500">
+                                <button
+                                  type="button"
+                                  className="inline-flex h-full w-full items-center justify-center text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                  aria-label={`${t("pidHistoryRemove")}: ${item}`}
+                                  title={t("pidHistoryRemove")}
+                                  onClick={() => {
+                                    if (window.confirm(`${t("pidHistoryRemove")}: ${item}?`)) {
+                                      hist.remove(item);
+                                      setSwipedId(null);
+                                    }
+                                  }}
+                                >
+                                  <X strokeWidth={2.6} aria-hidden="true" />
+                                </button>
+                              </div>
+                              <m.div
+                                className="relative z-10 flex w-full items-center bg-inherit"
+                                drag="x"
+                                dragConstraints={{ left: -80, right: 0 }}
+                                dragElastic={{ left: 0.12, right: 0.04 }}
+                                animate={{ x: revealed ? -80 : 0 }}
+                                transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 38, mass: 0.7 }}
+                                onDragEnd={(_, info) => {
+                                  if (info.offset.x < -42 || info.velocity.x < -500) setSwipedId(item);
+                                  else if (info.offset.x > 24 || info.velocity.x > 300) setSwipedId(null);
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  className="ck-pid-hist-item flex-1"
+                                  onClick={() => {
+                                    if (revealed) {
+                                      setSwipedId(null);
+                                      return;
+                                    }
+                                    hist.pick(item);
+                                    onChange(item);
+                                  }}
+                                >
+                                  <span className="ck-pid-hist-id">{item}</span>
+                                </button>
+                              </m.div>
+                            </li>
+                          );
+                        })}
+                      </ul>
                   )}
                 </div>
               )}
