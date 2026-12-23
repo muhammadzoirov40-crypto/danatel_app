@@ -1,12 +1,17 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
   Gamepad2,
   KeyRound,
   Layers,
   Loader2,
   ReceiptText,
   UserRound,
+  X,
 } from "lucide-react";
 import { api } from "../../api/client";
 import type { Order, OrderDetail, OrderStatus } from "../../types";
@@ -21,6 +26,7 @@ import {
   Chips,
   EmptyState,
   ErrorState,
+  SearchInput,
   SkeletonRows,
   StatusBadge,
   type ChipDef,
@@ -34,6 +40,8 @@ const FILTERS: (OrderStatus | "all")[] = [
   "paid",
   "delivered",
   "failed",
+  "refunded",
+  "cancelled",
 ];
 
 /** Идораи фармоишҳо */
@@ -57,6 +65,11 @@ export default function Orders({
   /** 🔍 Кодҳои махфияш: зер → тафсилот ЯК дафъа гирифта мешавад */
   const [openId, setOpenId] = useState<number | null>(null);
   const [details, setDetails] = useState<Record<number, OrderDetail>>({});
+  const [query, setQuery] = useState("");
+  const [dateFilter, setDateFilter] = useState<"all" | "today" | "week" | "month">("all");
+  const [page, setPage] = useState(1);
+  const [notice, setNotice] = useState("");
+  const PAGE_SIZE = 10;
 
   const toggleDetail = async (id: number) => {
     if (openId === id) {
@@ -126,10 +139,19 @@ export default function Orders({
   }, [live]);
 
   const setStatus = async (id: number, status: OrderStatus) => {
+    if (status === "failed" || status === "cancelled") {
+      const order = orders.find((item) => item.id === id);
+      const buyer = labels[id] || order?.player_nickname || "номаълум";
+      const amount = order ? formatSm(order.amount_tjs) : "—";
+      const confirmed = window.confirm(`Ин фармоишро рад мекунед?\nХаридор: ${buyer}\nМаблағ: ${amount} сомонӣ`);
+      if (!confirmed) return;
+    }
     setBusy(id);
     try {
       await api.updateOrder(id, status);
       await load();
+      setNotice(`Фармоиши #${id} нав шуд`);
+      window.setTimeout(() => setNotice(""), 3000);
     } catch (e) {
       setErr((e as Error)?.message ?? t("error"));
     } finally {
@@ -145,6 +167,24 @@ export default function Orders({
     icon: f === "all" ? Layers : STATUS_META[f as OrderStatus].icon,
   }));
 
+  const visibleOrders = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    const now = Date.now();
+    const since = dateFilter === "today" ? now - 86_400_000 : dateFilter === "week" ? now - 7 * 86_400_000 : dateFilter === "month" ? now - 30 * 86_400_000 : 0;
+    return orders.filter((order) => {
+      const matchesQuery = !normalized || [order.id, order.game_name, order.product_name, order.player_id, order.player_nickname, labels[order.id]].some((value) => String(value ?? "").toLowerCase().includes(normalized));
+      const matchesDate = !since || new Date(order.created_at).getTime() >= since;
+      return matchesQuery && matchesDate;
+    });
+  }, [dateFilter, labels, orders, query]);
+  const pageCount = Math.max(1, Math.ceil(visibleOrders.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageOrders = visibleOrders.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [dateFilter, filter, query]);
+
   return (
     <div className="space-y-4">
       {/* Филтрҳои вазъият — як қатор чипҳо (мечаппаад, ҳеҷ гоҳ дароз намешавад) */}
@@ -155,12 +195,23 @@ export default function Orders({
         ariaLabel="Филтри вазъият"
       />
 
+      <div className="card grid gap-3 p-3 md:grid-cols-[minmax(0,1fr)_180px]">
+        <SearchInput value={query} onChange={setQuery} placeholder="Ҷустуҷӯи ID, ном, телефон ё Player ID…" ariaLabel="Ҷустуҷӯи фармоишҳо" />
+        <label className="relative flex items-center">
+          <CalendarDays className="pointer-events-none absolute left-3 h-4 w-4" style={{ color: "var(--ad-muted)" }} aria-hidden="true" />
+          <select className="input w-full pl-9" value={dateFilter} onChange={(event) => setDateFilter(event.target.value as typeof dateFilter)} aria-label="Филтр аз рӯи сана">
+            <option value="all">Ҳамаи санаҳо</option><option value="today">Имрӯз</option><option value="week">7 рӯзи охир</option><option value="month">30 рӯзи охир</option>
+          </select>
+        </label>
+      </div>
+
       {err && <ErrorState message={err} onRetry={() => void load()} />}
+      {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700" role="status">{notice}</div>}
 
       {/* Мобилӣ: корт — Десктоп: ҷадвал */}
       {loading ? (
         <SkeletonRows count={5} />
-      ) : orders.length === 0 ? (
+      ) : visibleOrders.length === 0 ? (
         <EmptyState title={t("noOrders")} />
       ) : (
         <>
@@ -191,10 +242,14 @@ export default function Orders({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--ad-border)]">
-                {orders.map((o) => (
+                {pageOrders.map((o) => (
                   <Fragment key={o.id}>
                     <tr
                       className="transition-colors duration-150 hover:bg-[var(--ad-press)]"
+                      tabIndex={0}
+                      role="button"
+                      onClick={() => void toggleDetail(o.id)}
+                      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void toggleDetail(o.id); } }}
                     >
                       <td className="px-4 py-3 font-mono font-semibold">
                         #{o.id}
@@ -237,10 +292,10 @@ export default function Orders({
                         />
                       </td>
                       <td className="px-4 py-3">
-                        <ReceiptCell order={o} t={t} />
+                        <div onClick={(event) => event.stopPropagation()}><ReceiptCell order={o} t={t} /></div>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        <div className="flex items-center justify-end gap-1.5 flex-wrap" onClick={(event) => event.stopPropagation()}>
                           {/* 🔍 Кодҳои махфияш */}
                           <Button
                             variant={openId === o.id ? "primary" : "secondary"}
@@ -259,26 +314,6 @@ export default function Orders({
                         </div>
                       </td>
                     </tr>
-                    {openId === o.id && (
-                      <tr style={{ background: "var(--ad-canvas)" }}>
-                        <td colSpan={8} className="px-4 py-3">
-                          {details[o.id] ? (
-                            <DetailCodes d={details[o.id]} t={t} />
-                          ) : (
-                            <span
-                              className="inline-flex items-center gap-2 text-xs"
-                              style={{ color: "var(--ad-muted)" }}
-                            >
-                              <Loader2
-                                className="h-4 w-4 animate-spin"
-                                aria-hidden
-                              />
-                              {t("loading")}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    )}
                   </Fragment>
                 ))}
               </tbody>
@@ -287,7 +322,7 @@ export default function Orders({
 
           {/* Мобилӣ */}
           <div className="md:hidden space-y-3">
-            {orders.map((o) => (
+            {pageOrders.map((o) => (
               <div key={o.id} className="card p-4">
                 {/* 1. Сарлавҳа: #ID + барчасби вазъият (рост) + стрелка */}
                 <button
@@ -392,29 +427,75 @@ export default function Orders({
                   </div>
                 )}
                 {/* 🔍 Кодҳои махфияш — баъд аз зер ба сарлавҳа */}
-                {openId === o.id && (
-                  <div id={`odetail-${o.id}`} className="mt-3">
-                    {details[o.id] ? (
-                      <DetailCodes d={details[o.id]} t={t} />
-                    ) : (
-                      <span
-                        className="inline-flex items-center gap-2 text-xs"
-                        style={{ color: "var(--ad-muted)" }}
-                      >
-                        <Loader2
-                          className="h-4 w-4 animate-spin"
-                          aria-hidden
-                        />
-                        {t("loading")}
-                      </span>
-                    )}
-                  </div>
-                )}
               </div>
             ))}
           </div>
+          {pageCount > 1 && (
+            <nav className="flex items-center justify-center gap-2" aria-label="Саҳифабандии фармоишҳо">
+              <button type="button" className="btn btn-ghost grid h-11 w-11 place-items-center p-0" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label="Саҳифаи пешина"><ChevronLeft size={18} /></button>
+              <span className="text-sm font-semibold" style={{ color: "var(--ad-muted)" }}>{currentPage} / {pageCount}</span>
+              <button type="button" className="btn btn-ghost grid h-11 w-11 place-items-center p-0" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))} aria-label="Саҳифаи баъдӣ"><ChevronRight size={18} /></button>
+            </nav>
+          )}
         </>
       )}
+      {openId != null && typeof document !== "undefined" && createPortal(
+        <OrderDetailPanel
+          order={orders.find((item) => item.id === openId)}
+          detail={details[openId]}
+          loading={!details[openId]}
+          busy={busy === openId}
+          labels={labels}
+          onClose={() => setOpenId(null)}
+          onSet={setStatus}
+          t={t}
+        />,
+        document.body,
+      )}
+    </div>
+  );
+}
+
+function OrderDetailPanel({
+  order,
+  detail,
+  loading,
+  busy,
+  labels,
+  onClose,
+  onSet,
+  t,
+}: {
+  order?: Order;
+  detail?: OrderDetail;
+  loading: boolean;
+  busy: boolean;
+  labels: Record<string, string>;
+  onClose: () => void;
+  onSet: (id: number, status: OrderStatus) => void;
+  t: (key: string) => string;
+}) {
+  if (!order) return null;
+  return (
+    <div className="fixed inset-0 z-[90] flex items-end justify-end" role="dialog" aria-modal="true" aria-label={`Фармоиши #${order.id}`}>
+      <button type="button" className="absolute inset-0 bg-slate-950/50" aria-label="Пӯшидан" onClick={onClose} />
+      <aside className="relative z-[91] flex max-h-[86vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border bg-[var(--ad-surface)] shadow-2xl md:h-full md:max-h-none md:rounded-none md:rounded-l-3xl" style={{ borderColor: "var(--ad-border)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+        <div className="flex items-center justify-between gap-3 border-b p-4" style={{ borderColor: "var(--ad-border)" }}>
+          <div><p className="text-xs" style={{ color: "var(--ad-muted)" }}>Тафсилоти фармоиш</p><h2 className="text-lg font-bold">#{order.id}</h2></div>
+          <button type="button" className="btn btn-ghost grid h-11 w-11 place-items-center p-0" aria-label="Пӯшидан" onClick={onClose}><X size={20} /></button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="mb-4 rounded-2xl border p-3" style={{ borderColor: "var(--ad-border)", background: "var(--ad-canvas)" }}>
+            <p className="font-bold">{order.product_name || "Маҳсулот"}</p>
+            <p className="mt-1 text-sm" style={{ color: "var(--ad-muted)" }}>{order.game_name || "Бозӣ"} · Player ID: {order.player_id}</p>
+            <p className="mt-2 text-lg font-extrabold" style={{ color: "var(--ad-primary)" }}>{formatSm(order.amount_tjs)} сомонӣ</p>
+            {labels[order.id] && <p className="mt-1 text-xs" style={{ color: "var(--ad-muted)" }}>{labels[order.id]}</p>}
+            <div className="mt-2"><StatusBadge status={order.status} label={t(STATUS_META[order.status].key ?? "status")} /></div>
+          </div>
+          {loading ? <span className="inline-flex items-center gap-2 text-sm" style={{ color: "var(--ad-muted)" }}><Loader2 className="h-4 w-4 animate-spin" />{t("loading")}</span> : detail ? <DetailCodes d={detail} t={t} /> : null}
+        </div>
+        {order.status !== "delivered" && <div className="border-t p-4" style={{ borderColor: "var(--ad-border)" }}><RowActions order={order} busy={busy} onSet={onSet} t={t} /></div>}
+      </aside>
     </div>
   );
 }

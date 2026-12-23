@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Home, Menu, X, type LucideIcon } from "lucide-react";
+import { Home, Menu, MoreHorizontal, X, type LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import { AdminLanguage, useApp } from "../../context/AppContext";
@@ -71,6 +71,7 @@ interface SectionDef {
   id: SectionId;
   label: string;
   icon: LucideIcon;
+  group: string;
   /** Аввалин экран, ки ҳангоми воридшавӣ кушода мешавад */
   subs: { id: Tab; label: string }[];
 }
@@ -194,34 +195,34 @@ function AdminContent() {
 
   /* 🎯 Ягона манбаи расмҳо: `components/admin/icons.ts` (Lucide, бе emoji) */
   const sections: SectionDef[] = [
-    { id: "dashboard", label: t("dashboard"), icon: ADMIN_ICONS.dashboard,
+    { id: "dashboard", group: "Кор", label: t("dashboard"), icon: ADMIN_ICONS.dashboard,
       subs: [{ id: "dashboard", label: t("dashboard") }] },
-    { id: "games", label: t("games"), icon: ADMIN_ICONS.games,
+    { id: "games", group: "Каталог", label: t("games"), icon: ADMIN_ICONS.games,
       subs: [{ id: "games", label: t("games") }] },
-    { id: "products", label: t("adminSectionGoods"), icon: ADMIN_ICONS.prices,
+    { id: "products", group: "Каталог", label: t("adminSectionGoods"), icon: ADMIN_ICONS.prices,
       subs: [
         { id: "products", label: t("products") },
         { id: "regions", label: t("regions") },
       ] },
-    { id: "markup", label: t("adminMarkup"), icon: ADMIN_ICONS.prices,
+    { id: "markup", group: "Каталог", label: t("adminMarkup"), icon: ADMIN_ICONS.prices,
       subs: [{ id: "markup", label: t("adminMarkup") }] },
-    { id: "orders", label: t("orders"), icon: ADMIN_ICONS.orders,
+    { id: "orders", group: "Кор", label: t("orders"), icon: ADMIN_ICONS.orders,
       subs: [
         { id: "orders", label: t("orders") },
       ] },
-    { id: "topups", label: t("adminTopupRequests"), icon: ADMIN_ICONS.requests,
+    { id: "topups", group: "Кор", label: t("adminTopupRequests"), icon: ADMIN_ICONS.requests,
       subs: [{ id: "topups", label: t("adminTopupRequests") }] },
-    { id: "reviews", label: t("reviews"), icon: ADMIN_ICONS.reviews,
+    { id: "reviews", group: "Одамон", label: t("reviews"), icon: ADMIN_ICONS.reviews,
       subs: [{ id: "reviews", label: t("reviews") }] },
-    { id: "users", label: t("users"), icon: ADMIN_ICONS.users,
+    { id: "users", group: "Одамон", label: t("users"), icon: ADMIN_ICONS.users,
       subs: [{ id: "users", label: t("users") }] },
-    { id: "supplier", label: t("adminSuppliers"), icon: ADMIN_ICONS.alu,
+    { id: "supplier", group: "Система", label: t("adminSuppliers"), icon: ADMIN_ICONS.alu,
       subs: [
         { id: "alu", label: "ALU" },
         { id: "fireloot", label: "FireLoot" },
         { id: "leakstudio", label: "Leak Studio" },
       ] },
-    { id: "settings", label: t("adminSectionSettings"), icon: ADMIN_ICONS.security,
+    { id: "settings", group: "Система", label: t("adminSectionSettings"), icon: ADMIN_ICONS.security,
       subs: [
         { id: "bonus", label: t("adminBonusTiers") },
         { id: "topupbonus", label: t("adminTopupBonus") },
@@ -256,7 +257,7 @@ function AdminContent() {
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
        ки дар /admin ПИНҲОН аст) — барқарории 80px дар мобилӣ. */
-    <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-6 md:mb-0 -mb-0">
+    <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-[calc(92px_+_env(safe-area-inset-bottom,0px))] md:mb-0 md:pb-6">
       {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026: «hama vaqt») */}
       <header className="ad-admin-header">
         <button ref={menuRef} type="button" className="ad-mobile-menu-button" onClick={() => setSidebarOpen(true)}
@@ -276,11 +277,12 @@ function AdminContent() {
           className="ad-nav hidden md:flex md:w-56 md:shrink-0 md:sticky md:top-20"
           aria-label="Менюи панел"
         >
-          {sections.map((s) => {
+          {sections.map((s, index) => {
             const active = s.id === current.id;
             const Icon = s.icon;
             return (
               <div key={s.id}>
+                {(index === 0 || sections[index - 1].group !== s.group) && <div className="ad-nav__group-title">{s.group}</div>}
                 <button
                   type="button"
                   className="ad-nav__item"
@@ -310,7 +312,7 @@ function AdminContent() {
 
         <div className="ad-main min-w-0 flex-1">
           {current.subs.length > 1 && <SegmentedTabs items={current.subs} value={tab} onChange={selectTab} ariaLabel={t("adminSubsections")} />}
-          {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} />}
+          {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} onNavigate={selectTab} />}
           {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
           {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
           {tab === "games" && <Games />}
@@ -390,6 +392,25 @@ function AdminContent() {
           </nav>
         </div>
       )}
+
+      <nav className="ad-admin-bottom-nav md:hidden" aria-label="Навигатсияи админ">
+        <button type="button" className={tab === "dashboard" ? "is-active" : ""} onClick={() => selectTab("dashboard")}>
+          <Ic icon={ADMIN_ICONS.dashboard} size="sm" /><span>Асосӣ</span>
+        </button>
+        <button type="button" className={tab === "orders" ? "is-active" : ""} onClick={() => selectTab("orders")}>
+          <Ic icon={ADMIN_ICONS.orders} size="sm" /><span>Фармоишҳо</span>
+        </button>
+        <button type="button" className={tab === "topups" ? "is-active" : ""} onClick={() => selectTab("topups")}>
+          <Ic icon={ADMIN_ICONS.requests} size="sm" /><span>Пардохтҳо</span>
+          {pendingTopups > 0 && <b>{pendingTopups > 99 ? "99+" : pendingTopups}</b>}
+        </button>
+        <button type="button" className={tab === "users" ? "is-active" : ""} onClick={() => selectTab("users")}>
+          <Ic icon={ADMIN_ICONS.users} size="sm" /><span>Корбарон</span>
+        </button>
+        <button type="button" onClick={() => setSidebarOpen(true)}>
+          <MoreHorizontal size={19} aria-hidden="true" /><span>Боз</span>
+        </button>
+      </nav>
     </div>
   );
 }
