@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useReducedMotion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { Link, useNavigate } from "react-router-dom";
 import { Inbox, Loader2, PackageOpen, RefreshCw } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -60,6 +62,9 @@ export default function MyOrders() {
 
   const [ordersErr, setOrdersErr] = useState("");
   const [filter, setFilter] = useState("all");
+  const [pullDistance, setPullDistance] = useState(0);
+  const touchStartY = useRef<number | null>(null);
+  const reduceMotion = useReducedMotion();
 
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true);
@@ -119,12 +124,57 @@ export default function MyOrders() {
     [orders, activeFilter],
   );
 
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (ordersLoading || window.scrollY > 0) return;
+    touchStartY.current = event.touches[0]?.clientY ?? null;
+  };
+  const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartY.current === null || ordersLoading) return;
+    const currentY = event.touches[0]?.clientY ?? touchStartY.current;
+    const distance = currentY - touchStartY.current;
+    if (distance <= 0) {
+      setPullDistance(0);
+      return;
+    }
+    event.preventDefault();
+    setPullDistance(Math.min(88, distance * 0.55));
+  };
+  const handleTouchEnd = () => {
+    const shouldRefresh = pullDistance >= 56 && !ordersLoading;
+    touchStartY.current = null;
+    setPullDistance(0);
+    if (shouldRefresh) void loadOrders();
+  };
+
 
 
   return (
     <div className="profile-soft min-h-[calc(100vh-4rem)]">
       <StickyHeader title={t("myOrders")} />
-      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pt-8 md:pb-8">
+      <div
+        className="relative mx-auto max-w-6xl space-y-4 overscroll-none px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pt-8 md:pb-8"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+      >
+        <m.div
+          className="pointer-events-none absolute inset-x-0 top-[calc(64px+env(safe-area-inset-top,0px))] z-10 flex h-9 items-center justify-center gap-2 text-xs font-semibold text-slate-500 md:hidden"
+          animate={{
+            y: pullDistance - 36,
+            opacity: Math.min(1, pullDistance / 56),
+          }}
+          transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
+          aria-live="polite"
+        >
+          <m.span
+            animate={{ rotate: pullDistance >= 56 ? 180 : 0 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.18 }}
+          >
+            <Ic icon={RefreshCw} size="sm" />
+          </m.span>
+          <span>{pullDistance >= 56 ? t("releaseToRefresh") : t("pullToRefresh")}</span>
+        </m.div>
         <div className="hidden items-center gap-2.5 flex-wrap md:flex">
           <BackButton iconOnly />
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">{t("myOrders")}</h1>
