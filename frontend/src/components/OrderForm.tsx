@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, useReducedMotion } from "framer-motion";
+import * as m from "framer-motion/m";
 import {
   Banknote,
   CalendarClock,
@@ -503,6 +505,8 @@ const SECTION_META: { key: GroupKey; titleKey: string; icon: LucideIcon }[] = [
  */
 export default function OrderForm({ game, selected: extSelected, onSelected, onCreated }: Props) {
   const { t, lang, user, balance, refreshUser } = useApp();
+  const reduceMotion = useReducedMotion();
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   // 💾 ID-и бозингар дар браузер нигоҳ дошта мешавад (соҳиб 20.11.2026:
   //    «idiro sazranit kunad») — ҳангоми бозгашт худкор пур мешавад
   const pidKey = `danatel_pid_${game.slug}`;
@@ -551,6 +555,14 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   //    (бе нарх) дорад ва танҳо кортро мекушояд — пардохт аз тугмаи форма.
   const [payStep, setPayStep] = useState<"browse" | "form">("browse");
   const payCardRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileViewport(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   // ✅ 08.12.2026 (талаби соҳиб «in jamkardani id … neshon did»): вақте ID
   //    навишта/часпонда мешавад (вай дар localStorage захира мешавад) →
@@ -1402,11 +1414,42 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
             пайдо НАМЕШАВАД; бе интихоб ё дар browse → пинҳон (ҷои кортро
             навори пардохт мегирад). Дар десктоп ҳамеша нишон (класс
             танҳо max-[767px] = мобилӣ). */}
-        <aside
+        <AnimatePresence>
+          {orderFormOpen && isMobileViewport && (
+            <m.div
+              key="order-sheet-backdrop"
+              className="fixed inset-0 z-[58] bg-slate-950/55 backdrop-blur-[2px] md:hidden"
+              initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
+              transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: "easeOut" }}
+              onClick={() => setPayStep("browse")}
+              aria-hidden="true"
+            />
+          )}
+        </AnimatePresence>
+        <m.aside
           ref={payCardRef}
-          className={`ck-col lg:sticky lg:top-[72px] min-w-0${
-            selected && payStep === "form" ? "" : " max-[767px]:hidden"
+          className={`ck-col lg:sticky lg:top-[72px] min-w-0 max-[767px]:fixed max-[767px]:inset-x-0
+            max-[767px]:bottom-0 max-[767px]:z-[60] max-[767px]:max-h-[88dvh]
+            max-[767px]:overflow-y-auto max-[767px]:overscroll-contain max-[767px]:rounded-t-3xl
+            max-[767px]:pb-[env(safe-area-inset-bottom)] ${
+            orderFormOpen ? "max-[767px]:pointer-events-auto" : "max-[767px]:pointer-events-none"
           }`}
+          initial={false}
+          animate={{
+            opacity: isMobileViewport && !orderFormOpen ? 0 : 1,
+            y: isMobileViewport && !orderFormOpen ? "100%" : 0,
+          }}
+          transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34, mass: 0.8 }}
+          drag={isMobileViewport ? "y" : false}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0.04, bottom: 0.72 }}
+          onDragEnd={(_, info) => {
+            if (isMobileViewport && (info.offset.y > 110 || info.velocity.y > 700)) {
+              setPayStep("browse");
+            }
+          }}
         >
           <div className="glass rounded-3xl p-4 sm:p-5">
             {/* Сарлавҳаи фармоиш */}
@@ -1421,6 +1464,15 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
               <h3 className="font-extrabold text-slate-800 text-base sm:text-lg leading-tight">
                 {t("yourOrder")}
               </h3>
+              <button
+                type="button"
+                className="md:hidden ml-auto inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                onClick={() => setPayStep("browse")}
+                aria-label={t("close")}
+                title={t("close")}
+              >
+                <Ic icon={X} size="sm" />
+              </button>
             </div>
 
             {/* Маҳсулоти интихобшуда — product header: 64px + ном + «Free Fire»,
@@ -1722,7 +1774,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                 ҷо НАШАВАД — дар ҷараёни пардохти алмос нодаркор аст; тугмаи
                 пардохт охирин элемент мемонад (сабти Home.tsx даст назадааст). */}
           </div>
-        </aside>
+        </m.aside>
       </div>
 
       {/* 📱10.11.2026 (talabi соҳиб — скриншотҳо [1][2] — ивази мантиқи давр):
