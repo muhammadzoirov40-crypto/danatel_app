@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import * as m from "framer-motion/m";
+import { useReducedMotion } from "framer-motion";
 import { Headphones, House, Package, Plus, User } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import TopUpModal from "./TopUpModal";
@@ -33,6 +35,7 @@ export default function BottomNav() {
   const { pathname } = useLocation();
   const nav = useNavigate();
   const { user, lang, t } = useApp();
+  const reduceMotion = useReducedMotion();
 
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState<number | null>(null);
@@ -117,6 +120,18 @@ export default function BottomNav() {
      }`;
   const labelCls = (active: boolean) =>
     `text-[10px] leading-none font-medium ${active ? "" : "opacity-90"}`;
+  const indicatorTransition = reduceMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 520, damping: 36, mass: 0.7 };
+  const activeIndicator = (active: boolean) =>
+    active ? (
+      <m.span
+        layoutId="bottom-nav-active-indicator"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-1 rounded-xl bg-[var(--mf-accent)]/10"
+        transition={indicatorTransition}
+      />
+    ) : null;
 
   return (
     <>
@@ -143,8 +158,9 @@ export default function BottomNav() {
       >
         {/* 1) Асосӣ */}
         <Link to="/home" onClick={handleHomeClick} aria-label={labels.home} title={labels.home} className={itemCls(isHome)}>
-          <Ic icon={House} size="md" strokeWidth={1.75} />
-          <span className={labelCls(isHome)}>{labels.home}</span>
+          {activeIndicator(isHome)}
+          <span className="relative z-10"><Ic icon={House} size="md" strokeWidth={1.75} /></span>
+          <span className={`relative z-10 ${labelCls(isHome)}`}>{labels.home}</span>
         </Link>
 
         {/* 2) Дастгирӣ — bottom sheet */}
@@ -155,8 +171,9 @@ export default function BottomNav() {
           title={labels.support}
           className={itemCls(supportOpen)}
         >
-          <Ic icon={Headphones} size="md" strokeWidth={1.75} />
-          <span className={labelCls(supportOpen)}>{labels.support}</span>
+          {activeIndicator(supportOpen)}
+          <span className="relative z-10"><Ic icon={Headphones} size="md" strokeWidth={1.75} /></span>
+          <span className={`relative z-10 ${labelCls(supportOpen)}`}>{labels.support}</span>
         </button>
 
         {/* 3) Тугмаи калони марказӣ «Пур кардан» — CTA бо градиент + FAB бардошта */}
@@ -188,8 +205,9 @@ export default function BottomNav() {
           title={labels.orders}
           className={itemCls(isOrders && !isHome)}
         >
-          <Ic icon={Package} size="md" strokeWidth={1.75} />
-          <span className={labelCls(isOrders && !isHome)}>{labels.orders}</span>
+          {activeIndicator(isOrders && !isHome)}
+          <span className="relative z-10"><Ic icon={Package} size="md" strokeWidth={1.75} /></span>
+          <span className={`relative z-10 ${labelCls(isOrders && !isHome)}`}>{labels.orders}</span>
         </Link>
 
         {/* 5) Профил */}
@@ -199,8 +217,9 @@ export default function BottomNav() {
           title={labels.profile}
           className={itemCls((isProfile || isLogin) && !isHome)}
         >
-          <Ic icon={User} size="md" strokeWidth={1.75} />
-          <span className={labelCls((isProfile || isLogin) && !isHome)}>{labels.profile}</span>
+          {activeIndicator((isProfile || isLogin) && !isHome)}
+          <span className="relative z-10"><Ic icon={User} size="md" strokeWidth={1.75} /></span>
+          <span className={`relative z-10 ${labelCls((isProfile || isLogin) && !isHome)}`}>{labels.profile}</span>
         </Link>
       <SupportSheet open={supportOpen} onClose={() => setSupportOpen(false)} />
       </nav>

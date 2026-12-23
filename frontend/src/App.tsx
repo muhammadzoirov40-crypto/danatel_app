@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { AnimatePresence, LazyMotion, domMax, useReducedMotion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { retryImport } from "./utils/retryImport";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -98,8 +100,10 @@ function RefCapture() {
  * `hideChrome: true` аст → бозии Пеналти пурраэкран мекушояд.
  */
 function AppShell() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const { hideChrome } = getRouteLayout(pathname);
+  const reduceMotion = useReducedMotion();
 
   return (
     <>
@@ -118,7 +122,15 @@ function AppShell() {
 
         <ErrorBoundary>
           <Suspense fallback={<div className="min-h-[60vh]" aria-hidden />}>
-            <Routes>
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div
+                key={pathname}
+                initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={reduceMotion ? { duration: 0 } : { duration: 0.24, ease: "easeOut" }}
+              >
+            <Routes location={location}>
               <Route path="/" element={<Home />} />
               <Route path="/home" element={<Home />} />
 
@@ -150,6 +162,8 @@ function AppShell() {
 
               <Route path="*" element={<NotFound />} />
             </Routes>
+              </m.div>
+            </AnimatePresence>
           </Suspense>
         </ErrorBoundary>
       </main>
@@ -190,6 +204,7 @@ export default function App() {
   }, []);
 
   return (
+    <LazyMotion features={domMax}>
     <AppProvider>
       {loading && <LoadingScreen onDone={() => setLoading(false)} />}
       <ToastProvider>
@@ -201,6 +216,7 @@ export default function App() {
         </BrowserRouter>
       </ToastProvider>
     </AppProvider>
+    </LazyMotion>
 
   );
 
