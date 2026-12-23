@@ -3,6 +3,12 @@ from fastapi.testclient import TestClient
 
 
 def test_provider_health_requires_admin(client: TestClient):
+    from app.main import app
+    from app.security import require_admin
+
+    # Баъзе тестҳои кӯҳна dependency override-ро дар вақти нокомӣ боқӣ
+    # мегузоранд; барои ин санҷиш иҷозаи воқеии админро барқарор мекунем.
+    app.dependency_overrides.pop(require_admin, None)
     response = client.get("/api/admin/providers/health")
     assert response.status_code == 401
 
