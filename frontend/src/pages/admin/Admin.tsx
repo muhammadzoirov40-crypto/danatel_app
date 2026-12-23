@@ -257,7 +257,7 @@ function AdminContent() {
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
        ки дар /admin ПИНҲОН аст) — барқарории 80px дар мобилӣ. */
-    <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(64px_+_env(safe-area-inset-top,0px))] pb-[calc(92px_+_env(safe-area-inset-bottom,0px))] md:mb-0 md:pb-6">
+    <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(12px_+_env(safe-area-inset-top,0px))] pb-[calc(92px_+_env(safe-area-inset-bottom,0px))] md:mb-0 md:pb-6">
       {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026: «hama vaqt») */}
       <header className="ad-admin-header">
         <button ref={menuRef} type="button" className="ad-mobile-menu-button" onClick={() => setSidebarOpen(true)}

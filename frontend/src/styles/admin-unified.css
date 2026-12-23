@@ -85,10 +85,15 @@
 .admin-panel .ad-caption, .admin-panel .text-slate-500, .admin-panel .text-slate-400 { color: var(--ad-muted) !important; }
 
 .admin-panel .ad-admin-header {
+  position: sticky;
+  top: var(--header-h, 64px);
+  z-index: 25;
   min-height: 72px;
   margin-bottom: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--ad-border);
+  background: color-mix(in srgb, var(--ad-canvas) 94%, transparent);
+  backdrop-filter: blur(12px);
 }
 .admin-panel .ad-admin-header h1 { font-size: 19px; }
 .admin-panel .admin-live { color: var(--ad-success); font-size: 12px; font-weight: 700; }
@@ -125,6 +130,16 @@
 .admin-panel .ad-stat__label { color: var(--ad-muted); font-size: 13px; font-weight: 650; }
 .admin-panel .ad-stat__icon { width: 42px; height: 42px; border-radius: 13px; }
 .admin-panel .ad-chip, .admin-panel .ad-segmented__item, .admin-panel .ad-tab { min-height: 44px; border-radius: 999px; }
+.admin-panel .ad-chip::before,
+.admin-panel .ad-chip::after,
+.admin-panel .ad-segmented__item::before,
+.admin-panel .ad-segmented__item::after,
+.admin-panel .ad-tab::before,
+.admin-panel .ad-tab::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
 .admin-panel .ad-segmented__item[aria-selected="true"], .admin-panel .ad-tab.is-active, .admin-panel .ad-tab[aria-selected="true"] { color: #fff; background: var(--ad-primary); border-color: var(--ad-primary); }
 .admin-panel .ad-row { min-height: 64px; padding: 12px 14px; border-bottom: 1px solid var(--ad-border); }
 .admin-panel .ad-row:hover { background: var(--ad-primary-soft); }
@@ -142,7 +157,7 @@
 
 @media (max-width: 767px) {
   .admin-panel { padding-inline: 12px; }
-  .admin-panel .ad-admin-header { position: sticky; top: 0; z-index: 25; margin-inline: -12px; padding-inline: 12px; background: color-mix(in srgb, var(--ad-canvas) 94%, transparent); backdrop-filter: blur(12px); }
+  .admin-panel .ad-admin-header { top: env(safe-area-inset-top, 0px); margin-inline: -12px; padding: 10px 12px; }
   .admin-panel .ad-main > * { max-width: 100%; }
   .admin-panel .card, .admin-panel .ad-section { border-radius: 16px !important; }
   .admin-panel table { display: block; overflow-x: auto; white-space: nowrap; }
