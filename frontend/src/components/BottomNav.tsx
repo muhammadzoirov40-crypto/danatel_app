@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import * as m from "framer-motion/m";
 import { useReducedMotion } from "framer-motion";
-import { Headphones, House, Package, Plus, ShoppingCart, User, Wallet, X } from "lucide-react";
-import { AnimatePresence } from "framer-motion";
+import { Headphones, House, Package, Plus, User } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import TopUpModal from "./TopUpModal";
 import OrderSearchModal from "./OrderSearchModal";
@@ -34,7 +33,6 @@ import SupportSheet from "./SupportSheet";
  */
 export default function BottomNav() {
   const { pathname } = useLocation();
-  const nav = useNavigate();
   const { user, lang, t } = useApp();
   const reduceMotion = useReducedMotion();
 
@@ -42,7 +40,6 @@ export default function BottomNav() {
   const [topUpAmount, setTopUpAmount] = useState<number | null>(null);
   const [supportOpen, setSupportOpen] = useState(false);
   const [orderSearchOpen, setOrderSearchOpen] = useState(false);
-  const [fabOpen, setFabOpen] = useState(false);
 
   // 🎁 Корти бонусӣ (саҳифаи асосӣ / профил) → кушодани модали пуркуни
   //    бо маблағи пешакӣ интихобшуда («Пур кардан»)
@@ -74,7 +71,6 @@ export default function BottomNav() {
 
   useEffect(() => {
     setSupportOpen(false);
-    setFabOpen(false);
   }, [pathname]);
 
   const labels = {
@@ -97,11 +93,6 @@ export default function BottomNav() {
   /** 3) Пур кардан — кушодани равзанаи пуркунии баланс */
   const handleTopUpClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    setFabOpen((open) => !open);
-  };
-
-  const openTopUp = () => {
-    setFabOpen(false);
     setTopUpOpen(true);
   };
 
@@ -154,44 +145,6 @@ export default function BottomNav() {
       />
       <OrderSearchModal open={orderSearchOpen} onClose={() => setOrderSearchOpen(false)} />
 
-      <AnimatePresence>
-        {fabOpen && !hideNav && (
-          <>
-            <m.div
-              key="fab-backdrop"
-              className="fixed inset-0 z-40 bg-slate-950/20 md:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.18 }}
-              onClick={() => setFabOpen(false)}
-              aria-hidden="true"
-            />
-            <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-[55] flex w-[min(92vw,22rem)] -translate-x-1/2 flex-col gap-2 md:hidden">
-              {[
-                { label: labels.topup, icon: Wallet, action: openTopUp },
-                { label: t("newOrder"), icon: ShoppingCart, action: () => { setFabOpen(false); nav("/home"); } },
-                { label: labels.support, icon: Headphones, action: () => { setFabOpen(false); setSupportOpen(true); } },
-              ].map((item, index) => (
-                <m.button
-                  key={item.label}
-                  type="button"
-                  onClick={item.action}
-                  className="flex min-h-11 items-center gap-3 rounded-2xl border border-white/60 bg-white/95 px-4 py-3 text-left text-sm font-bold text-slate-800 shadow-[0_14px_34px_-18px_rgba(15,23,42,0.8)] backdrop-blur dark:border-white/10 dark:bg-slate-900/95 dark:text-slate-100"
-                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-                  transition={reduceMotion ? { duration: 0 } : { duration: 0.2, delay: index * 0.05, ease: "easeOut" }}
-                >
-                  <Ic icon={item.icon} size="sm" className="text-[var(--mf-accent)]" />
-                  <span>{item.label}</span>
-                </m.button>
-              ))}
-            </div>
-          </>
-        )}
-      </AnimatePresence>
-
       {/* 🧭 Панели навигатсияи поёнӣ — GLASSMORPHISM + градиенти кабуд-фӣолетӣ.
           Танҳо иконкаҳо (бе ном) — 5 банди баробар; номҳо танҳо
           дар `aria-label` (дастрасӣ). */}
@@ -236,13 +189,9 @@ export default function BottomNav() {
             className="w-9 h-9 rounded-full bg-[var(--mf-accent)] text-white flex items-center justify-center
                        transition-transform"
           >
-            <m.span
-              animate={{ rotate: fabOpen ? 45 : 0 }}
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
-              className="inline-flex"
-            >
-              <Ic icon={fabOpen ? X : Plus} size="md" strokeWidth={2} />
-            </m.span>
+            <span className="inline-flex">
+              <Ic icon={Plus} size="md" strokeWidth={2} />
+            </span>
           </div>
           <span className="text-[10px] leading-none font-medium text-[var(--mf-text-2)]">
             {labels.topup}
