@@ -468,7 +468,7 @@ export function SectionCard({
   className?: string;
 }) {
   return (
-    <section className={`ad-section ${className}`}>
+    <section className={`ad-section ${className}`} data-snow="panel">
       <header className="ad-section__head">
         {icon && (
           <span className="ad-section__icon">

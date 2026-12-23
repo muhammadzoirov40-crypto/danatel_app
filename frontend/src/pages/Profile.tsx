@@ -304,7 +304,9 @@ export default function Profile() {
   ];
 
   return (
-    <div className="mf-profile min-h-[100dvh] w-full bg-[var(--mf-bg)] pb-[calc(88px+env(safe-area-inset-bottom))]">
+    /* 📉 20.12.2026: pb-88 дар мобилӣ ДУБОР бо pb-84-и сугроб мешуд →
+        танҳо десктоп мемонад (дар мобилӣ сугроб фосила медиҳад). */
+    <div className="mf-profile min-h-[100dvh] w-full bg-[var(--mf-bg)] md:pb-[calc(88px+env(safe-area-inset-bottom))]">
       {/* 1️⃣ Сари часпак: ← + «Профил» (56px + safe-area) */}
       <ProfileHeader title={t("profile")} />
 

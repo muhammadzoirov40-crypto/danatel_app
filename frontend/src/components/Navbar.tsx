@@ -236,6 +236,7 @@ export default function Navbar() {
             to="/reviews"
             title={t("reviewsTitle")}
             aria-label={`${t("reviewsTitle")}: ${avg.toFixed(1)} / 5, ${total}`}
+            data-snow="chip"
             className="hidden 2xl:inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 ring-1
                        ring-amber-300/50 px-3 py-1.5 text-sm font-black text-white
                        hover:bg-amber-400/30 transition active:scale-95 shrink-0
@@ -256,6 +257,7 @@ export default function Navbar() {
           rel="noopener noreferrer"
           aria-label="Telegram"
           title="Telegram"
+          data-snow="chip"
           className="hidden 2xl:inline-flex items-center gap-1.5 rounded-full bg-white/15 ring-1
                      ring-white/25 px-3 py-1.5 text-sm font-black hover:bg-white/25 transition
                      active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2
@@ -270,6 +272,7 @@ export default function Navbar() {
           to={user ? "/profile" : "/login"}
           aria-label={`${t("balance")}: ${user ? Number(balance || 0).toLocaleString("tj-TJ") : "0"}`}
           title={t("balance")}
+          data-snow="chip"
           className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/20 hover:bg-white/30
                      px-2 sm:px-2.5 text-xs font-black text-white tabular-nums shrink-0
                      transition active:scale-95 focus-visible:outline-none focus-visible:ring-2

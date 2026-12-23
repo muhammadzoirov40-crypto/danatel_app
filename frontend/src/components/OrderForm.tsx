@@ -1348,7 +1348,6 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                     фарқ мекунанд. Нарх/маълумот ДАСТНАХӮРД (тағйир нест). */}
                 {key !== "likes" && (
                   <PackList
-                    className="mb-6"
                     inset
                     label={t(titleKey)}
                     outOfStockLabel={t("outOfStock")}

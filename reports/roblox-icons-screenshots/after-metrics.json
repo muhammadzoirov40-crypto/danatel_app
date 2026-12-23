@@ -1,0 +1,798 @@
+[
+ {
+  "tag": "after",
+  "page": "/game/roblox",
+  "w": 320,
+  "dpr": 1,
+  "shot": "after-roblox-320.png",
+  "cls": 2e-05,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    70,
+    70
+   ],
+   "objectFit": "cover",
+   "rect": [
+    28,
+    82,
+    70,
+    70
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/game/roblox",
+  "w": 375,
+  "dpr": 1,
+  "shot": "after-roblox-375.png",
+  "cls": 1e-05,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    81,
+    81
+   ],
+   "objectFit": "cover",
+   "rect": [
+    32,
+    94,
+    81,
+    81
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": [],
+  "product_imgs": [
+   {
+    "src": "/assets/roblox/roblox-robux-10.png?v=20261221-roblox-icons-v2",
+    "alt": "10 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     310,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-20.png?v=20261221-roblox-icons-v2",
+    "alt": "20 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     410,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-30.png?v=20261221-roblox-icons-v2",
+    "alt": "30 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     510,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-40.png?v=20261221-roblox-icons-v2",
+    "alt": "40 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     610,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-50.png?v=20261221-roblox-icons-v2",
+    "alt": "50 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     710,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-100.png?v=20261221-roblox-icons-v2",
+    "alt": "100 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     810,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-200.png?v=20261221-roblox-icons-v2",
+    "alt": "200 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     910,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-300.png?v=20261221-roblox-icons-v2",
+    "alt": "300 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1010,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-400.png?v=20261221-roblox-icons-v2",
+    "alt": "400 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1109,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-500.png?v=20261221-roblox-icons-v2",
+    "alt": "500 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1209,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-600.png?v=20261221-roblox-icons-v2",
+    "alt": "600 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1309,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-700.png?v=20261221-roblox-icons-v2",
+    "alt": "700 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1409,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-800.png?v=20261221-roblox-icons-v2",
+    "alt": "800 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1509,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-900.png?v=20261221-roblox-icons-v2",
+    "alt": "900 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1609,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-1000.png?v=20261221-roblox-icons-v2",
+    "alt": "1 000 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1709,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-2000.png?v=20261221-roblox-icons-v2",
+    "alt": "2 000 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1809,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   },
+   {
+    "src": "/assets/roblox/roblox-robux-5000.png?v=20261221-roblox-icons-v2",
+    "alt": "5 000 Robux",
+    "loading": "lazy",
+    "natural": [
+     256,
+     256
+    ],
+    "display": [
+     65,
+     65
+    ],
+    "objectFit": "contain",
+    "rect": [
+     43,
+     1909,
+     65,
+     65
+    ],
+    "ok": true,
+    "srcset": null
+   }
+  ]
+ },
+ {
+  "tag": "after",
+  "page": "/game/roblox",
+  "w": 414,
+  "dpr": 1,
+  "shot": "after-roblox-414.png",
+  "cls": 1e-05,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    85,
+    85
+   ],
+   "objectFit": "cover",
+   "rect": [
+    34,
+    99,
+    85,
+    85
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/game/roblox",
+  "w": 1366,
+  "dpr": 1,
+  "shot": "after-roblox-1366.png",
+  "cls": 0.00019,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    111,
+    111
+   ],
+   "display": [
+    119,
+    119
+   ],
+   "objectFit": "cover",
+   "rect": [
+    122,
+    248,
+    119,
+    119
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/game/roblox",
+  "w": 320,
+  "dpr": 2,
+  "shot": "after-roblox-320x2.png",
+  "cls": 2e-05,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    70,
+    70
+   ],
+   "objectFit": "cover",
+   "rect": [
+    28,
+    82,
+    70,
+    70
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/game/roblox",
+  "w": 375,
+  "dpr": 2,
+  "shot": "after-roblox-375x2.png",
+  "cls": 1e-05,
+  "products": 17,
+  "totalImgs": 20,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    80,
+    80
+   ],
+   "display": [
+    81,
+    81
+   ],
+   "objectFit": "cover",
+   "rect": [
+    32,
+    94,
+    81,
+    81
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/",
+  "w": 320,
+  "dpr": 1,
+  "shot": "after-home-320.png",
+  "cls": 0.07055,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    76,
+    76
+   ],
+   "display": [
+    65,
+    65
+   ],
+   "objectFit": "cover",
+   "rect": [
+    241,
+    961,
+    65,
+    65
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/",
+  "w": 375,
+  "dpr": 1,
+  "shot": "after-home-375.png",
+  "cls": 0.06611,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    90,
+    90
+   ],
+   "display": [
+    77,
+    77
+   ],
+   "objectFit": "cover",
+   "rect": [
+    282,
+    1010,
+    77,
+    77
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/",
+  "w": 414,
+  "dpr": 1,
+  "shot": "after-home-414.png",
+  "cls": 0.06381,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    99,
+    99
+   ],
+   "display": [
+    85,
+    85
+   ],
+   "objectFit": "cover",
+   "rect": [
+    312,
+    1021,
+    85,
+    85
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/",
+  "w": 1366,
+  "dpr": 1,
+  "shot": "after-home-1366.png",
+  "cls": 0.03524,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    118,
+    118
+   ],
+   "display": [
+    113,
+    113
+   ],
+   "objectFit": "cover",
+   "rect": [
+    1030,
+    932,
+    113,
+    113
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/",
+  "w": 320,
+  "dpr": 2,
+  "shot": "after-home-320x2.png",
+  "cls": 0.07056,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    76,
+    76
+   ],
+   "display": [
+    65,
+    65
+   ],
+   "objectFit": "cover",
+   "rect": [
+    241,
+    961,
+    65,
+    65
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ },
+ {
+  "tag": "after",
+  "page": "/",
+  "w": 375,
+  "dpr": 2,
+  "shot": "after-home-375x2.png",
+  "cls": 0.06611,
+  "products": 0,
+  "totalImgs": 25,
+  "broken": 0,
+  "logo": {
+   "src": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2",
+   "alt": "Roblox",
+   "loading": "eager",
+   "natural": [
+    90,
+    90
+   ],
+   "display": [
+    77,
+    77
+   ],
+   "objectFit": "cover",
+   "rect": [
+    282,
+    1010,
+    77,
+    77
+   ],
+   "ok": true,
+   "srcset": "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
+  },
+  "ext_images": [],
+  "errors": []
+ }
+]

@@ -35,7 +35,10 @@ export default function About() {
   }, [t]);
 
   return (
-    <div className="pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
+    /* 📉 20.12.2026 (талаби соҳиб «scroli ziyoti … dar hama saifaho»):
+       pb-84-и ҷорӣ ДУБОР бо фосилаи `w-drift-zone` (ҳам pb-84) мешуд →
+       84px холӣ дар поёни мобилӣ. Фосилаи навигатсияро сугроб медиҳад. */
+    <div>
       <StickyHeader title={t("navAbout")} />
       {/* pt: сари ҳамешагӣ (56px + safe-area) дар мобилӣ → мазмун аз зери
           он оғоз меёбад; дар md+ сар пинҳон → padding-и аслӣ барқарор. */}

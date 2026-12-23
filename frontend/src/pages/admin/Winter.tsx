@@ -43,6 +43,8 @@ const DEFAULT: WinterTheme = {
   snowSpeed: "medium",
   snowCaps: true,
   tileCaps: true,
+  buttonCaps: true,
+  frostPanels: true,
   icicles: true,
   drifts: true,
   icyStyle: true,
@@ -62,6 +64,8 @@ function toBase(t: WinterThemeAdmin): WinterTheme {
     snowSpeed: t.snowSpeed,
     snowCaps: t.snowCaps,
     tileCaps: t.tileCaps,
+    buttonCaps: t.buttonCaps,
+    frostPanels: t.frostPanels,
     icicles: t.icicles,
     drifts: t.drifts,
     icyStyle: t.icyStyle,
@@ -298,7 +302,7 @@ function Preview({ draft }: { draft: WinterTheme }) {
         <div className="grid grid-cols-3 gap-2 px-1">
           {[1, 2, 3].map((v) => (
             <div key={v} className="w-tile relative mx-auto w-full max-w-[76px]">
-              <span aria-hidden="true" data-variant={v} className="w-tile-cap" />
+              <span aria-hidden="true" data-snow="tile" data-variant={v} className="w-tile-cap" />
               <div className="w-full aspect-square rounded-[22%] bg-gradient-to-br from-sky-300 to-blue-600" />
               <div className="mt-1 text-center text-[9px] font-bold leading-tight text-slate-700 dark:text-slate-200">
                 Бозӣ
@@ -310,7 +314,7 @@ function Preview({ draft }: { draft: WinterTheme }) {
         {/* Корти маҳсулот бо шохаи барф */}
         <div className="mt-3 px-1">
           <div className="pk-panel">
-            <div className="pk-card" aria-hidden="true">
+            <div className="pk-card" aria-hidden="true" data-snow="card">
               <div className="pk-icon">
                 <div className="h-full w-full rounded-lg bg-gradient-to-br from-indigo-300 to-blue-600" />
               </div>
@@ -333,6 +337,39 @@ function Preview({ draft }: { draft: WinterTheme }) {
             className="btn-primary flex h-10 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-white"
           >
             Тугма
+          </div>
+        </div>
+
+        {/* Чип бо шохаи барф (таъсири «Шапки на кнопках») */}
+        <div className="mt-3 flex gap-2 px-1">
+          <span
+            aria-hidden="true"
+            data-snow="chip"
+            className="inline-flex items-center rounded-full border-2 border-slate-200 bg-white px-3 py-1.5 text-[11px] font-extrabold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          >
+            Чип
+          </span>
+          <span
+            aria-hidden="true"
+            data-snow="chip"
+            data-variant="2"
+            className="inline-flex items-center rounded-full border-2 border-brand-600 bg-brand-600 px-3 py-1.5 text-[11px] font-extrabold text-white"
+          >
+            Чип-2
+          </span>
+        </div>
+
+        {/* Панел бо иней (таъсири «Лёд и иней на панелях») */}
+        <div className="mt-3 px-1">
+          <div
+            aria-hidden="true"
+            data-snow="panel"
+            className="card rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
+          >
+            <div className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">Панел</div>
+            <div className="mt-1 text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+              Сосульки + инейи канор
+            </div>
           </div>
         </div>
 
@@ -508,6 +545,8 @@ export default function Winter() {
         snowSpeed: draft.snowSpeed,
         snowCaps: draft.snowCaps,
         tileCaps: draft.tileCaps,
+        buttonCaps: draft.buttonCaps,
+        frostPanels: draft.frostPanels,
         icicles: draft.icicles,
         drifts: draft.drifts,
         icyStyle: draft.icyStyle,
@@ -687,6 +726,22 @@ export default function Winter() {
               disabled={saving}
             />
             <Toggle
+              id="tg-button-caps"
+              label="Шапки на кнопках"
+              hint="Сарпӯши барф дар болои ҳамаи тугмаҳо, чипҳо ва табҳо (6–8px). Матн ва зонаи клик пурра кушода мемонад."
+              checked={draft.buttonCaps}
+              onChange={(v) => set("buttonCaps", v)}
+              disabled={saving}
+            />
+            <Toggle
+              id="tg-frost"
+              label="Лёд и иней на панелях"
+              hint="Сосульки зери сарлавҳаҳои калон, «замёрзшее стекло» дар панелҳои `.glass` ва инейи канори кортҳо. Ранги матн иваз намешавад."
+              checked={draft.frostPanels}
+              onChange={(v) => set("frostPanels", v)}
+              disabled={saving}
+            />
+            <Toggle
               id="tg-icicles"
               label="Сосульки в шапке сайта"
               hint="Ларзишҳои ях дар поёни сарлавҳаи сайт."
@@ -704,8 +759,8 @@ export default function Winter() {
             />
             <Toggle
               id="tg-drift"
-              label="Сугробы внизу страницы"
-              hint="Тухмипоҳандаи барф дар поёни блоки бозиҳо."
+              label="Сугроб внизу страницы"
+              hint="Ягона блоки сугроб: охирин элементи потокӣ пеш аз навигатсияи поёнӣ. Дар саҳифаҳои кӯтоб ба поёни экран, дар дароз — танҳо дар охири скролл."
               checked={draft.drifts}
               onChange={(v) => set("drifts", v)}
               disabled={saving}

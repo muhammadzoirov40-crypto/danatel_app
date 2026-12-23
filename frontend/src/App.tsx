@@ -107,21 +107,26 @@ function AppShell() {
 
   return (
     <>
-      {!hideChrome && <Navbar />}
-      {!hideChrome && <ScrollProgress />}
+      {/* 📐 Ҳамаи блокҳо дар як контейнери амудӣ бо баландии камтар аз
+          100dvh — дар саҳифаҳои КУТОБ футер/сугроб ба поёни экран маҳкам
+          мешаванд; дар саҳифаҳои ДАРОЗ сугроб танҳо дар охири скролл.
+          `min-height:auto`-и `main` (flex-1) ҳеҷ гоҳ мазраҳоро намебурад. */}
+      <div className="flex min-h-[100dvh] flex-col">
+        {!hideChrome && <Navbar />}
+        {!hideChrome && <ScrollProgress />}
 
-      <main
-        className={
-          hideChrome
-            ? "relative min-h-[100dvh] w-full max-w-full overflow-x-clip"
-            : "relative min-h-[calc(100dvh-4rem)] w-full max-w-full overflow-x-clip pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0"
-        }
-      >
+        <main
+          className={
+            hideChrome
+              ? "relative min-h-[100dvh] w-full max-w-full overflow-x-clip flex-1"
+              : "relative w-full max-w-full overflow-x-clip flex-1"
+          }
+        >
         {/* 🌅 Камарбанди кабуди ягона — дар ҳамаи саҳифаҳои муқаррарӣ */}
         {!hideChrome && <div className="page-band" aria-hidden />}
 
         <ErrorBoundary>
-          <Suspense fallback={<div className="min-h-[60vh]" aria-hidden />}>
+          <Suspense fallback={<div className="min-h-[60vh] app-suspense-fb" aria-hidden />}>
             <AnimatePresence mode="wait" initial={false}>
               <m.div
                 key={pathname}
@@ -168,11 +173,28 @@ function AppShell() {
         </ErrorBoundary>
       </main>
 
-      {/* 📱 Навигатсияи поёнӣ дар телефон — барои саҳифаҳои муқаррарӣ */}
-      {!hideChrome && <BottomNav />}
-
-      {/* 🦶 Футер — ТАНҲО дар саҳифаи асосӣ */}
+      {/* 🦶 Футер — ТАНҲО дар саҳифаи асосӣ (ПЕРЕД сугробом → сугроб
+          аз ҳама поёнтар, зери футер ҳам менистад) */}
       {!hideChrome && <FooterOnlyHome />}
+
+      {/* ⛰️ СУГРОБ — охирин блоки ПОТОНӢ пеш аз навигатсияи поёнӣ.
+          `w-drift-zone` = ҷои нигоҳдории фосила барои BottomNav (mobile)
+          + ҷои сугроб; ҳангоми «Хомӯш» танҳо `.w-drift` пинҳон мешавад
+          (фосила барои навигатсия ҲЕҶ ГОҲ гум намешавад). */}
+      {!hideChrome && (
+        <div
+          className="w-drift-zone pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0"
+          aria-hidden="true"
+        >
+          <div className="w-drift" />
+        </div>
+      )}
+
+      {/* 📱 Навигатсияи поёнӣ дар телефон — барои саҳифаҳои муқаррарӣ.
+          Fixed → аз поток ҷудо; сугроб дар поток ба он намерасад (фосила
+          дар `w-drift-zone` + `env(safe-area-inset-bottom)` ҳифз мекунад). */}
+      {!hideChrome && <BottomNav />}
+      </div>
 
       {/* ❄️ Мавзӯи зимистон — танзимот аз СЕРВЕР (`/api/public/theme`).
           Ҳангоми «Хомӯш» ҳеҷ чиз содда намешавад (на canvas, на класс). */}

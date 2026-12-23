@@ -207,6 +207,7 @@ export default function CountrySelect({ value, onChange }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label={t("ccSelectTitle")}
+            data-snow="panel"
             onKeyDown={onPanelKey}
             style={sheetStyle}
             className={`fixed z-[9999] left-0 right-0 bottom-0 max-h-[80dvh] flex flex-col
@@ -241,6 +242,7 @@ export default function CountrySelect({ value, onChange }: Props) {
                 <button
                   type="button"
                   onClick={requestClose}
+                  data-snow="button"
                   className="p-2 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition"
                   aria-label={t("close") || "Close"}
                 >

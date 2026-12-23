@@ -88,7 +88,7 @@ export default function Footer() {
   return (
     <footer
       ref={rootRef}
-      className="mt-14 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-8"
+      className="mt-14 md:pb-8"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
         {/* 📱 Мобил: як корти glass; 💻 Desktop: 4 сутун бе корт */}

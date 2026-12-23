@@ -905,6 +905,11 @@ export interface WinterTheme {
   snowCaps: boolean;
   /** Шохаи барф дар плиткаҳои бозӣ (ҳар як алоҳида) */
   tileCaps: boolean;
+  /** ❄️ Шохаи барф дар ТУГМАҳо ва чип/табҳо (зимистон-2) */
+  buttonCaps: boolean;
+  /** 🧊 Лёд ва иней дар ПАНЕЛҳо: шохаи панел, инейи карточкаҳо,
+   *  сосульки зери сарлавҳаҳо, «замёрзшее стекло» (зимистон-2) */
+  frostPanels: boolean;
   /** Ларзишҳои ях (сосульки) дар поёни сарлавҳа */
   icicles: boolean;
   /** Тухмипоҳандаи барф дар поёни саҳифа */
@@ -935,6 +940,8 @@ export interface WinterThemeInput {
   snowSpeed: SnowSpeed;
   snowCaps: boolean;
   tileCaps: boolean;
+  buttonCaps: boolean;
+  frostPanels: boolean;
   icicles: boolean;
   drifts: boolean;
   icyStyle: boolean;

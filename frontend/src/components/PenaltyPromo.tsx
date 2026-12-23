@@ -145,7 +145,7 @@ export default function PenaltyPromo() {
       <p className="pen-promo-text">{t("penaltyPromoText")}</p>
 
       <div className="pen-promo-bottom">
-        <span className="pen-promo-cta">
+        <span className="pen-promo-cta" data-snow="button">
           {t("penaltyPromoCta")}
           <ArrowRight size={16} aria-hidden="true" />
         </span>

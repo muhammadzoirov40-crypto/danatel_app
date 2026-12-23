@@ -128,6 +128,7 @@ export function PackList({
               <button
                 key={key}
                 data-product-id={it.id}
+                data-snow="card"
                 type="button"
                 className={`pk-card${on ? " is-on" : ""}`}
                 aria-pressed={on}

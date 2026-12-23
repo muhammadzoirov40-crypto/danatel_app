@@ -9,7 +9,7 @@ const genericImages = images as Record<string, string>;
 const ffAsset = (name: string): string => `/assets/ff/${name}.webp?v=20261221blue`;
 const bsAsset = (name: string): string => `/assets/bs/${name}.webp?v=20261220a`;
 const pubgAsset = (name: string): string => `/assets/pubg/${name}.webp?v=20261220a`;
-const robloxAsset = (amount: number): string => `/assets/roblox/roblox-robux-${amount}.png?v=20261221-roblox-icons-v2`;
+const robloxAsset = (amount: number): string => `/assets/roblox/roblox-robux-${amount}.png?v=20261221-roblox-icons-v3`;
 
 // Роблокс: пайвасткунӣ аз рӯи ID-и маҳсулот аст, на аз рӯи ҷойи он дар рӯйхат.
 // Агар провайдер номи SKU-ро каме дигар фиристад, amount ҳамчун фолбэки маҳдуд истифода мешавад.
@@ -59,7 +59,7 @@ function freeFireArt(product: ProductArtInput): string | null {
     text.includes("ваучер") ||
     (!hasBundleMultiplier && (text.includes("weekly") || text.includes("monthly")));
   if (looksLikeVoucher && !hasBundleMultiplier) {
-    if (text.includes("lite")) return "/assets/ff/voucher-lite-blue.webp?v=20261221blue2";
+    if (text.includes("lite") || text.includes("лайт")) return "/assets/ff/voucher-lite-blue.webp?v=20261221blue2";
     if (
       text.includes("month") ||
       text.includes("monthly") ||
