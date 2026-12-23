@@ -4,7 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 import type { AdminTopup } from "../../types";
 import {
   Button,
@@ -16,7 +16,7 @@ import {
 } from "../../components/admin/Primitives";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 
-type Filter = "" | "pending" | "approved" | "reverted" | "rejected";
+type Filter = "" | AdminTopup["status"];
 
 const STATUS_LABEL: Record<AdminTopup["status"], string> = {
   awaiting_receipt: "topupAwaiting",
@@ -48,14 +48,14 @@ export default function Topups({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setRows(await api.adminTopups(filter || undefined));
+      setRows(await api.adminTopups());
       setErr("");
     } catch {
       setErr(t("error"));
     } finally {
       setLoading(false);
     }
-  }, [filter, t]);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -91,7 +91,10 @@ export default function Topups({
   /** 🔄 Возвратка — бо тасдиқи корбар */
   const revert = async (id: number) => {
     if (busy !== null) return; // бе дубликация
-    if (!window.confirm(t("topupRevertConfirm"))) return;
+    const row = rows.find((item) => item.id === id);
+    const buyer = row?.user_name || row?.user_phone || (row?.user_id ? `#${row.user_id}` : "номаълум");
+    const amount = row ? formatSmNumber(row.amount_tjs) : "—";
+    if (!window.confirm(`Балансро боз мегиред?\nХаридор: ${buyer}\nМаблағ: ${amount} сомонӣ`)) return;
     setBusy(id);
     setErr("");
     try {
@@ -115,17 +118,26 @@ export default function Topups({
 
   const allLabel = lang === "ru" ? "Все" : "Ҳама";
   const filters: { id: Filter; label: string }[] = [
-    { id: "", label: allLabel },
-    { id: "pending", label: t("topupWaitReview") },
-    { id: "approved", label: t("topupApproved") },
-    { id: "reverted", label: t("topupReverted") },
-    { id: "rejected", label: t("topupRejected") },
+    { id: "", label: `${allLabel} ${rows.length}` },
+    { id: "awaiting_receipt", label: `${t("topupAwaiting")} ${rows.filter((row) => row.status === "awaiting_receipt").length}` },
+    { id: "pending", label: `Чек дар санҷиш ${rows.filter((row) => row.status === "pending").length}` },
+    { id: "approved", label: `${t("topupApproved")} ${rows.filter((row) => row.status === "approved").length}` },
+    { id: "reverted", label: `${t("topupReverted")} ${rows.filter((row) => row.status === "reverted").length}` },
+    { id: "rejected", label: `${t("topupRejected")} ${rows.filter((row) => row.status === "rejected").length}` },
+    { id: "expired", label: `${t("topupExpiredShort")} ${rows.filter((row) => row.status === "expired").length}` },
   ];
+  const visibleRows = filter ? rows.filter((row) => row.status === filter) : rows;
 
   return (
     <div>
+      <div className="ad-page-heading">
+        <h2>{t("topupRequests")}</h2>
+        <button type="button" className="ad-btn-icon" onClick={() => void load()} aria-label="Навсозӣ" title="Навсозӣ">
+          <Ic icon={RefreshCw} size="md" className={loading ? "animate-spin" : ""} />
+        </button>
+      </div>
       {/* Филтрҳои вазъият — чипҳои мечаппа + навсозӣ */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="ad-filter-strip mb-4">
         <div className="min-w-0 flex-1">
           <Chips
             items={filters}
@@ -134,18 +146,6 @@ export default function Topups({
             ariaLabel="Филтри вазъият"
           />
         </div>
-        <button
-          onClick={() => void load()}
-          className="ad-btn-icon shrink-0"
-          aria-label={t("refresh") || "↻"}
-          title={t("refresh")}
-        >
-          <Ic
-            icon={RefreshCw}
-            size="md"
-            className={loading ? "animate-spin" : ""}
-          />
-        </button>
       </div>
 
       {err && (
@@ -156,11 +156,11 @@ export default function Topups({
 
       {loading && rows.length === 0 ? (
         <SkeletonRows count={4} />
-      ) : rows.length === 0 ? (
+      ) : visibleRows.length === 0 ? (
         <EmptyState title={t("topupNoRequests")} />
       ) : (
         <div className="space-y-2">
-          {rows.map((r) => (
+          {visibleRows.map((r) => (
             <div key={r.id} className="card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -176,11 +176,11 @@ export default function Topups({
                       className="text-lg font-bold tabular-nums"
                       style={{ color: "var(--ad-primary)" }}
                     >
-                      {formatSm(r.amount_tjs)}
+                      {formatSmNumber(r.amount_tjs)} сомонӣ
                     </span>
                   </div>
                   <div
-                    className="mt-1 truncate text-xs"
+                    className="mt-1 truncate text-[13px]"
                     style={{ color: "var(--ad-muted)" }}
                   >
                     {r.user_name ||
@@ -188,7 +188,7 @@ export default function Topups({
                       (r.user_id ? `#${r.user_id}` : "—")}
                   </div>
                   <div
-                    className="mt-0.5 text-xs"
+                    className="mt-0.5 text-[13px]"
                     style={{ color: "var(--ad-muted)" }}
                   >
                     {new Date(r.created_at).toLocaleString(
@@ -204,13 +204,14 @@ export default function Topups({
               </div>
 
               {/* Амалҳо: чек · қабул · рад · возвратка */}
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 {r.receipt_file && (
                   <Button
                     variant="secondary"
                     icon={ADMIN_ICONS.receipt}
                     onClick={() => void viewReceipt(r.receipt_file!)}
                     aria-label={t("topupReceipt")}
+                    className="w-full justify-center"
                   >
                     {t("receiptPhoto")}
                   </Button>
@@ -225,6 +226,7 @@ export default function Topups({
                       disabled={busy !== null}
                       onClick={() => void decide(r.id, true)}
                       aria-label={t("approve")}
+                      className="w-full justify-center"
                     >
                       {t("approve")}
                     </Button>
@@ -235,6 +237,7 @@ export default function Topups({
                       disabled={busy !== null}
                       onClick={() => void decide(r.id, false)}
                       aria-label={t("reject")}
+                      className="w-full justify-center"
                     >
                       {t("reject")}
                     </Button>
@@ -249,6 +252,7 @@ export default function Topups({
                     disabled={busy !== null}
                     onClick={() => void revert(r.id)}
                     aria-label={t("topupRevert")}
+                    className="w-full justify-center"
                   >
                     {t("topupRevert")}
                   </Button>

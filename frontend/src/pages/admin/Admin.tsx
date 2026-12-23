@@ -234,6 +234,9 @@ function AdminContent() {
 
   const current =
     sections.find((s) => s.subs.some((x) => x.id === tab)) ?? sections[0];
+  const drawerSections = sections.filter(
+    (section) => !["dashboard", "orders", "topups", "users"].includes(section.id),
+  );
 
   const gotoSection = (id: SectionId) => {
     const s = sections.find((x) => x.id === id);
@@ -352,13 +355,28 @@ function AdminContent() {
               <h2 className="text-lg font-semibold">{t("adminPanel")}</h2>
               <button type="button" className="ad-mobile-sidebar__close" onClick={() => setSidebarOpen(false)} aria-label={t("adminCloseMenu")}><X size={20} /></button>
             </div>
-            {sections.map((section) => {
+            {drawerSections.map((section, index) => {
               const active = section.id === current.id;
               const Icon = section.icon;
               const hasSubsections = section.subs.length > 1;
+              const drawerGroup = ["games", "products", "markup"].includes(section.id)
+                ? "Маҳсулот"
+                : "Дигар";
+              const previous = drawerSections[index - 1];
+              const previousGroup = previous && ["games", "products", "markup"].includes(previous.id)
+                ? "Маҳсулот"
+                : previous
+                  ? "Дигар"
+                  : "";
               return (
-                <div key={section.id} className={hasSubsections ? "ad-mobile-sidebar__group" : undefined}>
-                  {hasSubsections ? (
+                <div key={section.id}>
+                  {drawerGroup !== previousGroup && (
+                    <div className="ad-mobile-sidebar__group-title ad-mobile-sidebar__section-title">
+                      {drawerGroup}
+                    </div>
+                  )}
+                  <div className={hasSubsections ? "ad-mobile-sidebar__group" : undefined}>
+                  {hasSubsections && section.id !== "products" ? (
                     <div className="ad-mobile-sidebar__group-title">
                       <Ic icon={Icon} size="sm" />
                       <span>{section.label}</span>
@@ -378,9 +396,11 @@ function AdminContent() {
                       aria-pressed={tab === sub.id}
                       onClick={() => selectTab(sub.id)}
                     >
+                      <Ic icon={ADMIN_ICONS[sub.id as keyof typeof ADMIN_ICONS] ?? Icon} size="sm" />
                       <span>{sub.label}</span>
                     </button>
                   ))}
+                  </div>
                 </div>
               );
             })}

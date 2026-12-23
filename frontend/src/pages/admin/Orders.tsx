@@ -10,6 +10,7 @@ import {
   Layers,
   Loader2,
   ReceiptText,
+  RefreshCw,
   UserRound,
   X,
 } from "lucide-react";
@@ -20,7 +21,7 @@ import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import GameLogo from "../../components/GameLogo";
 import type { LiveEvent } from "../../hooks/useAdminLive";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 import {
   Button,
   Chips,
@@ -107,7 +108,7 @@ export default function Orders({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const d = await api.adminOrders(filter === "all" ? undefined : filter);
+      const d = await api.adminOrders();
       setOrders(d);
       setErr("");
       // Сатри харидор дар корт (хатогӣ → сатр пинҳон мемонад)
@@ -120,7 +121,7 @@ export default function Orders({
     } finally {
       setLoading(false);
     }
-  }, [filter, t]);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -142,7 +143,7 @@ export default function Orders({
     if (status === "failed" || status === "cancelled") {
       const order = orders.find((item) => item.id === id);
       const buyer = labels[id] || order?.player_nickname || "номаълум";
-      const amount = order ? formatSm(order.amount_tjs) : "—";
+      const amount = order ? formatSmNumber(order.amount_tjs) : "—";
       const confirmed = window.confirm(`Ин фармоишро рад мекунед?\nХаридор: ${buyer}\nМаблағ: ${amount} сомонӣ`);
       if (!confirmed) return;
     }
@@ -162,8 +163,7 @@ export default function Orders({
   /** Ягона қатори филтри вазъият — чипҳои мечаппа (на тугмаҳои дароз) */
   const filterChips: ChipDef<string>[] = FILTERS.map((f) => ({
     id: f,
-    label:
-      f === "all" ? t("all") : t(STATUS_META[f as OrderStatus].key ?? "status"),
+    label: `${f === "all" ? t("all") : f === "checking" ? "Чек дар санҷиш" : t(STATUS_META[f as OrderStatus].key ?? "status")} ${f === "all" ? orders.length : orders.filter((order) => order.status === f).length}`,
     icon: f === "all" ? Layers : STATUS_META[f as OrderStatus].icon,
   }));
 
@@ -172,11 +172,12 @@ export default function Orders({
     const now = Date.now();
     const since = dateFilter === "today" ? now - 86_400_000 : dateFilter === "week" ? now - 7 * 86_400_000 : dateFilter === "month" ? now - 30 * 86_400_000 : 0;
     return orders.filter((order) => {
+      const matchesStatus = filter === "all" || order.status === filter;
       const matchesQuery = !normalized || [order.id, order.game_name, order.product_name, order.player_id, order.player_nickname, labels[order.id]].some((value) => String(value ?? "").toLowerCase().includes(normalized));
       const matchesDate = !since || new Date(order.created_at).getTime() >= since;
-      return matchesQuery && matchesDate;
+      return matchesStatus && matchesQuery && matchesDate;
     });
-  }, [dateFilter, labels, orders, query]);
+  }, [dateFilter, filter, labels, orders, query]);
   const pageCount = Math.max(1, Math.ceil(visibleOrders.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const pageOrders = visibleOrders.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -187,16 +188,22 @@ export default function Orders({
 
   return (
     <div className="space-y-4">
+      <div className="ad-page-heading">
+        <h2>Фармоишҳо</h2>
+        <button type="button" className="ad-btn-icon" onClick={() => void load()} aria-label="Навсозӣ" title="Навсозӣ">
+          <Ic icon={RefreshCw} size="md" className={loading ? "animate-spin" : ""} />
+        </button>
+      </div>
       {/* Филтрҳои вазъият — як қатор чипҳо (мечаппаад, ҳеҷ гоҳ дароз намешавад) */}
-      <Chips
+      <div className="ad-filter-strip"><Chips
         items={filterChips}
         value={filter}
         onChange={setFilter}
         ariaLabel="Филтри вазъият"
-      />
+      /></div>
 
       <div className="card grid gap-3 p-3 md:grid-cols-[minmax(0,1fr)_180px]">
-        <SearchInput value={query} onChange={setQuery} placeholder="Ҷустуҷӯи ID, ном, телефон ё Player ID…" ariaLabel="Ҷустуҷӯи фармоишҳо" />
+        <SearchInput value={query} onChange={setQuery} placeholder="Ҷустуҷӯ..." ariaLabel="Ҷустуҷӯи фармоишҳо" />
         <label className="relative flex items-center">
           <CalendarDays className="pointer-events-none absolute left-3 h-4 w-4" style={{ color: "var(--ad-muted)" }} aria-hidden="true" />
           <select className="input w-full pl-9" value={dateFilter} onChange={(event) => setDateFilter(event.target.value as typeof dateFilter)} aria-label="Филтр аз рӯи сана">
@@ -392,7 +399,7 @@ export default function Orders({
                   className="mt-2 text-base font-bold tabular-nums"
                   style={{ color: "var(--ad-primary)" }}
                 >
-                  {formatSm(o.amount_tjs)}
+                  {formatSmNumber(o.amount_tjs)} сомонӣ
                 </div>
 
                 {/* 5. Харидор + телефон (хаста, 12px) */}
@@ -488,7 +495,7 @@ function OrderDetailPanel({
           <div className="mb-4 rounded-2xl border p-3" style={{ borderColor: "var(--ad-border)", background: "var(--ad-canvas)" }}>
             <p className="font-bold">{order.product_name || "Маҳсулот"}</p>
             <p className="mt-1 text-sm" style={{ color: "var(--ad-muted)" }}>{order.game_name || "Бозӣ"} · Player ID: {order.player_id}</p>
-            <p className="mt-2 text-lg font-extrabold" style={{ color: "var(--ad-primary)" }}>{formatSm(order.amount_tjs)} сомонӣ</p>
+            <p className="mt-2 text-lg font-extrabold" style={{ color: "var(--ad-primary)" }}>{formatSmNumber(order.amount_tjs)} сомонӣ</p>
             {labels[order.id] && <p className="mt-1 text-xs" style={{ color: "var(--ad-muted)" }}>{labels[order.id]}</p>}
             <div className="mt-2"><StatusBadge status={order.status} label={t(STATUS_META[order.status].key ?? "status")} /></div>
           </div>

@@ -203,3 +203,57 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-panel *, .admin-panel *::before, .admin-panel *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Mobile admin controls: filters stay in one reachable horizontal strip. */
+.admin-panel .ad-filter-strip {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.admin-panel .ad-filter-strip::-webkit-scrollbar { display: none; }
+.admin-panel .ad-filter-strip > * { width: max-content; min-width: 100%; }
+.admin-panel .ad-filter-strip [role="group"] { flex-wrap: nowrap; width: max-content; min-width: 100%; }
+.admin-panel .ad-filter-strip .ad-chip { flex: 0 0 auto; white-space: nowrap; }
+
+/* Section title and refresh action share one 44px touch row. */
+.admin-panel .ad-page-heading {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.admin-panel .ad-page-heading h2 { margin: 0; font-size: 19px; line-height: 1.25; }
+.admin-panel .ad-btn-icon {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border: 1px solid var(--ad-border);
+  border-radius: 12px;
+  color: var(--ad-primary);
+  background: var(--ad-surface);
+}
+.admin-panel .ad-btn-icon:hover { background: var(--ad-primary-soft); border-color: var(--ad-primary); }
+
+/* Search icon has its own 44px gutter; inputs stay white and readable. */
+.admin-panel .ad-search .input {
+  width: 100%;
+  min-height: 44px;
+  padding-left: 44px !important;
+  background: var(--ad-surface) !important;
+}
+
+/* Snow belongs to the customer surface only; it must never cover admin controls. */
+body:has(.admin-panel) #winter-snow { display: none !important; pointer-events: none !important; }
+.admin-panel [data-snow]::before,
+.admin-panel [data-snow]::after { display: none !important; content: none !important; }
+
+@media (max-width: 767px) {
+  .admin-panel { scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .admin-panel .ad-mobile-sidebar__panel { overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .admin-panel .ad-page-heading { margin-bottom: 10px; }
+}

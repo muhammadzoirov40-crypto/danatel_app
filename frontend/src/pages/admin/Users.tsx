@@ -35,7 +35,7 @@ import type {
 } from "../../types";
 import { STATUS_META, TX_META } from "../../types";
 import type { LiveEvent } from "../../hooks/useAdminLive";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import { copyText } from "../../utils/clipboard";
@@ -295,20 +295,17 @@ export default function Users({
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder={`${t("search")}…`}
+            placeholder="Ҷустуҷӯ..."
             ariaLabel={t("search")}
           />
         </div>
-        <span className="ad-pill ad-pill--blue">
-          {t("users")}: {filtered.length} / {users.length}
-        </span>
       </div>
 
       <div className="card overflow-hidden">
         <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 font-semibold text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
           <span className="inline-flex items-center gap-2">
             <Ic icon={UsersIcon} className="text-brand-600" />
-            {t("users")}
+            {t("users")} ({users.length})
           </span>
           <span className="text-xs font-normal text-slate-500">{t("adminNote")}</span>
         </div>
@@ -351,7 +348,7 @@ export default function Users({
                     <span className="ad-pill shrink-0">{u.orders_count} харид</span>
                     {(u.total_bonus ?? 0) > 0 && (
                       <span className="ad-pill ad-pill--amber shrink-0">
-                        +{formatSm(u.total_bonus)} sm
+                        +{formatSmNumber(u.total_bonus)} сомонӣ
                       </span>
                     )}
                   </span>
@@ -388,7 +385,7 @@ export default function Users({
                       </span>
                       <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
                         <Ic icon={Gift} size="xs" className="text-amber-500" />
-                        +{formatSm(u.total_bonus ?? 0)} sm
+                        +{formatSmNumber(u.total_bonus ?? 0)} сомонӣ
                       </span>
                     </div>
 
@@ -572,7 +569,7 @@ export default function Users({
                         Number(u.balance) > 0 ? "text-emerald-600" : "text-slate-400"
                       }`}
                     >
-                      {formatSm(u.balance)}
+                      {formatSmNumber(u.balance)} сомонӣ
                     </div>
                   </div>
 
@@ -716,7 +713,7 @@ function UserDetailsBlock({
       <div className="grid grid-cols-2 gap-2">
         <div className="admin-detail-tile">
           <span>{t("totalPurchases")}</span>
-          <b>{formatSm(details.total_sum_tjs)}</b>
+          <b>{formatSmNumber(details.total_sum_tjs)} сомонӣ</b>
         </div>
         <div className="admin-detail-tile">
           <span>{t("purchaseCount")}</span>
@@ -755,7 +752,7 @@ function UserDetailsBlock({
                 </div>
                 <div className="text-right">
                   <b className="block text-sm text-emerald-600 dark:text-emerald-400">
-                    {formatSm(p.price_tjs)}
+                    {formatSmNumber(p.price_tjs)} сомонӣ
                   </b>
                   <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     {t(STATUS_META[p.status as keyof typeof STATUS_META]?.key ?? "status")}
@@ -813,8 +810,8 @@ function AddBalanceForm({
       }
       onDone(
         dir === "add"
-          ? `${t("balanceAdded")}: +${formatSm(n)} → ${u.full_name || u.phone || "#" + u.id}`
-          : `${t("balanceDeducted")}: −${formatSm(n)} → ${u.full_name || u.phone || "#" + u.id}`,
+          ? `${t("balanceAdded")}: +${formatSmNumber(n)} сомонӣ → ${u.full_name || u.phone || "#" + u.id}`
+          : `${t("balanceDeducted")}: −${formatSmNumber(n)} сомонӣ → ${u.full_name || u.phone || "#" + u.id}`,
       );
     } catch (e2) {
       setErr((e2 as Error)?.message ?? t("error"));
@@ -846,7 +843,7 @@ function AddBalanceForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div>
-          <label className="label">{t("amount")} (sm)</label>
+          <label className="label">{t("amount")} (сомонӣ)</label>
           <input
             className="input !py-2 text-sm"
             inputMode="decimal"
@@ -891,7 +888,7 @@ function AddBalanceForm({
               {(Number(u.balance) - Number(amount)).toFixed(2)}
             </b>
           </span>
-          <span className="text-slate-400">sm</span>
+          <span className="text-slate-400">сомонӣ</span>
         </div>
       )}
 
@@ -1054,7 +1051,7 @@ function TxModal({
             <div className="text-xs text-slate-500">
               {data.user.full_name || data.user.phone || `#${data.user.id}`} ·{" "}
               {t("currentBalance")}:{" "}
-              <b>{formatSm(data.user.balance)}</b>
+              <b>{formatSmNumber(data.user.balance)} сомонӣ</b>
             </div>
           </div>
           <button
@@ -1090,7 +1087,7 @@ function TxModal({
                         {sign}
                         {Number(x.amount).toFixed(2)}
                       </b>{" "}
-                      <span className="text-slate-500">sm</span>
+                      <span className="text-slate-500">сомонӣ</span>
                       {x.order_id && (
                         <span className="text-xs text-slate-400">
                           {" "}
