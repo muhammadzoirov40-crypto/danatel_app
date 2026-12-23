@@ -2,7 +2,8 @@
 
 Сана: 24.12.2026  
 Branch: `feature/autonomous-20-functions`  
-Deploy: иҷро нашуд (мувофиқи маҳдудият). `main` merge нашуд.
+Deploy: баъд аз дархости ҷудогона иҷро шуд; server commit `aea91dd0`-ро
+хидматрасонӣ мекунад. `main` merge нашуд.
 
 ## Хулосаи кӯтоҳ
 
@@ -72,10 +73,20 @@ Deploy: иҷро нашуд (мувофиқи маҳдудият). `main` merge 
 
 ## Чӣ иҷро нашуд
 
-Ба базаи воқеӣ, provider API, маблағ ва production даст нарасид. Migration иҷро
-нашуд, чун schema-и зарурӣ (`orders.client_token UNIQUE`) аллакай ҳаст. Санҷиши
+Дар вақти таҳия ба базаи воқеӣ, provider API ва маблағ даст нарасид. Баъд аз иҷозаи
+ҷудогона deploy ба `dcn709.dcn.tj` иҷро шуд; ба база ва API-и таъминкунандагон
+дархости санҷишӣ нафиристода шуд. Migration иҷро нашуд, чун schema-и зарурӣ
+(`orders.client_token UNIQUE`) аллакай ҳаст. Санҷиши
 воқеии SMTP/OAuth, probe-и провайдерҳо, browser DevTools ва screenshot иҷро нашуд;
 барои онҳо муҳити sandbox/credential ва browser automation лозим аст.
+
+## Санҷиши пас аз deploy
+
+- `GET https://dcn709.dcn.tj/api/health` → HTTP 200, `ok=true`.
+- `GET /api/admin/providers/health` бе admin → HTTP 401.
+- Homepage → HTTP 200 ва `X-Request-ID` дар response header.
+- Дар server: frontend build, `npm test` (3 passed), `rsync`, restart ва
+  `backend/scripts/healthcheck.sh` бомуваффақият гузаштанд.
 
 ## Ба соҳиб чӣ лозим аст
 
