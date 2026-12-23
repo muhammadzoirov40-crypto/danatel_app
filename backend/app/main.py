@@ -41,6 +41,7 @@ from app.routers import (
 from app.routers import admin_alu
 from app.routers import markup_admin
 from app.routers import auth_unified
+from app.routers import provider_health
 from app.security import require_admin
 
 logging.basicConfig(
@@ -185,6 +186,7 @@ app.include_router(apk.router)
 app.include_router(pricing.router)
 app.include_router(admin_alu.router)
 app.include_router(markup_admin.router)
+app.include_router(provider_health.router)
 app.include_router(reviews.router)
 app.include_router(bonus.router)
 app.include_router(bonus.admin_router)
