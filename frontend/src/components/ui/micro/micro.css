@@ -63,7 +63,7 @@
 .mic-toast {
   min-width: 220px; max-width: 360px; padding: 12px 14px; border-radius: 14px;
   background: #101828; color: #fff; box-shadow: 0 12px 30px rgba(16,24,40,.3);
-  display: flex; align-items: center; gap: 10px; animation: mic-toast-in 250ms ease;
+  display: flex; align-items: center; gap: 10px;
 }
 .mic-toast[data-tone="success"] { border-left: 4px solid var(--mic-green); }
 .mic-toast[data-tone="error"] { border-left: 4px solid var(--mic-red); }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useReducedMotion } from "framer-motion";
 import * as m from "framer-motion/m";
 import { Link, useNavigate } from "react-router-dom";
-import { Inbox, Loader2, PackageOpen, RefreshCw } from "lucide-react";
+import { Inbox, PackageOpen, RefreshCw } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { api } from "../api/client";
 import type { Order } from "../types";
@@ -200,10 +200,7 @@ export default function MyOrders() {
                   </div>
                 )}
                 {ordersLoading && orders.length > 0 && (
-                  <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
-                    <Ic icon={Loader2} className="animate-spin" />
-                    {t("loading")}
-                  </div>
+                  <OrdersSkeleton n={2} />
                 )}
                 {!ordersLoading && orders.length > 0 && (
                   <>

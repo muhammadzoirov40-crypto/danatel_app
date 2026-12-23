@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { AnimatePresence, useReducedMotion } from "framer-motion";
+import * as m from "framer-motion/m";
+import { Check, CircleAlert, Info } from "lucide-react";
 import "./micro.css";
 
 export type ToastTone = "success" | "error" | "info";
@@ -10,17 +13,23 @@ const ToastContext = createContext<ShowToast>(() => {});
 
 /** 24 — Toast notification. Auto-dismisses; closes on click. */
 export function Toast({ message, tone = "info", onClose }: { message: string; tone?: ToastTone; onClose?: () => void }) {
+  const reduceMotion = useReducedMotion();
+  const Icon = tone === "success" ? Check : tone === "error" ? CircleAlert : Info;
   return (
-    <div
+    <m.div
       role={tone === "error" ? "alert" : "status"}
       className="mic-toast"
       data-tone={tone}
       onClick={onClose}
       style={{ cursor: onClose ? "pointer" : "default" }}
+      initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+      transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: "easeOut" }}
     >
-      <span aria-hidden>{tone === "success" ? "✓" : tone === "error" ? "!" : "i"}</span>
+      <span aria-hidden className="inline-flex shrink-0"><Icon size={18} strokeWidth={tone === "success" ? 3 : 2.4} /></span>
       <span>{message}</span>
-    </div>
+    </m.div>
   );
 }
 
@@ -37,9 +46,11 @@ export function ToastProvider({ children, duration = 3200 }: { children: ReactNo
     <ToastContext.Provider value={show}>
       {children}
       <div className="mic-toast-host" aria-live="polite">
-        {items.map((t) => (
-          <Toast key={t.id} message={t.message} tone={t.tone} onClose={() => setItems((list) => list.filter((x) => x.id !== t.id))} />
-        ))}
+        <AnimatePresence initial={false}>
+          {items.map((t) => (
+            <Toast key={t.id} message={t.message} tone={t.tone} onClose={() => setItems((list) => list.filter((x) => x.id !== t.id))} />
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );
