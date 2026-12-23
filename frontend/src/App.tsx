@@ -102,6 +102,12 @@ function AppShell() {
   const location = useLocation();
   const { pathname } = location;
   const { hideChrome } = getRouteLayout(pathname);
+
+  useEffect(() => {
+    // Ҳар саҳифа, аз ҷумла саҳифаи бозӣ, бояд аз боло кушода шавад.
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname]);
+
   return (
     <>
       {/* 📐 Ҳамаи блокҳо дар як контейнери амудӣ бо баландии камтар аз
