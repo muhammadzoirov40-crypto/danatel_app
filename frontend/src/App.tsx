@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { AnimatePresence, LazyMotion, domMax, useReducedMotion } from "framer-motion";
-import * as m from "framer-motion/m";
+import { LazyMotion, domMax } from "framer-motion";
 import { retryImport } from "./utils/retryImport";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -103,8 +102,6 @@ function AppShell() {
   const location = useLocation();
   const { pathname } = location;
   const { hideChrome } = getRouteLayout(pathname);
-  const reduceMotion = useReducedMotion();
-
   return (
     <>
       {/* 📐 Ҳамаи блокҳо дар як контейнери амудӣ бо баландии камтар аз
@@ -127,14 +124,6 @@ function AppShell() {
 
         <ErrorBoundary>
           <Suspense fallback={<div className="min-h-[60vh] app-suspense-fb" aria-hidden />}>
-            <AnimatePresence mode="wait" initial={false}>
-              <m.div
-                key={pathname}
-                initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
-                transition={reduceMotion ? { duration: 0 } : { duration: 0.24, ease: "easeOut" }}
-              >
             <Routes location={location}>
               <Route path="/" element={<Home />} />
               <Route path="/home" element={<Home />} />
@@ -167,8 +156,6 @@ function AppShell() {
 
               <Route path="*" element={<NotFound />} />
             </Routes>
-              </m.div>
-            </AnimatePresence>
           </Suspense>
         </ErrorBoundary>
       </main>
