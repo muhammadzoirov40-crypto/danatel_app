@@ -10,6 +10,21 @@ const ffAsset = (name: string): string => `/assets/ff/${name}.webp?v=20261221blu
 const bsAsset = (name: string): string => `/assets/bs/${name}.webp?v=20261220a`;
 const pubgAsset = (name: string): string => `/assets/pubg/${name}.webp?v=20261220a`;
 const robloxAsset = (amount: number): string => `/assets/roblox/roblox-robux-${amount}.png?v=20261221-roblox-icons-v3`;
+const arenaAsset = (name: string): string => `/assets/arena-breakout/${name}.png?v=20261224-arena-icons-v1`;
+
+const ARENA_BREAKOUT_ART_BY_ID: Record<number, string> = {
+  5348: "beginner-select",
+  6255: "beginner-select",
+  5357: "advanced-battle-pass",
+  5358: "premium-battle-pass",
+  6249: "bonds-60",
+  38: "bonds-60",
+  6250: "bonds-310",
+  6251: "bonds-630",
+  6252: "bonds-1580",
+  6253: "bonds-3200",
+  6254: "bonds-6500",
+};
 
 // Роблокс: пайвасткунӣ аз рӯи ID-и маҳсулот аст, на аз рӯи ҷойи он дар рӯйхат.
 // Агар провайдер номи SKU-ро каме дигар фиристад, amount ҳамчун фолбэки маҳдуд истифода мешавад.
@@ -203,6 +218,10 @@ function robloxArt(product: ProductArtInput): string | null {
  */
 export function productArt(game: Pick<Game, "slug">, product: ProductArtInput): string | null {
   const key = `${game.slug}/${product.id}`;
+  if (game.slug === "arena-breakout") {
+    const asset = ARENA_BREAKOUT_ART_BY_ID[product.id];
+    return asset ? arenaAsset(asset) : null;
+  }
   if (game.slug === "free-fire") {
     return freeFireArt(product) ?? genericImages[key] ?? null;
   }
