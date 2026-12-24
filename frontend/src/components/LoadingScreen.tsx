@@ -10,9 +10,11 @@ declare global {
   }
 }
 
-const MIN_DURATION = 3000;
-const MAX_WAIT = 4500;
-const FADE_DURATION = 360;
+// Splash бояд брендингро нишон диҳад, вале ба саҳифа монеъ нашавад.
+// Пештар 3–4.5 сония интизор мешуд ва дар шабакаи суст дер менамуд.
+const MIN_DURATION = 2200;
+const MAX_WAIT = 3200;
+const FADE_DURATION = 240;
 
 const LETTERS = ["d", "o", "n", "a", "t", "s", "h", "o", "p"];
 const DIAMONDS = [
@@ -53,7 +55,7 @@ export default function LoadingScreen({ onDone }: { onDone: () => void }) {
       document.documentElement.getAttribute("data-anim") !== "full" ||
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const minDuration = reduced ? 0 : MIN_DURATION;
-    const maxWait = reduced ? 3500 : MAX_WAIT;
+    const maxWait = reduced ? 1200 : MAX_WAIT;
     let finished = false;
 
     const finish = () => {
@@ -87,9 +89,10 @@ export default function LoadingScreen({ onDone }: { onDone: () => void }) {
     };
 
     const interval = window.setInterval(check, 50);
+    // Ҳатто агар `/me` ҷавоб надиҳад ё шабака овезон шавад, splash баста мешавад.
     const failSafe = window.setTimeout(
       finish,
-      Math.max(0, maxWait - (performance.now() - startedAt.current) + 120),
+      Math.max(0, maxWait - (performance.now() - startedAt.current) + 180),
     );
     check();
     return () => {

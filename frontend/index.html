@@ -1141,13 +1141,13 @@
   <script type="module" src="/src/main.tsx"></script>
   <script>
     /* 🚀 Splash hand-off: React аввалин render кард (boot нест) → баъди
-       ҳадди ақал 650ms ба 100% мерасад ва 300ms фейд мешавад. MAX 10s —
+       ҳадди ақал 120ms ба 100% мерасад ва 260ms фейд мешавад. MAX 4s —
        ҳатто офлайн/хато низ splash ҳеҷ гоҳ овезон намемонад. */
     (function () {
       var s = document.getElementById("splash");
       var root = document.getElementById("root");
       if (!s || !root) return;
-      var t0 = performance.now(), MIN = 650, MAX = 10000, done = false;
+      var t0 = performance.now(), MIN = 120, MAX = 4000, done = false;
       var obs = null, iv = null;
       function setMeta() {
         var dark = document.documentElement.classList.contains("dark");
