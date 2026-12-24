@@ -380,7 +380,21 @@ const filtered = useMemo(() => {
           (ҷои навигатсия — ҳоло сугроб медиҳад) бардошта шуд → байни
           бозиҳо ва футер танҳо `mt-14`-и футер мемонад. */}
       <div className="mx-auto max-w-6xl flex flex-col gap-6 px-4">
-        {/* ===== 4) РӮЙХАТИ БОЗИҲО ===== */}
+        {/* Се блоки болои саҳифа: баннери пеналти, бонус ва карусели промо. */}
+        <div className="-mt-1 sm:mt-0 space-y-6">
+          {/* ⚽ Промо-баннери Пеналти → /penalty */}
+          <PenaltyPromo />
+
+          {/* 🎁 Бонуси пур кардан */}
+          <BonusCard />
+
+          {/* ===== 🎠 БАННЕР ===== */}
+          {!loading && !error && promo.length > 0 && (
+            <PromoCarousel games={promo} />
+          )}
+        </div>
+
+        {/* ===== РӮЙХАТИ БОЗИҲО ===== */}
         <section id="games" className="mt-2 sm:mt-6 scroll-mt-20">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2.5">
             {/* 🎮 Сарлавҳа — икона дар badge-и gradient + матни зебо */}
@@ -472,21 +486,6 @@ const filtered = useMemo(() => {
             </div>
           )}
         </section>
-
-        {/* Баннер ва амалҳои иловагӣ пас аз феҳрист меоянд, то корбар аввал
-            бозиҳои асосиро дар экрани мобилӣ бинад. */}
-        <div className="-mt-1 sm:mt-0 space-y-6">
-          {/* ⚽ Промо-баннери Пеналти → /penalty */}
-          <PenaltyPromo />
-
-          {/* 🎁 Бонуси пур кардан */}
-          <BonusCard />
-
-          {/* ===== 🎠 БАННЕР ===== */}
-          {!loading && !error && promo.length > 0 && (
-            <PromoCarousel games={promo} />
-          )}
-        </div>
 
         {/* ===== 4) ПЛИТКАҲОИ РАҚАМ ===== */}
         {/* 🎯 ЛАЙКҲО — БАХШИ АЛОҲИДА: ҳаҷм мисли кортҳои бозӣ, РАСМИ ВОҚЕӢ */}
