@@ -39,8 +39,9 @@ const SPEED_K: Record<SnowSpeed, number> = {
   fast: 1.8,
 };
 
-/** Ҳадди шумораи зарраҳо (то performance бад нашавад) */
-const MAX_FLAKES = 320;
+/** Ҳадди шумораи зарраҳо: дар телефон таъсири оромтар ва сабуктар аст. */
+const MAX_FLAKES_DESKTOP = 220;
+const MAX_FLAKES_MOBILE = 96;
 
 interface Flake {
   x: number;
@@ -129,9 +130,11 @@ export default function SnowCanvas({
     };
 
     const seed = () => {
+      const mobile = isMobile();
+      const density = mobile ? RATE[intensity] * 0.65 : RATE[intensity];
       const target = Math.min(
-        MAX_FLAKES,
-        Math.max(24, Math.round(w * h * RATE[intensity])),
+        mobile ? MAX_FLAKES_MOBILE : MAX_FLAKES_DESKTOP,
+        Math.max(mobile ? 14 : 24, Math.round(w * h * density)),
       );
       flakes = new Array(target);
       for (let i = 0; i < target; i++) flakes[i] = makeFlake(true);

@@ -111,14 +111,14 @@ export default function BottomNav() {
    *  танҳо иконка (бе матн) → `py-3` барои қалби ламс ≥44px. */
   const itemCls = (active: boolean) =>
     `relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5
-     rounded-xl px-0 py-1.5 transition-colors
+     min-h-[48px] rounded-xl px-0 py-1.5 transition-colors
      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mf-accent)] ${
        active
          ? "text-[var(--mf-accent)]"
          : "text-[var(--mf-text-2)] hover:text-[var(--mf-text)]"
      }`;
   const labelCls = (active: boolean) =>
-    `text-[10px] leading-none font-medium ${active ? "" : "opacity-90"}`;
+    `bottomnav-label text-[10.5px] leading-none font-semibold ${active ? "" : "opacity-90"}`;
   const indicatorTransition = reduceMotion
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 520, damping: 36, mass: 0.7 };
@@ -156,9 +156,9 @@ export default function BottomNav() {
                    px-2 pt-2 ${hideNav ? "hidden" : "flex"} items-stretch gap-1`}
       >
         {/* 1) Асосӣ */}
-        <Link to="/home" onClick={handleHomeClick} aria-label={labels.home} title={labels.home} className={itemCls(isHome)}>
+        <Link to="/home" onClick={handleHomeClick} aria-label={labels.home} title={labels.home} aria-current={isHome ? "page" : undefined} data-bottomnav-item="" className={itemCls(isHome)}>
           {activeIndicator(isHome)}
-          <span className="relative z-10"><Ic icon={House} size="md" strokeWidth={1.75} /></span>
+          <span className="relative z-10 bottomnav-icon"><Ic icon={House} size="md" strokeWidth={1.9} /></span>
           <span className={`relative z-10 ${labelCls(isHome)}`}>{labels.home}</span>
         </Link>
 
@@ -168,10 +168,11 @@ export default function BottomNav() {
           onClick={() => setSupportOpen(true)}
           aria-label={labels.support}
           title={labels.support}
+          data-bottomnav-item=""
           className={itemCls(supportOpen)}
         >
           {activeIndicator(supportOpen)}
-          <span className="relative z-10"><Ic icon={Headphones} size="md" strokeWidth={1.75} /></span>
+          <span className="relative z-10 bottomnav-icon"><Ic icon={Headphones} size="md" strokeWidth={1.9} /></span>
           <span className={`relative z-10 ${labelCls(supportOpen)}`}>{labels.support}</span>
         </button>
 
@@ -181,19 +182,20 @@ export default function BottomNav() {
           onClick={handleTopUpClick}
           aria-label={labels.topup}
           title={labels.topup}
+          data-bottomnav-item=""
           className="relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 group
-                     active:scale-95 transition-transform cursor-pointer rounded-xl
+                     min-h-[48px] active:scale-95 transition-transform cursor-pointer rounded-xl
                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mf-accent)]"
         >
           <div
             className="w-9 h-9 rounded-full bg-[var(--mf-accent)] text-white flex items-center justify-center
                        transition-transform"
           >
-            <span className="inline-flex">
+            <span className="inline-flex bottomnav-icon">
               <Ic icon={Plus} size="md" strokeWidth={2} />
             </span>
           </div>
-          <span className="text-[10px] leading-none font-medium text-[var(--mf-text-2)]">
+          <span className="bottomnav-label text-[10.5px] leading-none font-semibold text-[var(--mf-text-2)]">
             {labels.topup}
           </span>
         </button>
@@ -204,10 +206,12 @@ export default function BottomNav() {
           onClick={handleOrdersClick}
           aria-label={labels.orders}
           title={labels.orders}
+          aria-current={isOrders ? "page" : undefined}
+          data-bottomnav-item=""
           className={itemCls(isOrders && !isHome)}
         >
           {activeIndicator(isOrders && !isHome)}
-          <span className="relative z-10"><Ic icon={Package} size="md" strokeWidth={1.75} /></span>
+          <span className="relative z-10 bottomnav-icon"><Ic icon={Package} size="md" strokeWidth={1.9} /></span>
           <span className={`relative z-10 ${labelCls(isOrders && !isHome)}`}>{labels.orders}</span>
         </Link>
 
@@ -216,10 +220,12 @@ export default function BottomNav() {
           to={user ? "/profile" : "/login"}
           aria-label={labels.profile}
           title={labels.profile}
+          aria-current={isProfile ? "page" : undefined}
+          data-bottomnav-item=""
           className={itemCls((isProfile || isLogin) && !isHome)}
         >
           {activeIndicator((isProfile || isLogin) && !isHome)}
-          <span className="relative z-10"><Ic icon={User} size="md" strokeWidth={1.75} /></span>
+          <span className="relative z-10 bottomnav-icon"><Ic icon={User} size="md" strokeWidth={1.9} /></span>
           <span className={`relative z-10 ${labelCls((isProfile || isLogin) && !isHome)}`}>{labels.profile}</span>
         </Link>
       <SupportSheet open={supportOpen} onClose={() => setSupportOpen(false)} />

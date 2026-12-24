@@ -99,7 +99,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
       }}
       onTouchStart={() => setPaused(true)}
       onTouchEnd={() => setPaused(false)}
-      className="w-full h-[178px]"
+      className="w-full h-[154px] sm:h-[178px]"
     >
       <div className="overflow-hidden h-full rounded-3xl shadow-[0_18px_40px_-22px_rgba(37,99,235,0.6)]">
         {/* 🛞 Треки уфуқӣ — слайдҳо дар ҷои худ, translateX ба чап (1s ҳамвор) */}
@@ -169,11 +169,11 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
 
               {/* Мундариҷа */}
               <div className="relative z-10 flex h-full min-h-0 flex-col justify-center
-                              p-5 sm:p-8 max-w-[72%] sm:max-w-[58%]">
+                              p-4 sm:p-8 max-w-[74%] sm:max-w-[58%]">
                 {/* 🎮 Иконкаи бозӣ — бо заминаи мудаввар (на танҳо геймпад) */}
                 <div className="flex w-full min-w-0 items-center gap-2.5">
                   <span
-                    className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden
+                    className="grid h-12 w-12 sm:h-14 sm:w-14 shrink-0 place-items-center overflow-hidden
                                rounded-2xl border border-white/35 bg-white/15
                                shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] backdrop-blur-sm"
                   >

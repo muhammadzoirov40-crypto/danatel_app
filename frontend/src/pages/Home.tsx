@@ -347,7 +347,7 @@ const filtered = useMemo(() => {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("searchPlaceholder")}
+              placeholder={t("searchPlaceholderShort")}
               aria-label={t("search")}
               className="w-full h-[46px] rounded-2xl bg-white/[0.16] backdrop-blur-sm
                          border border-white/25 pl-10 pr-9
@@ -372,7 +372,7 @@ const filtered = useMemo(() => {
           </div>
 
           {/* ⭐️ Тикери тақризҳо — бейҷа │ НОМИ харидорони отзивдор (мисли persshop) */}
-          <div className="mb-6"><TrustTicker items={tickerItems} badge={ratingBadge} /></div>
+          <div className="mb-3 sm:mb-6"><TrustTicker items={tickerItems} badge={ratingBadge} /></div>
         </div>
       </section>
 
@@ -380,20 +380,8 @@ const filtered = useMemo(() => {
           (ҷои навигатсия — ҳоло сугроб медиҳад) бардошта шуд → байни
           бозиҳо ва футер танҳо `mt-14`-и футер мемонад. */}
       <div className="mx-auto max-w-6xl flex flex-col gap-6 px-4">
-        {/* ⚽ Промо-баннери Пеналти → /penalty (бевуруд → /login?next=/penalty) */}
-        <PenaltyPromo />
-
-        {/* 🎁 Бонуси пур кардан — ҷои корти кӯҳнаи «PERS COINS».
-            Агар бонус хомӯш бошад → худашро пинҳон мекунад. */}
-        <BonusCard />
-
-        {/* ===== 3) 🎠 БАННЕР — дар заминаи сафед (кабуд аз боло поён рафт) ===== */}
-        {!loading && !error && promo.length > 0 && (
-          <PromoCarousel games={promo} />
-        )}
-
         {/* ===== 4) РӮЙХАТИ БОЗИҲО ===== */}
-        <section id="games" className="mt-8 sm:mt-12 scroll-mt-20">
+        <section id="games" className="mt-2 sm:mt-6 scroll-mt-20">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2.5">
             {/* 🎮 Сарлавҳа — икона дар badge-и gradient + матни зебо */}
             <h2 className="text-base sm:text-xl font-extrabold tracking-tight inline-flex items-center gap-2.5">
@@ -484,6 +472,21 @@ const filtered = useMemo(() => {
             </div>
           )}
         </section>
+
+        {/* Баннер ва амалҳои иловагӣ пас аз феҳрист меоянд, то корбар аввал
+            бозиҳои асосиро дар экрани мобилӣ бинад. */}
+        <div className="-mt-1 sm:mt-0 space-y-6">
+          {/* ⚽ Промо-баннери Пеналти → /penalty */}
+          <PenaltyPromo />
+
+          {/* 🎁 Бонуси пур кардан */}
+          <BonusCard />
+
+          {/* ===== 🎠 БАННЕР ===== */}
+          {!loading && !error && promo.length > 0 && (
+            <PromoCarousel games={promo} />
+          )}
+        </div>
 
         {/* ===== 4) ПЛИТКАҲОИ РАҚАМ ===== */}
         {/* 🎯 ЛАЙКҲО — БАХШИ АЛОҲИДА: ҳаҷм мисли кортҳои бозӣ, РАСМИ ВОҚЕӢ */}

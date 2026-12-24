@@ -1509,6 +1509,47 @@ nav.ios-bar {
   border-bottom-color: var(--mf-divider) !important;
 }
 
+/* Навигатсияи мобилӣ: қалби ламс ≥48px, нишонаҳо ҳамандоза ва матн
+   дар экранҳои танг бурида намешавад. Ин қоидаҳо ба desktop таъсир надоранд. */
+@media (max-width: 767px) {
+  nav[data-bottomnav] {
+    min-height: calc(64px + env(safe-area-inset-bottom));
+    padding-top: 6px !important;
+    padding-left: max(8px, env(safe-area-inset-left)) !important;
+    padding-right: max(8px, env(safe-area-inset-right)) !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    gap: 2px !important;
+  }
+  nav[data-bottomnav] [data-bottomnav-item] {
+    min-height: 48px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  nav[data-bottomnav] .bottomnav-icon {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+  }
+  nav[data-bottomnav] .bottomnav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+}
+
+@media (max-width: 359px) {
+  nav[data-bottomnav] .bottomnav-label {
+    font-size: 10px;
+  }
+  nav[data-bottomnav] {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+}
+
 /* Номи корбар бояд BOLD (700) бошад — ios.css class-и `.font-bold`-ро
    ба 600 маҷбур мекунад (талаби соҳиб: «ном bold 18px»). */
 .mf-profile #profile-name {

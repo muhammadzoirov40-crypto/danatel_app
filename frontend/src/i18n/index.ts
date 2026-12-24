@@ -327,6 +327,7 @@ likesDailyNote: "Ба як ID дар 24 соат танҳо 1 маротиба �
 
   // 🎨 Сарлавҳа (мисли persshop)
   searchPlaceholder: "Ҷустуҷӯи бозӣ ё хизматрасонӣ...",
+  searchPlaceholderShort: "Ҷустуҷӯ...",
   navCatalog: "Феҳрист",
   navOrders: "Фармоишҳои ман",
   navReviews: "Тақризҳо",
@@ -1122,6 +1123,7 @@ likesDailyNote: "На один ID — только 1 раз в 24 часа. Ес
 
   // 🎨 Шапка (как persshop)
   searchPlaceholder: "Найти игру или услугу...",
+  searchPlaceholderShort: "Поиск...",
   navCatalog: "Каталог",
   navOrders: "Мои покупки",
   navReviews: "Отзывы",
@@ -1893,6 +1895,7 @@ likesDailyNote: "Each ID can receive likes only once every 24 hours. If this ID 
 
   // 🎨 Header (like persshop)
   searchPlaceholder: "Find a game or service...",
+  searchPlaceholderShort: "Search...",
   navCatalog: "Catalog",
   navOrders: "My orders",
   navReviews: "Reviews",
@@ -2664,6 +2667,7 @@ likesDailyNote: "Bir ID ga 24 soat ichida faqat 1 marta layk keladi. Agar bu ID 
 
   // 🎨 Sarlavha (persshop uslubida)
   searchPlaceholder: "Oʻyin yoki xizmat qidiring...",
+  searchPlaceholderShort: "Qidiruv...",
   navCatalog: "Katalog",
   navOrders: "Buyurtmalarim",
   navReviews: "Sharhlar",
