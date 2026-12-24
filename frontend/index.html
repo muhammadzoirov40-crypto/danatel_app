@@ -164,14 +164,17 @@
 
     .boot-progress span {
       display: block;
-      width: 0;
+      width: 38%;
       height: 100%;
       border-radius: inherit;
       background: linear-gradient(90deg, #1c6dff, #54c8ff);
-      transition: width 0.2s ease;
+      animation: boot-indeterminate 1.15s ease-in-out infinite alternate;
     }
 
+    @keyframes boot-indeterminate { from { transform: translateX(-45%); } to { transform: translateX(210%); } }
+
     .boot-pct {
+      display: none;
       font: 600 12.5px/1 system-ui, sans-serif;
       color: #8fa3d9;
       font-variant-numeric: tabular-nums;
@@ -386,11 +389,11 @@
           if (loaded) {
             // (3) бандл ПУРРА шуд → иҷро мешавад: танҳо12s баъд АЗ
             // лаҳзаи пурра шудан, вагарна САБР (15-20s боргирӣ = одӣ!)
-            if (Date.now() - loadAt > 12000) return reloadNow();
+            if (Date.now() - loadAt > 12000) return final();
             return;
           }
           if (pending()) {
-            if (el > 60000) final(); // (1) НОБОЗХОНИИ иттилоотӣ + тугма
+            if (el > 12000) final();
           } else if (el > 15000) {
             reloadNow(); // (4) скрипт ёфт нашуд/вогузор нашуд
           }
@@ -1121,21 +1124,7 @@
     /* 📊 Пешрафти боргирӣ: зуд то 90% ва меистад; 100% танҳо дар React
        (LoadingScreen) вақти auth check воқеӣ анҷом шуд. */
     (function () {
-      var bar = document.getElementById("boot-bar");
-      var num = document.getElementById("boot-pct");
-      if (!bar || !num) return;
-      var pct = 0;
-      window.__bootPct = 0;
-      var iv = setInterval(function () {
-        if (!document.body.contains(bar) || pct >= 90) {
-          clearInterval(iv);
-          return;
-        }
-        pct = Math.min(90, pct + 8);
-        window.__bootPct = pct;
-        bar.style.width = pct + "%";
-        num.textContent = pct + "%";
-      }, 40);
+      // Фоизи сохта нишон дода намешавад; аниматсия танҳо фаъол будани боргириро нишон медиҳад.
     })();
   </script>
   <script type="module" src="/src/main.tsx"></script>

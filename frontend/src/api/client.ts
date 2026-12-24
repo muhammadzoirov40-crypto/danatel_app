@@ -489,7 +489,15 @@ export const api = {
       "/auth/telegram",
       { method: "POST", body: JSON.stringify(payload) },
     ),
-  me: () => request<User>("/auth/me"),
+  me: async () => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
+    try {
+      return await request<User>("/auth/me", { signal: controller.signal });
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  },
 
   /** 🚪 Хуруҷ — токен дар сервер БЕКОР мешавад (на танҳо дар браузер) */
   logout: async () => {
