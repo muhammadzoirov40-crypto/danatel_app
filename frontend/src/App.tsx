@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { LazyMotion, domMax } from "framer-motion";
 import { retryImport } from "./utils/retryImport";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -19,7 +19,6 @@ import WinterTheme from "./components/winter/WinterTheme";
 import Home from "./pages/Home";
 import { getRouteLayout } from "./routeConfig";
 import { ToastProvider } from "./components/ui/micro";
-import LoadingScreen from "./components/LoadingScreen";
 
 const GameDetail = lazy(() => retryImport(() => import("./pages/GameDetail")));
 
@@ -198,7 +197,6 @@ function AppShell() {
 
 export default function App() {
   // ⏳ Экрани боргирӣ — то 100% + fade-out (як state)
-  const [loading, setLoading] = useState(true);
   // 📦 PWA Service Worker — танҳо дар HTTPS (secure context) + production
   useEffect(() => {
     if (!import.meta.env.PROD) return;
@@ -221,7 +219,6 @@ export default function App() {
   return (
     <LazyMotion features={domMax}>
     <AppProvider>
-      {loading && <LoadingScreen onDone={() => setLoading(false)} />}
       <ToastProvider>
         <BrowserRouter>
           <RefCapture />
