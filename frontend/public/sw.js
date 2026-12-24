@@ -11,7 +11,7 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v41"; // v41: refresh Google mobile WebView login bundle
+const CACHE = "donatshop-v42"; // v42: refresh cinematic splash fail-safe bundle
 // v31 (03.12.2026): BonusCard redesign + game toggle. v1–v19 пок мешаванд
 // (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
