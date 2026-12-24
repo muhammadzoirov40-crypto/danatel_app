@@ -1,103 +1,143 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useApp } from "../context/AppContext";
 
 declare global {
   interface Window {
-    /** Пешрафти index.html (0–90%) ҳангоми боргирии бандл */
+    /** Пешрафти preloader-и index.html то оғози React (0–90). */
     __bootPct?: number;
+    /** Вақти оғози splash, барои нигоҳ доштани аниматсияи тақрибан 3-сонияина. */
+    __splashStartedAt?: number;
   }
 }
 
-const TICK = 40; // фосилаи қадам (ms)
-const STEP = 8; // фоиз дар қадам
-const TARGET = 90; // ҳадди симуляция — то ҷое ки воқеӣ мешавад
-const HOLD = 300; // вақти истодан дар 100% пеш аз fade
-const FADE = 300; // муддати fade-out
-const READY_TIMEOUT = 4000;
+const MIN_DURATION = 3000;
+const MAX_WAIT = 8000;
+const FADE_DURATION = 360;
 
-/**
- * Экрани боргирӣ: navy + D logo + progress bar + фоиз.
- * 0→90% симуляцияи зуд; 90→100% танҳо вақти auth check + assets воқеӣ
- * тайёр; баъди 100% → 300ms → fade-out → саҳифа нишон дода мешавад.
- */
+const LETTERS = ["d", "o", "n", "a", "t", "s", "h", "o", "p"];
+const DIAMONDS = [
+  ["10%", "18%", "9px", ".1s", "3.2s"],
+  ["84%", "16%", "13px", "1.1s", "4.1s"],
+  ["8%", "55%", "7px", ".7s", "3.5s"],
+  ["91%", "52%", "10px", "1.6s", "3.8s"],
+  ["19%", "78%", "6px", ".4s", "4.3s"],
+  ["77%", "80%", "8px", "1.3s", "3.7s"],
+  ["52%", "13%", "6px", "1.9s", "4.5s"],
+  ["66%", "35%", "8px", ".9s", "3.4s"],
+] as const;
+
+function initialProgress() {
+  if (typeof window === "undefined") return 0.08;
+  return Math.min(0.84, Math.max(0.08, (window.__bootPct ?? 8) / 100));
+}
+
+/** Splash-и кинематографӣ. Баромадан аз он ба authReady пайваст аст. */
 export default function LoadingScreen({ onDone }: { onDone: () => void }) {
   const { t, authReady } = useApp();
-  const [pct, setPct] = useState(() =>
-    Math.min(TARGET, window.__bootPct ?? 0),
+  const startedAt = useRef(
+    typeof window !== "undefined" && window.__splashStartedAt !== undefined
+      ? window.__splashStartedAt
+      : typeof performance !== "undefined"
+        ? performance.now()
+        : Date.now(),
   );
-  const [fading, setFading] = useState(false);
-  // ref → timer-ҳо аз нав барпо намешаванд ҳангоми навшавии render
   const doneRef = useRef(onDone);
+  const releaseTimer = useRef<number | null>(null);
+  const [progress, setProgress] = useState(initialProgress);
+  const [fading, setFading] = useState(false);
+
   doneRef.current = onDone;
 
-  // 📦 Ресурсҳои саҳифа баъд аз намоиши UI мустақилона бор мешаванд.
-  // 📈 Симуляция: зуд то 90% (як state — `pct`)
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setPct((p) => (p < TARGET ? Math.min(TARGET, p + STEP) : p));
-    }, TICK);
-    return () => window.clearInterval(id);
-  }, []);
+    const reduced =
+      document.documentElement.getAttribute("data-anim") !== "full" ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const minDuration = reduced ? 0 : MIN_DURATION;
+    const maxWait = reduced ? 3500 : MAX_WAIT;
+    let finished = false;
 
-  // ⏱️ Ҳифз: агар auth дер кашад, UI пас аз 4 сония маҷбуран нишон дода мешавад.
-  const [forceReady, setForceReady] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setForceReady(true), READY_TIMEOUT);
-    return () => window.clearTimeout(t);
-  }, []);
-
-  // ✅ Воқеӣ тайёр (auth ё таймер) ва симуляция ба 90% расид → 100%
-  const ready = authReady || forceReady;
-  useEffect(() => {
-    if (!ready || pct < TARGET) return;
-    setPct(100);
-    const hold = window.setTimeout(() => setFading(true), HOLD);
-    const hide = window.setTimeout(() => doneRef.current(), HOLD + FADE);
-    return () => {
-      window.clearTimeout(hold);
-      window.clearTimeout(hide);
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      setProgress(1);
+      if (reduced) {
+        doneRef.current();
+        return;
+      }
+      setFading(true);
+      window.setTimeout(() => doneRef.current(), FADE_DURATION);
     };
-  }, [ready, pct]);
+
+    const check = () => {
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const elapsed = now - startedAt.current;
+      const readyToRelease = authReady || elapsed >= maxWait;
+
+      if (!readyToRelease) {
+        setProgress((value) => Math.min(0.86, value + 0.006));
+        return;
+      }
+
+      setProgress(1);
+      if (elapsed >= minDuration) {
+        finish();
+      } else if (releaseTimer.current === null) {
+        releaseTimer.current = window.setTimeout(finish, minDuration - elapsed);
+      }
+    };
+
+    const interval = window.setInterval(check, 50);
+    check();
+    return () => {
+      window.clearInterval(interval);
+      if (releaseTimer.current !== null) window.clearTimeout(releaseTimer.current);
+      releaseTimer.current = null;
+    };
+  }, [authReady]);
 
   return (
     <div
+      className={`ds-splash-cinematic${fading ? " is-fading" : ""}`}
       role="status"
       aria-live="polite"
       aria-label={t("loading")}
-      className={`fixed inset-0 z-[99998] flex flex-col items-center justify-center gap-3.5 bg-[#010A27] transition-opacity motion-reduce:transition-none ${
-        fading ? "opacity-0" : "opacity-100"
-      }`}
-      style={{ transitionDuration: `${FADE}ms` }}
     >
-      <img
-        src="/icons/donatshop-logo.png"
-        alt="donatshop"
-        className="h-28 w-28 object-contain"
-      />
-      <div
-        className="h-1 w-44 overflow-hidden rounded-full"
-        style={{ background: "rgba(120,180,255,0.18)" }}
-        aria-hidden
-      >
+      <div className="ds-splash-scene" aria-hidden="true">
+        <div className="ds-splash-aurora" />
+        <div className="ds-splash-diamonds">
+          {DIAMONDS.map(([x, y, size, delay, duration], index) => (
+            <i
+              className="ds-splash-diamond"
+              key={`${x}-${y}-${index}`}
+              style={{ "--x": x, "--y": y, "--size": size, "--delay": delay, "--duration": duration } as CSSProperties}
+            />
+          ))}
+        </div>
+        <div className="ds-splash-logo-wrap">
+          <img className="ds-splash-logo" src="/icons/donatshop-logo.png" alt="" decoding="sync" />
+        </div>
+        <div className="ds-splash-wordmark" aria-label="donatshop">
+          {LETTERS.map((letter, index) => (
+            <span
+              className={`ds-splash-letter ${index < 5 ? "donat" : "shop"}`}
+              key={`${letter}-${index}`}
+              style={{ "--i": index } as CSSProperties}
+            >
+              {letter}
+            </span>
+          ))}
+        </div>
+        <p className="ds-splash-slogan">Донат бо осонӣ!</p>
         <div
-          className="h-full rounded-full"
-          style={{
-            width: `${pct}%`,
-            background: "linear-gradient(90deg,#1c6dff,#54c8ff)",
-            transition: "width 0.2s ease",
-          }}
-        />
+          className="ds-splash-progress"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+        >
+          <span className="ds-splash-progress-fill" style={{ "--progress": progress } as CSSProperties} />
+        </div>
       </div>
-      <div
-        className="text-[12.5px] font-semibold tabular-nums"
-        style={{ color: "#8fa3d9" }}
-        aria-hidden
-      >
-        {pct}%
-      </div>
-      <p className="max-w-[250px] text-center text-[12.5px] font-semibold text-[#4a5578] dark:text-[#aab6d8]">
-        {t("loading")}
-      </p>
     </div>
   );
 }
