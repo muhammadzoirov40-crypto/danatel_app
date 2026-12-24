@@ -11,7 +11,7 @@ declare global {
 }
 
 const MIN_DURATION = 3000;
-const MAX_WAIT = 8000;
+const MAX_WAIT = 4500;
 const FADE_DURATION = 360;
 
 const LETTERS = ["d", "o", "n", "a", "t", "s", "h", "o", "p"];
@@ -87,9 +87,14 @@ export default function LoadingScreen({ onDone }: { onDone: () => void }) {
     };
 
     const interval = window.setInterval(check, 50);
+    const failSafe = window.setTimeout(
+      finish,
+      Math.max(0, maxWait - (performance.now() - startedAt.current) + 120),
+    );
     check();
     return () => {
       window.clearInterval(interval);
+      window.clearTimeout(failSafe);
       if (releaseTimer.current !== null) window.clearTimeout(releaseTimer.current);
       releaseTimer.current = null;
     };
