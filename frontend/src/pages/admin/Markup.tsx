@@ -121,12 +121,17 @@ export default function Markup() {
   }, [selectedGame]);
 
   const applyGlobal = async () => {
+    const percent = Number(globalInput);
+    if (!Number.isFinite(percent) || percent < -95 || percent > 1000) {
+      setError("Фоиз бояд аз -95 то 1000 бошад.");
+      return;
+    }
+    if (!window.confirm("Наценкаи умумӣ сабт шуда, нархи маҳсулот аз нав ҳисоб карда шавад? Фармоишҳои қаблӣ тағйир намеёбанд.")) return;
     setBusy("global");
     setError("");
     try {
-      const percent = Number(globalInput);
-      await api.markupSetGlobal({ percent, apply: false });
-      showMsg(`Қоидаи умумии ${percent}% сабт шуд. Нархи фурӯш тағйир наёфт; пешнамоишро санҷед.`);
+      const result: any = await api.markupSetGlobal({ percent, apply: true });
+      showMsg(`Наценкаи умумии ${percent}% сабт шуд. ${result?.recalc?.changed ?? 0} нарх нав карда шуд.`);
       await load();
       if (selectedGame) await loadProducts(selectedGame);
       await loadHistory();
@@ -155,17 +160,20 @@ export default function Markup() {
 
   const applyGame = async () => {
     if (!selectedGame) return;
+    const percent = gameMarkup === "" ? null : Number(gameMarkup);
+    if (percent !== null && (!Number.isFinite(percent) || percent < -95 || percent > 1000)) {
+      setError("Фоизи бозӣ бояд аз -95 то 1000 бошад.");
+      return;
+    }
+    if (!window.confirm("Қоидаи ин бозӣ сабт шуда, нархҳои он аз нав ҳисоб карда шаванд? Фармоишҳои қаблӣ тағйир намеёбанд.")) return;
     setBusy("game");
     setError("");
     try {
-      const percent = gameMarkup === "" ? null : Number(gameMarkup);
       await api.markupSetGame(selectedGame, {
         percent,
-        apply: false,
+        apply: true,
       });
-      showMsg(
-        `Қоидаи бозӣ сабт шуд. Нархи фурӯш тағйир наёфт; пешнамоишро санҷед.`,
-      );
+      showMsg("Қоидаи бозӣ сабт шуд ва нархҳои он аз нав ҳисоб шуданд.");
       await load();
       await loadProducts(selectedGame);
       await loadHistory();
