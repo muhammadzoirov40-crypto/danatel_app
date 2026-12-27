@@ -78,13 +78,16 @@ def calculate_price(
     fx = _decimal(rate)
     if cost is None or cost <= _ZERO:
         return PriceCalculation(None, cost, None, None, "", "missing_purchase_price")
-    if fx is None or fx <= _ZERO:
-        return PriceCalculation(None, None, None, None, "", "missing_exchange_rate")
 
     manual = _decimal(manual_price_tjs)
     if manual is not None:
         if manual <= _ZERO:
-            return PriceCalculation(None, cost * fx, None, None, "", "invalid_manual_price")
+            return PriceCalculation(None, None, None, None, "", "invalid_manual_price")
+        if fx is None or fx <= _ZERO:
+            return PriceCalculation(
+                _money(manual), None, None, None,
+                "нархи дастӣ (override)", overridden=True,
+            )
         purchase_tjs = _money(cost * fx)
         margin = _money(manual - purchase_tjs)
         margin_pct = (margin / purchase_tjs * Decimal("100")).quantize(_CENT, ROUND_HALF_UP)
@@ -92,6 +95,9 @@ def calculate_price(
             _money(manual), purchase_tjs, margin, margin_pct,
             "нархи дастӣ (override)", overridden=True,
         )
+
+    if fx is None or fx <= _ZERO:
+        return PriceCalculation(None, None, None, None, "", "missing_exchange_rate")
 
     pct = _decimal(markup_percent) or _ZERO
     fixed = _decimal(markup_fixed_tjs) or _ZERO

@@ -34,6 +34,8 @@ type ProductRow = {
   effective_markup_percent: number;
   markup_source: string;
   product_markup_percent: number | null;
+  manual_price_tjs: number | null;
+  manual_override: boolean;
   profit_tjs: number | null;
   below_cost: boolean;
 };
@@ -64,6 +66,7 @@ export default function Markup() {
   const [selectedPreviewIds, setSelectedPreviewIds] = useState<number[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [msg, setMsg] = useState("");
+  const [manualDrafts, setManualDrafts] = useState<Record<number, string>>({});
 
   const showMsg = (m: string) => {
     setMsg(m);
@@ -89,7 +92,18 @@ export default function Markup() {
   const loadProducts = async (gid: number) => {
     try {
       const r: any = await api.markupProducts(gid);
-      setProducts(r.items || []);
+      const items: ProductRow[] = r.items || [];
+      setProducts(items);
+      setManualDrafts(
+        Object.fromEntries(
+          items.map((item) => [
+            Number(item.id),
+            item.manual_override && item.manual_price_tjs !== null
+              ? String(item.manual_price_tjs)
+              : "",
+          ]),
+        ),
+      );
       setGameName(r.game?.name || "");
       setGameMarkup(
         r.game?.markup_percent === null || r.game?.markup_percent === undefined
@@ -235,6 +249,33 @@ export default function Markup() {
     }
   };
 
+  const setManualPrice = async (pid: number) => {
+    const raw = (manualDrafts[pid] ?? "").trim().replace(",", ".");
+    const price = raw === "" ? null : Number(raw);
+    if (price !== null && (!Number.isFinite(price) || price <= 0)) {
+      setError("Нархи дастӣ бояд аз 0 калон бошад.");
+      return;
+    }
+    const question = price === null
+      ? "Нархи дастӣ хомӯш шуда, нархи аз рӯи наценка ҳисобшуда барқарор шавад?"
+      : `Нархи дастии ${price.toFixed(2)} сомонӣ сабт шавад?`;
+    if (!window.confirm(question)) return;
+
+    setBusy(`manual-${pid}`);
+    setError("");
+    try {
+      await api.pricingSetManualPrice(pid, price);
+      showMsg(price === null ? "Нархи дастӣ хомӯш шуд." : "Нархи дастӣ сабт шуд.");
+      if (selectedGame) await loadProducts(selectedGame);
+      await load();
+      await loadHistory();
+    } catch (e: any) {
+      setError(e?.message || "Нархи дастӣ сабт нашуд");
+    } finally {
+      setBusy("");
+    }
+  };
+
   /** 💠 Навсозии нархҳо АЗ ALU API (синхрони пасзамина — бе пардохт). */
   const syncAlu = async () => {
     setBusy("alu");
@@ -305,7 +346,7 @@ export default function Markup() {
   const money = (v: number | null | undefined) =>
     v === null || v === undefined ? "—" : Number(v).toFixed(2);
   const sourceLabel = (source: string) =>
-    ({ product: "Маҳсулот", game: "Бозӣ", global: "Умумӣ" }[source] ?? source);
+    ({ product: "Маҳсулот", game: "Бозӣ", global: "Умумӣ", manual: "Дастӣ" }[source] ?? source);
 
   return (
     <div className="space-y-4">
@@ -609,6 +650,9 @@ export default function Markup() {
             </Button>
           }
         >
+          <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
+            Нархи дастӣ аз фоизи наценка болотар меистад. Барои баргаштан ба ҳисобкунии автоматӣ майдонро холӣ карда, «Сабт»-ро пахш кунед.
+          </p>
           <div className="mb-3 flex flex-wrap items-end gap-2">
             <Field
               label="Фоизи иловагии бозӣ, %"
@@ -655,6 +699,7 @@ export default function Markup() {
                   <th className={TH_R}>Фоизи иловагӣ</th>
                   <th className={TH}>Манбаъ</th>
                   <th className={TH_R}>Фоизи махсус</th>
+                  <th className={TH_R}>Нархи дастӣ</th>
                   <th className={TH_R}>Фурӯш</th>
                   <th className={TH_R}>Фоида</th>
                   <th className={TH_R}></th>
@@ -700,6 +745,33 @@ export default function Markup() {
                           if (v !== cur) void setProduct(p.id, v);
                         }}
                       />
+                    </td>
+                    <td className={TD}>
+                      <div className="flex min-w-[180px] items-center justify-end gap-1">
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          aria-label={`Нархи дастии ${p.name}`}
+                          className="input w-28 px-2 py-1 text-right"
+                          value={manualDrafts[p.id] ?? ""}
+                          placeholder="—"
+                          onChange={(e) =>
+                            setManualDrafts((drafts) => ({
+                              ...drafts,
+                              [p.id]: e.target.value,
+                            }))
+                          }
+                        />
+                        <Button
+                          variant="secondary"
+                          loading={busy === `manual-${p.id}`}
+                          onClick={() => void setManualPrice(p.id)}
+                        >
+                          Сабт
+                        </Button>
+                      </div>
+                      {p.manual_override && <span className="ad-pill mt-1">Дастӣ</span>}
                     </td>
                     <td className={`${TD} text-right font-semibold tabular-nums`}>
                       {money(p.price_tjs)}

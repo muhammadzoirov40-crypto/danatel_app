@@ -32,6 +32,12 @@ class ScopeMarkupIn(BaseModel):
     apply: bool = False
 
 
+class ManualPriceIn(BaseModel):
+    """Нархи дастии як маҳсулот; None override-ро хомӯш мекунад."""
+
+    price_tjs: float | None = Field(None, gt=0)
+
+
 class PriceCalculateIn(BaseModel):
     """Параметрҳои пешнамоиш; ин endpoint ба база нарх намесабзонад."""
 
@@ -447,6 +453,69 @@ def set_product_markup(product_id: int, payload: ScopeMarkupIn, db: Session = De
     return result
 
 
+@router.put("/product/{product_id}/manual-price")
+def set_manual_product_price(
+    product_id: int,
+    payload: ManualPriceIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    """Нархи як маҳсулотро дастӣ мегузорад ё override-и онро хомӯш мекунад."""
+    product = db.get(Product, product_id)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Маҳсулот ёфт нашуд")
+
+    rule = db.scalars(select(PricingRule).where(
+        PricingRule.product_id == product_id,
+        PricingRule.game_id.is_(None),
+        PricingRule.provider.is_(None),
+    )).first()
+    if rule is None:
+        rule = PricingRule(product_id=product_id)
+        db.add(rule)
+
+    old_price = float(product.price_tjs or 0)
+    if payload.price_tjs is None:
+        rule.manual_price_tjs = None
+        rule.manual_override = False
+        game = db.get(Game, product.game_id)
+        settings = get_settings(db)
+        next_price = calc_retail(float(product.cost_tjs or 0), effective_markup_percent(product, game, float(settings.markup_percent or 0))) if float(product.cost_tjs or 0) > 0 else old_price
+        reason = "manual_clear"
+    else:
+        next_price = round(float(payload.price_tjs), 2)
+        rule.manual_price_tjs = next_price
+        rule.manual_override = True
+        reason = "manual"
+
+    product.price_tjs = next_price
+    db.flush()
+    if abs(old_price - next_price) >= 0.001:
+        db.add(PricingChange(
+            batch_id=uuid4().hex,
+            product_id=product.id,
+            old_price_tjs=old_price,
+            new_price_tjs=next_price,
+            purchase_tjs=float(product.cost_tjs or 0) if product.cost_tjs else None,
+            reason=reason,
+            admin_id=admin.id,
+        ))
+    db.add(AuditLog(
+        admin_id=admin.id,
+        action="pricing_manual_price_set",
+        entity="product",
+        entity_id=str(product_id),
+        details=f"{old_price} -> {next_price}; override={rule.manual_override}",
+    ))
+    db.commit()
+    return {
+        "ok": True,
+        "product_id": product_id,
+        "price_tjs": next_price,
+        "manual_override": bool(rule.manual_override),
+    }
+
+
 @router.post("/preview")
 def preview_markup(payload: dict, db: Session = Depends(get_db)):
     scope = str(payload.get("scope") or "global")
@@ -476,9 +545,9 @@ def calculate_markup(payload: PriceCalculateIn):
     return {
         "ok": True,
         "price_tjs": float(result.price_tjs),
-        "purchase_tjs": float(result.purchase_tjs),
-        "margin_tjs": float(result.margin_tjs),
-        "margin_percent": float(result.margin_percent),
+        "purchase_tjs": float(result.purchase_tjs) if result.purchase_tjs is not None else None,
+        "margin_tjs": float(result.margin_tjs) if result.margin_tjs is not None else None,
+        "margin_percent": float(result.margin_percent) if result.margin_percent is not None else None,
         "formula": result.formula,
         "overridden": result.overridden,
     }
@@ -515,15 +584,24 @@ def markup_products(game_id: int = Query(...), db: Session = Depends(get_db)):
     items = []
     for p in products:
         cost = float(p.cost_tjs or 0)
+        product_rule = db.scalars(select(PricingRule).where(
+            PricingRule.product_id == p.id,
+            PricingRule.game_id.is_(None),
+            PricingRule.provider.is_(None),
+        )).first()
         pct = effective_markup_percent(p, game, float(s.markup_percent or 0))
-        retail = calc_retail(cost, pct) if cost > 0 else float(p.price_tjs or 0)
+        manual_override = bool(product_rule and product_rule.manual_override and product_rule.manual_price_tjs is not None)
+        manual_price = float(product_rule.manual_price_tjs) if manual_override else None
+        retail = manual_price if manual_price is not None else (calc_retail(cost, pct) if cost > 0 else float(p.price_tjs or 0))
         profit = round(retail - cost, 2) if cost > 0 else None
-        src = "product" if p.markup_percent is not None else ("game" if game.markup_percent is not None else "global")
+        src = "manual" if manual_override else ("product" if p.markup_percent is not None else ("game" if game.markup_percent is not None else "global"))
         items.append({
             "id": p.id, "name": p.name_tj, "sku": p.sku, "provider": p.provider, "is_active": p.is_active,
-            "amount": p.amount, "cost_tjs": round(cost, 2), "price_tjs": round(float(p.price_tjs or 0), 2),
+            "amount": p.amount, "cost_tjs": round(cost, 2), "price_tjs": round(retail, 2),
             "effective_markup_percent": pct, "markup_source": src,
             "product_markup_percent": float(p.markup_percent) if p.markup_percent is not None else None,
+            "manual_price_tjs": manual_price,
+            "manual_override": manual_override,
             "profit_tjs": profit, "below_cost": (cost > 0 and retail < cost),
         })
     return {"game": {"id": game.id, "slug": game.slug, "name": game.name_tj,

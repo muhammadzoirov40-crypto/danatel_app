@@ -815,6 +815,11 @@ export const api = {
     request<any>(`/admin/markup/game/${gameId}`, { method: "PUT", body: JSON.stringify(payload) }),
   markupSetProduct: (productId: number, payload: { percent: number | null; apply?: boolean }) =>
     request<any>(`/admin/markup/product/${productId}`, { method: "PUT", body: JSON.stringify(payload) }),
+  pricingSetManualPrice: (productId: number, priceTjs: number | null) =>
+    request<any>(`/admin/markup/product/${productId}/manual-price`, {
+      method: "PUT",
+      body: JSON.stringify({ price_tjs: priceTjs }),
+    }),
   markupPreview: (payload: { scope: "global"|"game"|"product"; scope_id?: number|null; percent: number|null }) =>
     request<any>("/admin/markup/preview", { method: "POST", body: JSON.stringify(payload) }),
   markupRecalc: (gameId?: number) =>
