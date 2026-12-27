@@ -304,6 +304,8 @@ export default function Markup() {
 
   const money = (v: number | null | undefined) =>
     v === null || v === undefined ? "—" : Number(v).toFixed(2);
+  const sourceLabel = (source: string) =>
+    ({ product: "Маҳсулот", game: "Бозӣ", global: "Умумӣ" }[source] ?? source);
 
   return (
     <div className="space-y-4">
@@ -325,6 +327,27 @@ export default function Markup() {
           {msg}
         </div>
       )}
+
+      <div
+        role="note"
+        className="rounded-2xl border px-4 py-4 text-sm"
+        style={{
+          background: "var(--ad-card)",
+          borderColor: "var(--ad-border)",
+          color: "var(--ad-text)",
+        }}
+      >
+        <h2 className="mb-2 text-base font-semibold">Чӣ тавр нарх ҳисоб мешавад?</h2>
+        <ol className="list-decimal space-y-1 pl-5" style={{ color: "var(--ad-muted)" }}>
+          <li><b style={{ color: "var(--ad-text)" }}>Нархи харид</b> — нархи таъминкунанда дар майдони «Харид».</li>
+          <li><b style={{ color: "var(--ad-text)" }}>Наценка</b> — аввал барои маҳсулот, баъд барои бозӣ, баъд қоидаи умумӣ.</li>
+          <li><b style={{ color: "var(--ad-text)" }}>Нархи фурӯш</b> — нархи харид × (1 + наценка / 100).</li>
+        </ol>
+        <p className="mt-2 text-xs" style={{ color: "var(--ad-muted)" }}>
+          «Пешнамоиш» танҳо натиҷаро нишон медиҳад. «Сабт ва татбиқ» нархро барои маҳсулоти фаъол иваз мекунад.
+          Фармоишҳои қаблӣ тағйир намеёбанд.
+        </p>
+      </div>
 
       {/* ── 1. УМУМӢ + тугмаҳои асосӣ ───────────────────────── */}
       <SectionCard
@@ -363,14 +386,14 @@ export default function Markup() {
             loading={busy === "global"}
             onClick={() => void applyGlobal()}
           >
-            Сабт ва ҳисоб кардан
+            Сабт ва татбиқ кардан
           </Button>
           <Button
             icon={Eye}
             loading={busy === "preview-g"}
             onClick={() => void previewGlobal()}
           >
-            Пешнамоиш
+            Танҳо пешнамоиш
           </Button>
           <Button variant="ghost" onClick={() => setGlobalInput("0")}>
             0%
@@ -390,7 +413,7 @@ export default function Markup() {
             loading={busy === "recalc"}
             onClick={() => void recalcAll()}
           >
-            Ҳисоби дубораи нархҳо
+            Аз нав ҳисоб кардани ҳамаи нархҳо
           </Button>
           <Button
             variant="ghost"
@@ -616,7 +639,7 @@ export default function Markup() {
               loading={busy === "preview-game"}
               onClick={() => void previewGame()}
             >
-              Пешнамоиш
+              Танҳо пешнамоиш
             </Button>
           </div>
 
@@ -658,7 +681,7 @@ export default function Markup() {
                       {p.effective_markup_percent}%
                     </td>
                     <td className={TD}>
-                      <span className="ad-pill">{p.markup_source}</span>
+                      <span className="ad-pill">{sourceLabel(p.markup_source)}</span>
                     </td>
                     <td className={`${TD} text-right`}>
                       <input
