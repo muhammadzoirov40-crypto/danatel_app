@@ -56,3 +56,5 @@
 Применить правила из `docs/deploy-notes.md` для nginx/CDN и проверить заголовки `sw.js`,
 `index.html`, `version.json` через `curl -I`. Хешированные `assets/` должны иметь
 `immutable`.
+
+Дополнительная проверка live 27.12.2026 выявила, что production всё ещё отдаёт старый `donatshop-v44`, `sw.js` имеет `Cache-Control: max-age=86400`, а `/version.json` отвечает `404`. В source добавлен `donatshop-v46`, timeout навигации 8 секунд и timeout проверки версии 5 секунд. Для фактического исправления live-сайта нужно развернуть этот build и применить заголовки из `docs/deploy-notes.md`.
