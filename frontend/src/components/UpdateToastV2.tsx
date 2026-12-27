@@ -79,8 +79,10 @@ export default function UpdateToastV2() {
       return;
     }
     firstInspection.current = false;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 5000);
     try {
-      const response = await fetch(`/version.json?_=${Date.now()}`, { cache: "no-store" });
+      const response = await fetch(`/version.json?_=${Date.now()}`, { cache: "no-store", signal: controller.signal });
       if (!response.ok) return;
       const data = await response.json() as { build?: string };
       if (!data.build || data.build === "dev" || data.build === current) {
@@ -92,6 +94,8 @@ export default function UpdateToastV2() {
       setState("available");
     } catch {
       // Offline: баннер нишон дода намешавад ва навсозӣ ба корбар халал намерасонад.
+    } finally {
+      window.clearTimeout(timeoutId);
     }
   }, [markReady, pathname]);
 
@@ -112,7 +116,7 @@ export default function UpdateToastV2() {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setState("idle"); };
     if ("serviceWorker" in navigator && window.isSecureContext) {
       navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
-      navigator.serviceWorker.register("/sw.js?rev=45", { scope: "/", updateViaCache: "none" })
+      navigator.serviceWorker.register("/sw.js?rev=46", { scope: "/", updateViaCache: "none" })
         .then((reg) => {
           if (disposed) return;
           registrationRef.current = reg;

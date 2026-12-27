@@ -11,7 +11,8 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v45"; // v45: waiting-worker update flow
+const CACHE = "donatshop-v46"; // v46: waiting-worker flow + bounded navigation
+const NAVIGATION_TIMEOUT_MS = 8000;
 // v31 (03.12.2026): BonusCard redesign + game toggle. v1–v19 пок мешаванд
 // (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
@@ -63,7 +64,13 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       (async () => {
         try {
-          const res = await fetch(req);
+          // A hung connection must not keep the first paint in a permanent
+          // loading state. Prefer the fresh network response, but fall back
+          // to the last known shell after a bounded timeout.
+          const timeout = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error("navigation timeout")), NAVIGATION_TIMEOUT_MS);
+          });
+          const res = await Promise.race([fetch(req), timeout]);
           if (res.ok) {
             const c = await caches.open(CACHE);
             await c.put("/", res.clone()).catch(() => {});
