@@ -1070,6 +1070,57 @@ class MarkupHistory(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class PricingRule(Base):
+    """Қоидаи иерархии нархгузорӣ (provider → game → product).
+
+    Сатрҳои ин ҷадвал конфигуратсияанд; худ аз худ нархи маҳсулотро дигар
+    намекунанд. Татбиқ танҳо бо амали алоҳидаи админ иҷозат дода мешавад.
+    """
+
+    __tablename__ = "pricing_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    provider: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    game_id: Mapped[int | None] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), nullable=True, index=True)
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=True, index=True)
+    purchase_currency: Mapped[str] = mapped_column(String(8), default="TJS", server_default=text("'TJS'"))
+    exchange_rate: Mapped[float | None] = mapped_column(Numeric(14, 6), nullable=True)
+    exchange_rate_source: Mapped[str] = mapped_column(String(32), default="manual", server_default=text("'manual'"))
+    markup_percent: Mapped[float] = mapped_column(Numeric(8, 2), default=0, server_default=text("0"))
+    markup_fixed_tjs: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default=text("0"))
+    rounding_step: Mapped[str] = mapped_column(String(8), default="0.01", server_default=text("'0.01'"))
+    rounding_mode: Mapped[str] = mapped_column(String(12), default="nearest", server_default=text("'nearest'"))
+    min_price_tjs: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    min_margin_percent: Mapped[float | None] = mapped_column(Numeric(8, 2), nullable=True)
+    manual_price_tjs: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    manual_override: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    auto_mode: Mapped[str] = mapped_column(String(16), default="off", server_default=text("'off'"))
+    schedule_minutes: Mapped[int] = mapped_column(Integer, default=60, server_default=text("60"))
+    change_threshold_percent: Mapped[float] = mapped_column(Numeric(8, 2), default=20, server_default=text("20"))
+    daily_apply_limit: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    updated_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, onupdate=func.now())
+
+
+class PricingChange(Base):
+    """Журнали тағйири воқеии нарх барои rollback-и амали охирин."""
+
+    __tablename__ = "pricing_changes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    batch_id: Mapped[str] = mapped_column(String(64), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), index=True)
+    old_price_tjs: Mapped[float] = mapped_column(Numeric(12, 2))
+    new_price_tjs: Mapped[float] = mapped_column(Numeric(12, 2))
+    purchase_tjs: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    exchange_rate: Mapped[float | None] = mapped_column(Numeric(14, 6), nullable=True)
+    reason: Mapped[str] = mapped_column(String(24), default="manual", server_default=text("'manual'"))
+    rolled_back: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    admin_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class AluSettings(Base):
     """Танзимоти ягона (як сатр, id=1) барои синхрони каталоги ALU.
 

@@ -2,13 +2,15 @@
 """📈 Идоракунии наценка (global / game / product) + пешнамоиш + таърих."""
 from __future__ import annotations
 
+from uuid import uuid4
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditLog, Game, MarkupHistory, Product, User
+from app.models import AuditLog, Game, MarkupHistory, PricingChange, PricingRule, Product, User
 from app.security import require_admin
 from app.services.markup import (
     calc_retail, effective_markup_percent, get_settings, log_markup_change, preview_changes, recalc_all,
@@ -42,6 +44,168 @@ class PriceCalculateIn(BaseModel):
     min_margin_percent: float | None = Field(None, ge=-100, le=1000)
     manual_price_tjs: float | None = Field(None, gt=0)
     beautiful_ending: float | None = Field(None, ge=0, lt=1)
+
+
+class PricingRuleIn(BaseModel):
+    provider: str | None = None
+    game_id: int | None = None
+    product_id: int | None = None
+    purchase_currency: str = Field("TJS", min_length=3, max_length=8)
+    exchange_rate: float | None = Field(None, gt=0)
+    exchange_rate_source: str = Field("manual", min_length=1, max_length=32)
+    markup_percent: float = Field(0, ge=-100, le=1000)
+    markup_fixed_tjs: float = Field(0, ge=-1000000, le=1000000)
+    rounding_step: str = "0.01"
+    rounding_mode: str = "nearest"
+    min_price_tjs: float | None = Field(None, ge=0)
+    min_margin_percent: float | None = Field(None, ge=-100, le=1000)
+    manual_price_tjs: float | None = Field(None, gt=0)
+    manual_override: bool = False
+    auto_mode: str = Field("off", pattern="^(off|notify|auto)$")
+    schedule_minutes: int = Field(60, ge=5, le=10080)
+    change_threshold_percent: float = Field(20, ge=0, le=1000)
+    daily_apply_limit: int = Field(1, ge=0, le=1000)
+
+
+class ApplySelectedIn(BaseModel):
+    product_ids: list[int] = Field(..., min_length=1, max_length=500)
+    confirm: bool = False
+    reason: str = Field("manual", min_length=1, max_length=24)
+
+
+def _rule_scope(rule: PricingRule) -> str:
+    if rule.product_id is not None:
+        return "product"
+    if rule.game_id is not None:
+        return "game"
+    if rule.provider:
+        return "provider"
+    return "global"
+
+
+def _rule_for(db: Session, product: Product) -> PricingRule | None:
+    """Қоидаи дорои афзалияти product → game → provider → global."""
+    q = select(PricingRule).where(
+        or_(PricingRule.product_id == product.id,
+            PricingRule.game_id == product.game_id,
+            PricingRule.provider == (product.provider or ""),
+            (PricingRule.product_id.is_(None) & PricingRule.game_id.is_(None) & PricingRule.provider.is_(None)))
+    )
+    rules = db.scalars(q).all()
+    rank = {"product": 4, "game": 3, "provider": 2, "global": 1}
+    matching = [r for r in rules if (
+        (r.product_id == product.id) or
+        (r.product_id is None and r.game_id == product.game_id) or
+        (r.product_id is None and r.game_id is None and r.provider == (product.provider or "")) or
+        (r.product_id is None and r.game_id is None and r.provider in (None, ""))
+    )]
+    return max(matching, key=lambda r: rank[_rule_scope(r)], default=None)
+
+
+def _rule_to_dict(rule: PricingRule) -> dict:
+    return {c: getattr(rule, c) for c in (
+        "id", "provider", "game_id", "product_id", "purchase_currency", "exchange_rate",
+        "exchange_rate_source", "markup_percent", "markup_fixed_tjs", "rounding_step",
+        "rounding_mode", "min_price_tjs", "min_margin_percent", "manual_price_tjs",
+        "manual_override", "auto_mode", "schedule_minutes", "change_threshold_percent",
+        "daily_apply_limit", "updated_by")}
+
+
+@router.get("/rules")
+def pricing_rules(db: Session = Depends(get_db)):
+    return {"items": [_rule_to_dict(r) for r in db.scalars(select(PricingRule).order_by(PricingRule.id)).all()]}
+
+
+@router.put("/rules")
+def upsert_pricing_rule(payload: PricingRuleIn, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    if sum(v is not None for v in (payload.game_id, payload.product_id)) > 1:
+        raise HTTPException(status_code=422, detail="Қоида танҳо барои як сатҳ буда метавонад")
+    if payload.rounding_step not in {"0.01", "0.10", "0.50", "1"}:
+        raise HTTPException(status_code=422, detail="rounding_step нодуруст аст")
+    if payload.rounding_mode not in {"up", "down", "nearest"}:
+        raise HTTPException(status_code=422, detail="rounding_mode нодуруст аст")
+    provider = payload.provider or None
+    q = select(PricingRule)
+    if payload.product_id is not None:
+        q = q.where(PricingRule.product_id == payload.product_id)
+    elif payload.game_id is not None:
+        q = q.where(PricingRule.product_id.is_(None), PricingRule.game_id == payload.game_id)
+    elif provider:
+        q = q.where(PricingRule.product_id.is_(None), PricingRule.game_id.is_(None), PricingRule.provider == provider)
+    else:
+        q = q.where(PricingRule.product_id.is_(None), PricingRule.game_id.is_(None), PricingRule.provider.is_(None))
+    rule = db.scalars(q).first() or PricingRule()
+    db.add(rule)
+    for key, value in payload.model_dump().items():
+        setattr(rule, key, value or None if key == "provider" else value)
+    rule.updated_by = admin.id
+    db.add(AuditLog(admin_id=admin.id, action="pricing_rule_upsert", entity="pricing_rule", entity_id=str(rule.id or "new"), details=_rule_scope(rule)))
+    db.commit()
+    db.refresh(rule)
+    return {"ok": True, "rule": _rule_to_dict(rule)}
+
+
+def _calculate_product(db: Session, product: Product):
+    rule = _rule_for(db, product)
+    if rule is None:
+        return None, "missing_rule"
+    result = calculate_price(
+        purchase=float(product.cost_tjs or 0), rate=float(rule.exchange_rate or 0),
+        markup_percent=float(rule.markup_percent or 0), markup_fixed_tjs=float(rule.markup_fixed_tjs or 0),
+        rounding=rule.rounding_step, rounding_mode=rule.rounding_mode,
+        min_price_tjs=rule.min_price_tjs, min_margin_percent=rule.min_margin_percent,
+        manual_price_tjs=rule.manual_price_tjs if rule.manual_override else None,
+    )
+    return result, rule
+
+
+@router.post("/apply-selected")
+def apply_selected_prices(payload: ApplySelectedIn, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Барои татбиқ confirm=true лозим аст")
+    products = db.scalars(select(Product).where(Product.id.in_(payload.product_ids))).all()
+    if len(products) != len(set(payload.product_ids)):
+        raise HTTPException(status_code=404, detail="Як маҳсулот ёфт нашуд")
+    calculations = []
+    for product in products:
+        result, rule = _calculate_product(db, product)
+        if not result or not result.ok:
+            db.rollback()
+            raise HTTPException(status_code=422, detail=f"Маҳсулоти {product.id}: {getattr(result, 'error', rule)}")
+        calculations.append((product, result, float(product.price_tjs or 0), rule))
+    batch_id = uuid4().hex
+    changed = 0
+    for product, result, old, rule in calculations:
+        if abs(old - float(result.price_tjs)) < 0.001:
+            continue
+        product.price_tjs = float(result.price_tjs)
+        changed += 1
+        db.add(PricingChange(batch_id=batch_id, product_id=product.id, old_price_tjs=old,
+                             new_price_tjs=float(result.price_tjs), purchase_tjs=float(result.purchase_tjs),
+                             exchange_rate=float(rule.exchange_rate), reason=payload.reason, admin_id=admin.id))
+    db.add(AuditLog(admin_id=admin.id, action="pricing_apply_selected", entity="product", entity_id=batch_id, details=str(changed)))
+    db.commit()
+    return {"ok": True, "batch_id": batch_id, "changed": changed}
+
+
+@router.post("/rollback-last")
+def rollback_last_prices(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    last = db.scalars(select(PricingChange).where(PricingChange.rolled_back == False).order_by(PricingChange.id.desc()).limit(1)).first()  # noqa: E712
+    if last is None:
+        raise HTTPException(status_code=404, detail="Тағйири қобили баргардондан нест")
+    rows = db.scalars(select(PricingChange).where(PricingChange.batch_id == last.batch_id, PricingChange.rolled_back == False)).all()
+    for row in rows:
+        product = db.get(Product, row.product_id)
+        if product is None or abs(float(product.price_tjs or 0) - float(row.new_price_tjs)) >= 0.001:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="Нархи маҳсулот баъди татбиқ дастӣ тағйир ёфтааст")
+    for row in rows:
+        product = db.get(Product, row.product_id)
+        product.price_tjs = float(row.old_price_tjs)
+        row.rolled_back = True
+    db.add(AuditLog(admin_id=admin.id, action="pricing_rollback", entity="pricing_change", entity_id=last.batch_id, details=str(len(rows))))
+    db.commit()
+    return {"ok": True, "batch_id": last.batch_id, "restored": len(rows)}
 
 
 @router.get("/overview")

@@ -61,6 +61,7 @@ export default function Markup() {
   const [gameName, setGameName] = useState("");
   const [gameMarkup, setGameMarkup] = useState<string>("");
   const [preview, setPreview] = useState<any>(null);
+  const [selectedPreviewIds, setSelectedPreviewIds] = useState<number[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [msg, setMsg] = useState("");
 
@@ -144,6 +145,7 @@ export default function Markup() {
         percent: Number(globalInput),
       });
       setPreview(r);
+      setSelectedPreviewIds((r.items || []).map((item: any) => Number(item.id)));
     } catch (e: any) {
       setError(e?.message || "Хатогӣ рух дод");
     } finally {
@@ -185,6 +187,7 @@ export default function Markup() {
         percent,
       });
       setPreview(r);
+      setSelectedPreviewIds((r.items || []).map((item: any) => Number(item.id)));
     } catch (e: any) {
       setError(e?.message || "Хатогӣ рух дод");
     } finally {
@@ -250,6 +253,42 @@ export default function Markup() {
       if (selectedGame) await loadProducts(selectedGame);
     } catch (e: any) {
       setError(e?.message || "Хатогӣ рух дод");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const applyPreview = async () => {
+    if (!selectedPreviewIds.length) return;
+    if (!window.confirm(`Нархҳои ${selectedPreviewIds.length} маҳсулот татбиқ шаванд? Фармоишҳои қаблӣ тағйир намеёбанд.`)) return;
+    setBusy("apply-preview");
+    setError("");
+    try {
+      const r: any = await api.pricingApplySelected({ product_ids: selectedPreviewIds, confirm: true, reason: "preview" });
+      showMsg(`Нархҳо татбиқ шуданд: ${r?.changed ?? 0}`);
+      setPreview(null);
+      setSelectedPreviewIds([]);
+      await load();
+      if (selectedGame) await loadProducts(selectedGame);
+      await loadHistory();
+    } catch (e: any) {
+      setError(e?.message || "Татбиқи нарх ноком шуд");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const rollbackLast = async () => {
+    if (!window.confirm("Татбиқи охирини нархҳо баргардонда шавад?")) return;
+    setBusy("rollback");
+    try {
+      const r: any = await api.pricingRollbackLast();
+      showMsg(`Охирин татбиқ баргардонда шуд: ${r?.restored ?? 0}`);
+      await load();
+      if (selectedGame) await loadProducts(selectedGame);
+      await loadHistory();
+    } catch (e: any) {
+      setError(e?.message || "Rollback ноком шуд");
     } finally {
       setBusy("");
     }
@@ -345,6 +384,13 @@ export default function Markup() {
           >
             Ҳисоби дубораи нархҳо
           </Button>
+          <Button
+            variant="ghost"
+            loading={busy === "rollback"}
+            onClick={() => void rollbackLast()}
+          >
+            Баргардонидани татбиқи охирин
+          </Button>
         </div>
       </SectionCard>
 
@@ -355,9 +401,14 @@ export default function Markup() {
           title={`Пешнамоиш (${preview.scope})`}
           count={preview.changed ?? 0}
           action={
-            <Button variant="ghost" onClick={() => setPreview(null)}>
-              Пӯшидан
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" loading={busy === "apply-preview"} disabled={!selectedPreviewIds.length} onClick={() => void applyPreview()}>
+                Татбиқи интихобшуда ({selectedPreviewIds.length})
+              </Button>
+              <Button variant="ghost" onClick={() => { setPreview(null); setSelectedPreviewIds([]); }}>
+                Пӯшидан
+              </Button>
+            </div>
           }
         >
           <div
@@ -383,6 +434,7 @@ export default function Markup() {
                 style={{ background: "var(--ad-canvas)", color: "var(--ad-muted)" }}
               >
                 <tr>
+                  <th className={TH}></th>
                   <th className={TH}>ID</th>
                   <th className={TH}>Маҳсулот</th>
                   <th className={TH_R}>Харид</th>
@@ -401,6 +453,16 @@ export default function Markup() {
                       it.below_cost ? { color: "var(--ad-danger)" } : undefined
                     }
                   >
+                    <td className={TD}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Интихоби ${it.name}`}
+                        checked={selectedPreviewIds.includes(Number(it.id))}
+                        onChange={() => setSelectedPreviewIds((ids) => ids.includes(Number(it.id))
+                          ? ids.filter((id) => id !== Number(it.id))
+                          : [...ids, Number(it.id)])}
+                      />
+                    </td>
                     <td className={`${TD} font-mono`}>{it.id}</td>
                     <td className={TD}>{it.name}</td>
                     <td className={`${TD} text-right tabular-nums`}>{money(it.cost_tjs)}</td>

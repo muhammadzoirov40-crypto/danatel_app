@@ -821,6 +821,15 @@ export const api = {
     request<any>(`/admin/markup/recalc${gameId ? `?game_id=${gameId}` : ""}`, { method: "POST" }),
   markupHistory: () => request<any>("/admin/markup/history"),
   markupProducts: (gameId: number) => request<any>(`/admin/markup/products?game_id=${gameId}`),
+  pricingRules: () => request<any>("/admin/markup/rules"),
+  pricingUpsertRule: (payload: unknown) =>
+    request<any>("/admin/markup/rules", { method: "PUT", body: JSON.stringify(payload) }),
+  pricingCalculate: (payload: unknown) =>
+    request<any>("/admin/markup/calculate", { method: "POST", body: JSON.stringify(payload) }),
+  pricingApplySelected: (payload: { product_ids: number[]; confirm: boolean; reason?: string }) =>
+    request<any>("/admin/markup/apply-selected", { method: "POST", body: JSON.stringify(payload) }),
+  pricingRollbackLast: () =>
+    request<any>("/admin/markup/rollback-last", { method: "POST" }),
   flCatalog: () => request<FirelootCatalog>("/admin/fireloot/catalog"),
   flSync: () =>
     request<{ created: number; adopted: number; attached: number }>(
