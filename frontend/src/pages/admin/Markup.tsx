@@ -124,8 +124,8 @@ export default function Markup() {
     setError("");
     try {
       const percent = Number(globalInput);
-      const r: any = await api.markupSetGlobal({ percent, apply: true });
-      showMsg(`Умумӣ ${percent}% — аз нав ҳисоб шуд: ${r?.recalc?.changed ?? 0}`);
+      await api.markupSetGlobal({ percent, apply: false });
+      showMsg(`Қоидаи умумии ${percent}% сабт шуд. Нархи фурӯш тағйир наёфт; пешнамоишро санҷед.`);
       await load();
       if (selectedGame) await loadProducts(selectedGame);
       await loadHistory();
@@ -157,12 +157,12 @@ export default function Markup() {
     setError("");
     try {
       const percent = gameMarkup === "" ? null : Number(gameMarkup);
-      const r: any = await api.markupSetGame(selectedGame, {
+      await api.markupSetGame(selectedGame, {
         percent,
-        apply: true,
+        apply: false,
       });
       showMsg(
-        `Фоизи иловагии бозӣ: ${percent ?? "умумӣ"} — аз нав ҳисоб шуд: ${r?.recalc?.changed ?? 0}`,
+        `Қоидаи бозӣ сабт шуд. Нархи фурӯш тағйир наёфт; пешнамоишро санҷед.`,
       );
       await load();
       await loadProducts(selectedGame);
@@ -196,11 +196,11 @@ export default function Markup() {
     if (!selectedGame) return;
     setBusy("reset-game");
     try {
-      const r: any = await api.markupSetGame(selectedGame, {
+      await api.markupSetGame(selectedGame, {
         percent: null,
-        apply: true,
+        apply: false,
       });
-      showMsg(`Фоизи умумӣ барқарор шуд — аз нав ҳисоб шуд: ${r?.recalc?.changed ?? 0}`);
+      showMsg(`Қоидаи бозӣ ба фоизи умумӣ баргашт. Нархи фурӯш тағйир наёфт.`);
       await load();
       await loadProducts(selectedGame);
       await loadHistory();
@@ -215,7 +215,7 @@ export default function Markup() {
     setError("");
     try {
       const percent = val === "" ? null : Number(val);
-      await api.markupSetProduct(pid, { percent, apply: true });
+      await api.markupSetProduct(pid, { percent, apply: false });
       if (selectedGame) await loadProducts(selectedGame);
       await load();
       await loadHistory();
@@ -240,6 +240,7 @@ export default function Markup() {
 
   /** ♻️ Аз нав ҳисоб кардани ҳамаи нархҳо аз рӯи фоизи иловагӣи кунунӣ. */
   const recalcAll = async () => {
+    if (!window.confirm("Нархҳои ҳамаи маҳсулоти дорои нархи харид аз нав ҳисоб шаванд? Фармоишҳои қаблӣ тағйир намеёбанд.")) return;
     setBusy("recalc");
     setError("");
     try {

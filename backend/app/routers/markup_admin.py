@@ -13,18 +13,35 @@ from app.security import require_admin
 from app.services.markup import (
     calc_retail, effective_markup_percent, get_settings, log_markup_change, preview_changes, recalc_all,
 )
+from app.services.pricing_engine import calculate_price
 
 router = APIRouter(prefix="/api/admin/markup", tags=["admin-markup"], dependencies=[Depends(require_admin)])
 
 
 class GlobalMarkupIn(BaseModel):
     percent: float = Field(..., ge=-95, le=1000)
-    apply: bool = True
+    # Тағйири қоида танҳо пешнамоиш/танзим аст; татбиқи нарх амали алоҳида мебошад.
+    apply: bool = False
 
 
 class ScopeMarkupIn(BaseModel):
     percent: float | None = Field(None, ge=-95, le=1000)
-    apply: bool = True
+    apply: bool = False
+
+
+class PriceCalculateIn(BaseModel):
+    """Параметрҳои пешнамоиш; ин endpoint ба база нарх намесабзонад."""
+
+    purchase: float | None = Field(None, gt=0)
+    rate: float | None = Field(None, gt=0)
+    markup_percent: float = Field(0, ge=-100, le=1000)
+    markup_fixed_tjs: float = Field(0, ge=-1000000, le=1000000)
+    rounding: str = "0.01"
+    rounding_mode: str = "nearest"
+    min_price_tjs: float | None = Field(None, ge=0)
+    min_margin_percent: float | None = Field(None, ge=-100, le=1000)
+    manual_price_tjs: float | None = Field(None, gt=0)
+    beautiful_ending: float | None = Field(None, ge=0, lt=1)
 
 
 @router.get("/overview")
@@ -126,6 +143,27 @@ def preview_markup(payload: dict, db: Session = Depends(get_db)):
     res = preview_changes(db, scope=scope, scope_id=int(scope_id) if scope_id is not None else None, new_percent=new_percent)
     db.rollback()
     return res
+
+
+@router.post("/calculate")
+def calculate_markup(payload: PriceCalculateIn):
+    """Ҳисоби муфассали пешнамоиш бе тағйири нарх ё журнал."""
+    result = calculate_price(**payload.model_dump())
+    if not result.ok:
+        return {
+            "ok": False,
+            "error": result.error,
+            "formula": result.formula,
+        }
+    return {
+        "ok": True,
+        "price_tjs": float(result.price_tjs),
+        "purchase_tjs": float(result.purchase_tjs),
+        "margin_tjs": float(result.margin_tjs),
+        "margin_percent": float(result.margin_percent),
+        "formula": result.formula,
+        "overridden": result.overridden,
+    }
 
 
 @router.post("/recalc")
