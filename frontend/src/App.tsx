@@ -14,7 +14,7 @@ import ScrollProgress from "./components/ScrollProgress";
 
 import Footer from "./components/Footer";
 
-import UpdateToast from "./components/UpdateToast";
+import UpdateToast from "./components/UpdateToastV2";
 import WinterTheme from "./components/winter/WinterTheme";
 import Home from "./pages/Home";
 import { getRouteLayout } from "./routeConfig";
@@ -206,7 +206,7 @@ export default function App() {
       // бе try/catch эффект мекушад → React тамоми саҳифаро мебарорад.
       if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
       navigator.serviceWorker
-        .register("/sw.js?rev=43", { scope: "/", updateViaCache: "none" })
+        .register("/sw.js?rev=45", { scope: "/", updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           /* иҷозати насб додан нашуд → бе PWA ҳам кор мекунад */

@@ -4581,3 +4581,15 @@ html[data-anim="off"] .row-reveal {
   transition: none;
   transition-delay: 0ms;
 }
+@keyframes update-toast-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.update-toast {
+  animation: update-toast-in 220ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-toast { animation: none; }
+}

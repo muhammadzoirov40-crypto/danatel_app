@@ -11,7 +11,7 @@
  * ⚠️ cache-и HTML ҳамеша ПАС аз кӯшиши network навишта мешавад →
  *    ҳеҷ гоҳ версияи куҳна ҳангоми пайвастагӣ намерасад.
  */
-const CACHE = "donatshop-v44"; // v44: pricing deployment and stale-cache recovery
+const CACHE = "donatshop-v45"; // v45: waiting-worker update flow
 // v31 (03.12.2026): BonusCard redesign + game toggle. v1–v19 пок мешаванд
 // (activate: ҳамаи калидҳои ғайри CACHE).
 const STATIC = [
@@ -27,7 +27,14 @@ const STATIC = [
 ];
 
 self.addEventListener("install", () => {
-  self.skipWaiting(); // фаъол шудан бе бастани табҳои кушода
+  // Нав worker қасдан waiting мемонад. UpdateToast танҳо баъди пахши
+  // «Ҳозир нав кунед» SKIP_WAITING мефиристад.
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (e) => {

@@ -399,6 +399,10 @@ likesDailyNote: "Ба як ID дар 24 соат танҳо 1 маротиба �
   receiptTimeUp: "Вақт гузашт — равон кардан ҳанӯз мумкин аст",
   updateAvailable: "Версияи нав мавҷуд аст — саҳифа нав мешавад…",
   updateNow: "Ҳозир нав кунед",
+  updateSubtitle: "Барои нав кардан тугмаро пахш кунед",
+  updateApplying: "Нав шуда истодааст…",
+  updateRetry: "Дубора кӯшиш кунед",
+  updateLater: "Баъдтар",
   // ========================== 😶 FACE AUTHENTICATION ==========================
   faceLoginBtn: "Вуруд бо чеҳра",
   faceOr: "Ё",
@@ -1195,6 +1199,10 @@ likesDailyNote: "На один ID — только 1 раз в 24 часа. Ес
   receiptTimeUp: "Время вышло — отправить чек всё ещё можно",
   updateAvailable: "Новая версия — страница обновится…",
   updateNow: "Обновить",
+  updateSubtitle: "Нажмите кнопку, чтобы обновить",
+  updateApplying: "Обновление…",
+  updateRetry: "Повторить",
+  updateLater: "Позже",
   // ========================== 😶 FACE AUTHENTICATION ==========================
   faceLoginBtn: "Вход по лицу",
   faceOr: "Или",
@@ -1967,6 +1975,10 @@ likesDailyNote: "Each ID can receive likes only once every 24 hours. If this ID 
   receiptTimeUp: "Time is up — you can still send the receipt",
   updateAvailable: "New version — the page will refresh…",
   updateNow: "Update now",
+  updateSubtitle: "Press the button to update",
+  updateApplying: "Updating…",
+  updateRetry: "Try again",
+  updateLater: "Later",
   // ========================== 😶 FACE AUTHENTICATION ==========================
   faceLoginBtn: "Sign in with face",
   faceOr: "Or",
@@ -2739,6 +2751,10 @@ likesDailyNote: "Bir ID ga 24 soat ichida faqat 1 marta layk keladi. Agar bu ID 
   receiptTimeUp: "Vaqt tugadi — chekni yuborish hali mumkin",
   updateAvailable: "Yangi versiya mavjud — sahifa yangilanmoqda…",
   updateNow: "Hozir yangilang",
+  updateSubtitle: "Yangilash uchun tugmani bosing",
+  updateApplying: "Yangilanmoqda…",
+  updateRetry: "Qayta urinib ko‘ring",
+  updateLater: "Keyinroq",
   // ========================== 😶 FACE AUTHENTICATION ==========================
   faceLoginBtn: "Yuz orqali kirish",
   faceOr: "Yoki",
