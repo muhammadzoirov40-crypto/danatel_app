@@ -830,6 +830,11 @@ export const api = {
     request<any>("/admin/markup/apply-selected", { method: "POST", body: JSON.stringify(payload) }),
   pricingRollbackLast: () =>
     request<any>("/admin/markup/rollback-last", { method: "POST" }),
+  pricingPending: () => request<any>("/admin/markup/pending"),
+  pricingAutoRun: (payload: { provider: string; dry_run?: boolean }) =>
+    request<any>("/admin/markup/auto-run", { method: "POST", body: JSON.stringify(payload) }),
+  pricingApplyPending: (payload: { pending_ids: number[]; confirm: boolean }) =>
+    request<any>("/admin/markup/pending/apply", { method: "POST", body: JSON.stringify(payload) }),
   flCatalog: () => request<FirelootCatalog>("/admin/fireloot/catalog"),
   flSync: () =>
     request<{ created: number; adopted: number; attached: number }>(

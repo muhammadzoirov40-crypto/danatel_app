@@ -2,6 +2,7 @@
 """📈 Идоракунии наценка (global / game / product) + пешнамоиш + таърих."""
 from __future__ import annotations
 
+import asyncio
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -10,7 +11,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditLog, Game, MarkupHistory, PricingChange, PricingRule, Product, User
+from app.models import AuditLog, Game, MarkupHistory, PricingChange, PricingPending, PricingRule, Product, User
 from app.security import require_admin
 from app.services.markup import (
     calc_retail, effective_markup_percent, get_settings, log_markup_change, preview_changes, recalc_all,
@@ -71,6 +72,19 @@ class ApplySelectedIn(BaseModel):
     product_ids: list[int] = Field(..., min_length=1, max_length=500)
     confirm: bool = False
     reason: str = Field("manual", min_length=1, max_length=24)
+
+
+class AutoRunIn(BaseModel):
+    provider: str = Field(..., min_length=1, max_length=32)
+    dry_run: bool = True
+
+
+class PendingApplyIn(BaseModel):
+    pending_ids: list[int] = Field(..., min_length=1, max_length=500)
+    confirm: bool = False
+
+
+_auto_lock = asyncio.Lock()
 
 
 def _rule_scope(rule: PricingRule) -> str:
@@ -157,6 +171,119 @@ def _calculate_product(db: Session, product: Product):
         manual_price_tjs=rule.manual_price_tjs if rule.manual_override else None,
     )
     return result, rule
+
+
+@router.get("/pending")
+def pricing_pending(db: Session = Depends(get_db)):
+    rows = db.scalars(select(PricingPending).where(PricingPending.status == "pending").order_by(PricingPending.id.desc()).limit(500)).all()
+    return {"items": [{
+        "id": row.id, "product_id": row.product_id, "old_price_tjs": float(row.old_price_tjs),
+        "proposed_price_tjs": float(row.proposed_price_tjs), "purchase_tjs": float(row.purchase_tjs) if row.purchase_tjs is not None else None,
+        "exchange_rate": float(row.exchange_rate) if row.exchange_rate is not None else None,
+        "reason": row.reason, "created_at": row.created_at.isoformat() if row.created_at else None,
+    } for row in rows]}
+
+
+@router.post("/auto-run")
+async def pricing_auto_run(payload: AutoRunIn, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    """Як даври бехатари sync. Пешфарз dry-run аст ва нархро намеёбад."""
+    async with _auto_lock:
+        rule = db.scalars(select(PricingRule).where(
+            PricingRule.provider == payload.provider,
+            PricingRule.product_id.is_(None), PricingRule.game_id.is_(None),
+        ).order_by(PricingRule.id.desc())).first()
+        if rule is None or rule.auto_mode == "off":
+            return {"ok": True, "status": "disabled", "provider": payload.provider, "changed": 0, "pending": 0}
+        if payload.provider != "fireloot":
+            return {"ok": False, "status": "unsupported_provider", "provider": payload.provider, "changed": 0, "pending": 0}
+        from app.routers.lookup import _fireloot
+        if not _fireloot.configured:
+            raise HTTPException(status_code=503, detail="FireLoot API танзим нашудааст")
+        try:
+            catalog = await _fireloot.products()
+        except Exception as exc:  # noqa: BLE001
+            db.rollback()
+            raise HTTPException(status_code=502, detail="FireLoot ҳоло дастрас нест") from exc
+        products = {p.sku: p for p in db.scalars(select(Product).where(Product.sku != ""))}
+        changed = 0
+        pending = 0
+        skipped = 0
+        errors = 0
+        batch_id = uuid4().hex
+        for item in catalog:
+            sku = str(item.get("sku") or "")
+            product = products.get(sku)
+            if product is None or not product.is_active:
+                skipped += 1
+                continue
+            try:
+                purchase_usd = float(item.get("price") or 0)
+            except (TypeError, ValueError):
+                errors += 1
+                continue
+            effective = _rule_for(db, product) or rule
+            result = calculate_price(
+                purchase=purchase_usd, rate=float(effective.exchange_rate or 0),
+                markup_percent=float(effective.markup_percent or 0), markup_fixed_tjs=float(effective.markup_fixed_tjs or 0),
+                rounding=effective.rounding_step, rounding_mode=effective.rounding_mode,
+                min_price_tjs=effective.min_price_tjs, min_margin_percent=effective.min_margin_percent,
+                manual_price_tjs=effective.manual_price_tjs if effective.manual_override else None,
+            )
+            if not result.ok:
+                errors += 1
+                continue
+            old = float(product.price_tjs or 0)
+            new = float(result.price_tjs)
+            delta_pct = abs(new - old) / old * 100 if old else 100.0
+            threshold = float(effective.change_threshold_percent or 20)
+            if payload.dry_run:
+                pending += 1
+                continue
+            if rule.auto_mode == "notify" or delta_pct > threshold:
+                exists = db.scalars(select(PricingPending).where(PricingPending.product_id == product.id, PricingPending.status == "pending")).first()
+                if not exists:
+                    db.add(PricingPending(product_id=product.id, old_price_tjs=old, proposed_price_tjs=new,
+                                          purchase_tjs=float(result.purchase_tjs), exchange_rate=float(effective.exchange_rate),
+                                          reason="dry_run" if payload.dry_run else ("notify" if rule.auto_mode == "notify" else "threshold")))
+                    pending += 1
+                continue
+            product.cost_tjs = float(result.purchase_tjs)
+            product.price_tjs = new
+            db.add(PricingChange(batch_id=batch_id, product_id=product.id, old_price_tjs=old,
+                                 new_price_tjs=new, purchase_tjs=float(result.purchase_tjs),
+                                 exchange_rate=float(effective.exchange_rate), reason="auto", admin_id=admin.id))
+            changed += 1
+        db.add(AuditLog(admin_id=admin.id, action="pricing_auto_run", entity="provider", entity_id=payload.provider,
+                        details=f"changed={changed};pending={pending};errors={errors};dry_run={payload.dry_run}"))
+        db.commit()
+        return {"ok": True, "status": "dry_run" if payload.dry_run else "completed", "provider": payload.provider,
+                "changed": changed, "pending": pending, "skipped": skipped, "errors": errors}
+
+
+@router.post("/pending/apply")
+def apply_pending_prices(payload: PendingApplyIn, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Барои татбиқ confirm=true лозим аст")
+    rows = db.scalars(select(PricingPending).where(PricingPending.id.in_(payload.pending_ids), PricingPending.status == "pending")).all()
+    if len(rows) != len(set(payload.pending_ids)):
+        raise HTTPException(status_code=409, detail="Баъзе pending-ҳо аллакай ҳал шудаанд")
+    batch_id = uuid4().hex
+    for row in rows:
+        product = db.get(Product, row.product_id)
+        if product is None or abs(float(product.price_tjs or 0) - float(row.old_price_tjs)) >= 0.001:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="Нархи маҳсулот пеш аз pending дастӣ тағйир ёфтааст")
+    for row in rows:
+        product = db.get(Product, row.product_id)
+        product.price_tjs = float(row.proposed_price_tjs)
+        db.add(PricingChange(batch_id=batch_id, product_id=product.id, old_price_tjs=float(row.old_price_tjs),
+                             new_price_tjs=float(row.proposed_price_tjs), purchase_tjs=row.purchase_tjs,
+                             exchange_rate=row.exchange_rate, reason="pending", admin_id=admin.id))
+        row.status = "applied"
+        row.resolved_by = admin.id
+    db.add(AuditLog(admin_id=admin.id, action="pricing_pending_apply", entity="pricing_pending", entity_id=batch_id, details=str(len(rows))))
+    db.commit()
+    return {"ok": True, "batch_id": batch_id, "applied": len(rows)}
 
 
 @router.post("/apply-selected")

@@ -1121,6 +1121,24 @@ class PricingChange(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class PricingPending(Base):
+    """Пешниҳоде, ки аз ҳадди муҳофизат гузаштааст ва тасдиқи админ мехоҳад."""
+
+    __tablename__ = "pricing_pending"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), index=True)
+    old_price_tjs: Mapped[float] = mapped_column(Numeric(12, 2))
+    proposed_price_tjs: Mapped[float] = mapped_column(Numeric(12, 2))
+    purchase_tjs: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    exchange_rate: Mapped[float | None] = mapped_column(Numeric(14, 6), nullable=True)
+    reason: Mapped[str] = mapped_column(String(64), default="threshold", server_default=text("'threshold'"))
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    resolved_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
 class AluSettings(Base):
     """Танзимоти ягона (як сатр, id=1) барои синхрони каталоги ALU.
 

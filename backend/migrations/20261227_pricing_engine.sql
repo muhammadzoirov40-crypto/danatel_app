@@ -29,4 +29,14 @@ CREATE TABLE IF NOT EXISTS pricing_changes (
 CREATE INDEX IF NOT EXISTS ix_pricing_changes_batch_id ON pricing_changes(batch_id);
 CREATE INDEX IF NOT EXISTS ix_pricing_changes_product_id ON pricing_changes(product_id);
 
+CREATE TABLE IF NOT EXISTS pricing_pending (
+  id SERIAL PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  old_price_tjs NUMERIC(12,2) NOT NULL, proposed_price_tjs NUMERIC(12,2) NOT NULL,
+  purchase_tjs NUMERIC(12,2), exchange_rate NUMERIC(14,6), reason VARCHAR(64) NOT NULL DEFAULT 'threshold',
+  status VARCHAR(16) NOT NULL DEFAULT 'pending', created_at TIMESTAMP DEFAULT now(),
+  resolved_at TIMESTAMP, resolved_by INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_pricing_pending_product_id ON pricing_pending(product_id);
+CREATE INDEX IF NOT EXISTS ix_pricing_pending_status ON pricing_pending(status);
+
 -- Down migration: 20261227_pricing_engine.down.sql
