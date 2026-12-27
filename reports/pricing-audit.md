@@ -91,3 +91,6 @@ markup_history:
 В текущей ветке добавлены таблицы `pricing_rules` и `pricing_changes` и безопасные
 endpoint-ы для правил, выборочного применения и rollback. Эти таблицы описаны SQL
 migration, но migration в production не запускалась.
+
+Также добавлена таблица `pricing_pending` и защищённый запуск `auto-run` для FireLoot.
+Режим по умолчанию — `off`; изменение выше порога уходит на подтверждение админа.
