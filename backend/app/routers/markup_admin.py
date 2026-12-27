@@ -335,6 +335,33 @@ def rollback_last_prices(db: Session = Depends(get_db), admin: User = Depends(re
     return {"ok": True, "batch_id": last.batch_id, "restored": len(rows)}
 
 
+async def pricing_auto_loop() -> None:
+    """Scheduler-и умумӣ; танҳо ҳангоми PRICING_AUTO_ENABLED=true фаъол мешавад."""
+    from app.config import settings
+    from app.database import SessionLocal
+
+    await asyncio.sleep(90)
+    while True:
+        interval = max(int(getattr(settings, "PRICING_AUTO_INTERVAL_MINUTES", 60) or 60), 5)
+        if getattr(settings, "PRICING_AUTO_ENABLED", False):
+            try:
+                with SessionLocal() as db:
+                    admin = db.scalars(select(User).where(User.is_admin == True).order_by(User.id)).first()  # noqa: E712
+                    providers = db.scalars(select(PricingRule.provider).where(
+                        PricingRule.provider.is_not(None), PricingRule.auto_mode != "off"
+                    ).distinct()).all()
+                if admin:
+                    for provider in providers:
+                        with SessionLocal() as db:
+                            current_admin = db.get(User, admin.id)
+                            if current_admin:
+                                await pricing_auto_run(AutoRunIn(provider=str(provider), dry_run=False), db, current_admin)
+            except Exception:  # noqa: BLE001
+                import logging
+                logging.getLogger("pricing").warning("pricing auto-run ноком шуд", exc_info=True)
+        await asyncio.sleep(interval * 60)
+
+
 @router.get("/overview")
 def markup_overview(db: Session = Depends(get_db)):
     s = get_settings(db)

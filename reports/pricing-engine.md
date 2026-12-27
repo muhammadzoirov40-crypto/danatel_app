@@ -24,6 +24,9 @@ Production deploy не выполнялся.
 порог изменения и режимы `off/notify/auto`. Большие изменения не применяются, а
 попадают в `pricing_pending`; для них есть просмотр и подтверждаемое
 `POST /admin/markup/pending/apply`. По умолчанию правило имеет режим `off`.
+Фоновый scheduler запускается только при `PRICING_AUTO_ENABLED=true`; интервал задаётся
+`PRICING_AUTO_INTERVAL_MINUTES` (по умолчанию 60 минут). Эти переменные в production
+не включались.
 
 ## Кори анҷомшуда
 

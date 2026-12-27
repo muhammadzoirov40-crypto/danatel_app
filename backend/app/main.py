@@ -333,6 +333,14 @@ async def on_startup() -> None:
         asyncio.create_task(alu_sync.alu_sync_loop())
         logger.info("💠 Ҷадвали синхрони ALU оғоз ёфт")
 
+    # 💲 Ҷадвали pricing engine танҳо бо PRICING_AUTO_ENABLED=true.
+    #    Пешфарз хомӯш аст; provider-и off нархро ҳеҷ гоҳ иваз намекунад.
+    if getattr(settings, "PRICING_AUTO_ENABLED", False):
+        from app.routers.markup_admin import pricing_auto_loop
+
+        asyncio.create_task(pricing_auto_loop())
+        logger.info("💲 Ҷадвали auto-update-и нархҳо оғоз ёфт")
+
     # 🎮 Иҷрои худкори фармоишҳои пардохтшуда (FireLoot) + сикли санҷиш.
     #    Агар FIRELOOT_API_KEY набошад — poller худаш хомӯш мемонад.
     if not settings.DISABLE_DELIVERY:

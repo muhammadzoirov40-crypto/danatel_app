@@ -187,6 +187,9 @@ class Settings(BaseSettings):
     DISABLE_CATALOG_SYNC: bool = False
     # 💠 Ҷадвалбандии синхрони ALU (ҳар N соат аз alu_settings.auto_sync_hours)
     DISABLE_ALU_SYNC: bool = False
+    # 💲 Pricing engine auto-run: пешфарз хомӯш, то бе тасдиқ нархи воқеӣ иваз нашавад.
+    PRICING_AUTO_ENABLED: bool = False
+    PRICING_AUTO_INTERVAL_MINUTES: int = 60
     DISABLE_DELIVERY: bool = False
     DISABLE_TELEGRAM: bool = False
     # 📦 Масири файли APK (холӣ → frontend/dist)
