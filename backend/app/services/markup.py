@@ -12,7 +12,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AluSettings, Game, MarkupHistory, Product
+from app.models import AluSettings, Game, MarkupHistory, PricingRule, Product
 
 
 def _q(v: Decimal) -> float:
@@ -70,13 +70,29 @@ def recalc_all(db: Session, *, game_id: int | None = None, product_id: int | Non
     elif game_id is not None:
         q = q.where(Product.game_id == game_id)
     products = db.scalars(q).all()
+    # Нархи дастии маҳсулот бояд аз тағйири фоизи умумӣ ё бозӣ эмин монад.
+    # Override-и дастиро танҳо endpoint-и махсуси маҳсулот тағйир медиҳад.
+    manual_ids = {
+        int(row)
+        for row in db.scalars(
+            select(PricingRule.product_id).where(
+                PricingRule.product_id.is_not(None),
+                PricingRule.manual_override == True,  # noqa: E712
+                PricingRule.manual_price_tjs.is_not(None),
+            )
+        ).all()
+    }
     # preload games
     game_ids = {p.game_id for p in products}
     games = {g.id: g for g in db.scalars(select(Game).where(Game.id.in_(game_ids))).all()} if game_ids else {}
     changed = 0
     skipped_no_cost = 0
+    skipped_manual = 0
     below_cost = 0
     for p in products:
+        if p.id in manual_ids:
+            skipped_manual += 1
+            continue
         cost = float(p.cost_tjs or 0)
         if cost <= 0:
             skipped_no_cost += 1
@@ -92,6 +108,7 @@ def recalc_all(db: Session, *, game_id: int | None = None, product_id: int | Non
         "changed": changed,
         "total": len(products),
         "skipped_no_cost": skipped_no_cost,
+        "skipped_manual": skipped_manual,
         "below_cost": below_cost,
         "global_percent": global_pct,
     }
@@ -108,6 +125,16 @@ def preview_changes(db: Session, *, scope: str, scope_id: int | None, new_percen
     elif scope == "product":
         q = q.where(Product.id == scope_id)
     products = db.scalars(q).all()
+    manual_ids = {
+        int(row)
+        for row in db.scalars(
+            select(PricingRule.product_id).where(
+                PricingRule.product_id.is_not(None),
+                PricingRule.manual_override == True,  # noqa: E712
+                PricingRule.manual_price_tjs.is_not(None),
+            )
+        ).all()
+    }
     game_ids = {p.game_id for p in products}
     games = {g.id: g for g in db.scalars(select(Game).where(Game.id.in_(game_ids))).all()} if game_ids else {}
 
@@ -115,6 +142,8 @@ def preview_changes(db: Session, *, scope: str, scope_id: int | None, new_percen
     changed = 0
     below_cost = 0
     for p in products:
+        if p.id in manual_ids:
+            continue
         cost = float(p.cost_tjs or 0)
         if cost <= 0:
             continue

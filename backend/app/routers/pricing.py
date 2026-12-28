@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditLog, Game, Product
+from app.models import AuditLog, Game, PricingRule, Product
 from app.routers.lookup import _fireloot
 from app.security import require_admin
 from app.services.delivery import _alu, _alu_configured
@@ -50,8 +50,20 @@ def _apply_percent(db: Session, percent: float, mode: str = "current") -> int:
     mode="cost" → асос = cost_tjs (нархи харид); маҳсулоти бе харид дароз мемонад."""
     factor = Decimal(1) + (Decimal(str(percent)) / Decimal(100))
     products = db.scalars(select(Product)).all()
+    manual_ids = {
+        int(row)
+        for row in db.scalars(
+            select(PricingRule.product_id).where(
+                PricingRule.product_id.is_not(None),
+                PricingRule.manual_override == True,  # noqa: E712
+                PricingRule.manual_price_tjs.is_not(None),
+            )
+        ).all()
+    }
     updated = 0
     for pr in products:
+        if pr.id in manual_ids:
+            continue
         if mode == "cost":
             base = Decimal(str(pr.cost_tjs or 0))
         else:

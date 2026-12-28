@@ -372,6 +372,16 @@ async def pricing_auto_loop() -> None:
 def markup_overview(db: Session = Depends(get_db)):
     s = get_settings(db)
     games = db.scalars(select(Game).order_by(Game.sort_order, Game.id)).all()
+    manual_prices = {
+        int(product_id): float(price)
+        for product_id, price in db.execute(
+            select(PricingRule.product_id, PricingRule.manual_price_tjs).where(
+                PricingRule.product_id.is_not(None),
+                PricingRule.manual_override == True,  # noqa: E712
+                PricingRule.manual_price_tjs.is_not(None),
+            )
+        ).all()
+    }
     # 🚀 ЯК запрос ба ҷои N (N = шумораи бозиҳо): ҳамаи маҳсулоти фаъол
     #    як дафъа хонда мешавад ва бо game_id гурӯҳбандӣ мешавад.
     active = db.scalars(select(Product).where(Product.is_active == True)).all()  # noqa: E712
@@ -387,7 +397,7 @@ def markup_overview(db: Session = Depends(get_db)):
         profit_sum = 0.0
         for p in with_cost:
             pct = effective_markup_percent(p, g, float(s.markup_percent or 0))
-            retail = calc_retail(float(p.cost_tjs or 0), pct)
+            retail = manual_prices.get(p.id, calc_retail(float(p.cost_tjs or 0), pct))
             profit = retail - float(p.cost_tjs or 0)
             profit_sum += profit
             if retail < float(p.cost_tjs or 0):
