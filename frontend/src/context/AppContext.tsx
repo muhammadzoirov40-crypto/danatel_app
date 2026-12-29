@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -29,6 +30,12 @@ interface AppState {
    * дигар ба `/login` партофта намешавад, вақте токен дуруст аст.
    */
   authReady: boolean;
+
+  /** 🚦 Омодагии backend барои кушодани барнома */
+  startupStatus: "checking" | "ready" | "error";
+  startupError: string | null;
+  startupProgress: number;
+  retryStartup: () => Promise<void>;
 
   /** 🔄 Навсозии маълумоти корбар аз backend */
   refreshUser: () => Promise<void>;
@@ -74,6 +81,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState<string>("");
   /** ⏳ Оё боргирии аввалияи сессия анҷом ёфт? (танҳо як маротиба) */
   const [authReady, setAuthReady] = useState(false);
+  const [startupStatus, setStartupStatus] = useState<"checking" | "ready" | "error">("checking");
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const [startupProgress, setStartupProgress] = useState(0.08);
+  const startupAttempt = useRef(0);
 
   // 🌙 Мавзӯи равшан/торик — `.dark` дар <html>, дар localStorage нигоҳ дошта мешавад
   const [theme, setThemeState] = useState<"light" | "dark">(() =>
@@ -178,9 +189,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const runStartup = useCallback(async () => {
+    const attempt = startupAttempt.current + 1;
+    startupAttempt.current = attempt;
+    setStartupStatus("checking");
+    setStartupError(null);
+    setStartupProgress(0.08);
+
+    try {
+      await api.health();
+      if (startupAttempt.current !== attempt) return;
+      setStartupProgress(1);
+      setStartupStatus("ready");
+    } catch (error) {
+      if (startupAttempt.current !== attempt) return;
+      const code = error instanceof Error ? error.message : "unknown";
+      const message =
+        code === "timeout"
+          ? "Сервер дар 8 сония ҷавоб надод. Пайвастшавии интернет ва кори серверро санҷед."
+          : code === "network"
+            ? "Ба сервер пайваст шудан нашуд. Интернет ё суроғаи серверро санҷед."
+            : "Сервер хатогӣ баргардонд. Баъдтар аз нав кӯшиш кунед.";
+      setStartupProgress(0);
+      setStartupError(message);
+      setStartupStatus("error");
+    }
+  }, []);
+
+  const retryStartup = useCallback(async () => {
+    // Сессияро ҳам нав мекунем, вале натиҷаи health санҷиши асосии оғоз аст.
+    const userRequest = refreshUser();
+    await runStartup();
+    await userRequest;
+  }, [refreshUser, runStartup]);
+
   useEffect(() => {
     void refreshUser();
   }, [refreshUser]);
+
+  useEffect(() => {
+    void runStartup();
+  }, [runStartup]);
 
   /** 💰 Баланси фаврӣ аз ҷавоби даври бозӣ (бе интизори `/me`) */
   const syncBalance = useCallback((value: number) => {
@@ -210,6 +259,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       balance,
       balanceLoading,
       authReady,
+      startupStatus,
+      startupError,
+      startupProgress,
+      retryStartup,
       refreshUser,
       syncBalance,
       logout,
@@ -219,7 +272,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       theme,
       toggleTheme,
     }),
-    [lang, setLang, t, user, isAdmin, balance, balanceLoading, authReady, refreshUser, syncBalance, logout, search, theme, toggleTheme],
+    [lang, setLang, t, user, isAdmin, balance, balanceLoading, authReady, startupStatus, startupError, startupProgress, retryStartup, refreshUser, syncBalance, logout, search, theme, toggleTheme],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

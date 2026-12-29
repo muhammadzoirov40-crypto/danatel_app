@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { clearChunkReloadFlag, registerChunkErrorHandler } from "./utils/retryImport";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { bootMounted } from "./utils/bootHandshake";
 import "./index.css";
 import "./styles/admin-tokens.css";
 import "./styles/checkout.css";
@@ -17,3 +18,6 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+
+// React render оғоз шуд; омодагии backend-ро AppRuntime алоҳида тасдиқ мекунад.
+bootMounted();

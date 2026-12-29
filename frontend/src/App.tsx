@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { LazyMotion, domMax } from "framer-motion";
 import { retryImport } from "./utils/retryImport";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-import { AppProvider } from "./context/AppContext";
+import { AppProvider, useApp } from "./context/AppContext";
 
 import ErrorBoundary from "./components/ErrorBoundary";
 
@@ -19,6 +19,8 @@ import WinterTheme from "./components/winter/WinterTheme";
 import Home from "./pages/Home";
 import { getRouteLayout } from "./routeConfig";
 import { ToastProvider } from "./components/ui/micro";
+import StartupScreen from "./components/StartupScreen";
+import { bootError, bootProgress, bootReady, bootReset } from "./utils/bootHandshake";
 
 const GameDetail = lazy(() => retryImport(() => import("./pages/GameDetail")));
 
@@ -209,8 +211,63 @@ function AppShell() {
   );
 }
 
+/**
+ * То он даме ки backend воқеан ҷавоб надиҳад, shell-и асосиро намоиш
+ * намедиҳем. Ин пеши splash-и беохир ва саҳифаи нимборшударо мегирад.
+ */
+function AppRuntime() {
+  const {
+    startupStatus,
+    startupError,
+    startupProgress,
+    retryStartup,
+  } = useApp();
+  const [retrying, setRetrying] = useState(false);
+
+  useEffect(() => {
+    bootProgress(startupProgress);
+    if (startupStatus === "ready") {
+      bootReady();
+    } else if (startupStatus === "error" && startupError) {
+      bootError(startupError);
+    } else {
+      bootReset();
+    }
+  }, [startupError, startupProgress, startupStatus]);
+
+  const onRetry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await retryStartup();
+    } finally {
+      setRetrying(false);
+    }
+  };
+
+  if (startupStatus !== "ready") {
+    return (
+      <StartupScreen
+        status={startupStatus === "error" ? "error" : "checking"}
+        progress={startupProgress}
+        error={startupError}
+        retrying={retrying}
+        onRetry={() => void onRetry()}
+      />
+    );
+  }
+
+  return (
+    <BrowserRouter>
+      <RefCapture />
+      {/* 🔄 Авто-навсозӣ: версияи нав омад → тост + худаш reload */}
+      <UpdateToast />
+      <AppShell />
+    </BrowserRouter>
+  );
+}
+
 export default function App() {
-  // ⏳ Экрани боргирӣ — то 100% + fade-out (як state)
   // 📦 PWA Service Worker — танҳо дар HTTPS (secure context) + production
   useEffect(() => {
     if (!import.meta.env.PROD) return;
@@ -220,7 +277,7 @@ export default function App() {
       // бе try/catch эффект мекушад → React тамоми саҳифаро мебарорад.
       if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
       navigator.serviceWorker
-        .register("/sw.js?rev=46", { scope: "/", updateViaCache: "none" })
+        .register("/sw.js?rev=47", { scope: "/", updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           /* иҷозати насб додан нашуд → бе PWA ҳам кор мекунад */
@@ -234,12 +291,7 @@ export default function App() {
     <LazyMotion features={domMax}>
     <AppProvider>
       <ToastProvider>
-        <BrowserRouter>
-          <RefCapture />
-          {/* 🔄 Авто-навсозӣ: версияи нав омад → тост + худаш reload */}
-          <UpdateToast />
-          <AppShell />
-        </BrowserRouter>
+        <AppRuntime />
       </ToastProvider>
     </AppProvider>
     </LazyMotion>

@@ -5,6 +5,73 @@
   <meta charset="UTF-8" />
   <script>window.__splashStartedAt = performance.now();</script>
   <script>
+    /*
+     * Дастфишории shell-и HTML бо React.
+     * Пешрафт танҳо бо воқеаҳои воқеӣ тағйир меёбад: оғози React, ҷавоби
+     * health-и backend ва омодагии ниҳоии AppRuntime. Аниматсияи сохтаи
+     * пешина аз ин ҷо қасдан истифода намешавад.
+     */
+    (function () {
+      var state = "checking";
+      var progress = 0.08;
+      function clamp(value) {
+        value = Number(value);
+        return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : progress;
+      }
+      function paint(value) {
+        progress = clamp(value);
+        var percent = String(Math.round(progress * 100));
+        var fills = document.querySelectorAll(
+          ".ds-splash-progress-fill, .splash-progress span, #boot-bar"
+        );
+        fills.forEach(function (fill) {
+          fill.style.setProperty("--progress", String(progress));
+          if (fill.id === "boot-bar") {
+            fill.style.width = percent + "%";
+            fill.style.transform = "none";
+          } else {
+            fill.style.removeProperty("transform");
+          }
+        });
+        window.__donatshopBootProgress = progress;
+      }
+      function notify(name) {
+        try { window.dispatchEvent(new Event("donatshop:" + name)); } catch (e) { }
+      }
+      var controller = {
+        mounted: function () {
+          window.__donatshopBootMounted = true;
+          notify("mounted");
+        },
+        progress: function (value) {
+          paint(value);
+        },
+        ready: function () {
+          state = "ready";
+          window.__donatshopBootState = state;
+          paint(1);
+          notify("ready");
+        },
+        error: function (message) {
+          state = "error";
+          window.__donatshopBootState = state;
+          window.__donatshopBootMessage = String(message || "Сервер ҷавоб надод.");
+          notify("error");
+        },
+        reset: function () {
+          state = "checking";
+          window.__donatshopBootState = state;
+          window.__donatshopBootMessage = "";
+          paint(0.08);
+          notify("reset");
+        }
+      };
+      window.__donatshopBootState = state;
+      window.__donatshopBootProgress = progress;
+      window.__donatshopBoot = controller;
+    })();
+  </script>
+  <script>
     /* 🎞️ САТҲИ АНИМАТСИЯ → ПЕШ аз ҲАМАИ CSS (бе "флеш").
      *   Калидҳо: `danatel_anim:<uid>` ё `danatel_anim` (умумӣ).
      *   `auto`/холӣ → аз рӯи танзимоти СИСТЕМАИ телефон:
@@ -164,11 +231,12 @@
 
     .boot-progress span {
       display: block;
-      width: 38%;
+      width: 8%;
       height: 100%;
       border-radius: inherit;
       background: linear-gradient(90deg, #1c6dff, #54c8ff);
-      animation: boot-indeterminate 1.15s ease-in-out infinite alternate;
+      transform: none;
+      transition: width .2s ease-out;
     }
 
     @keyframes boot-indeterminate { from { transform: translateX(-45%); } to { transform: translateX(210%); } }
@@ -225,6 +293,64 @@
       outline-offset: 2px;
     }
 
+    .startup-screen {
+      display: flex;
+      min-height: 100vh;
+      min-height: 100dvh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      box-sizing: border-box;
+      background: #010A27;
+      color: #f8fbff;
+      text-align: center;
+    }
+
+    .startup-screen .boot-logo {
+      width: clamp(86px, 24vw, 120px);
+      height: clamp(86px, 24vw, 120px);
+    }
+
+    .startup-title {
+      margin: 0;
+      color: #f8fbff;
+      font: 800 clamp(22px, 6vw, 30px)/1.1 system-ui, sans-serif;
+      letter-spacing: .02em;
+    }
+
+    .startup-message {
+      max-width: min(420px, 88vw);
+      margin: 0;
+      color: #aab6d8;
+      font: 500 14px/1.5 system-ui, sans-serif;
+    }
+
+    .startup-progress {
+      width: min(220px, 68vw);
+      margin-top: 4px;
+    }
+
+    .startup-progress span {
+      animation: none !important;
+      transform: none !important;
+    }
+
+    .startup-retry {
+      position: static;
+      min-height: 44px;
+      margin-top: 4px;
+      padding: 12px 22px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .startup-progress span,
+      .boot-progress span {
+        transition: none;
+      }
+    }
+
     html[data-anim="off"] .boot-retry-btn {
       transition: none;
     }
@@ -233,27 +359,9 @@
       transition: none;
     }
   </style>
-  <!-- 🔄 Худкор бозхонӣ v4 (18.11.2026 — скриншотҳои соҳиб: логотип +
-         нуқтаҳо мемонад + «abnovid nameshavad» — намеҳамворакад):
-         v3 (16.11) қоидаи (3)-ро аз ЛАҲЗАИ ОҒОЗИ САҲИФА (t0) ҳисоб мекард:
-         «скрипт омад → ≥6s» — вале дар роҳи суст худи БОРГИРИИ бандл
-         (160KB) зиёда аз6s тӯл мекашад → дарҳоли тамом шудан (loaded) дар
-         el>6s, React ҳанӯз нанишаста → ҳар тикси баъдӣ бозхонӣ → ҳалқаи
-         такрор (дар телефон = ҳамеша) → «3 аз 3» → саҳифа ҲЕҶГОҲ кушода
-         НАМЕШАВАД → UpdateToast кор намегирад → «навсозӣ намешавад».
-         v4 — сабаби асосӣ ислоҳ шуд:
-         (1) Дарҳоли фаъол (дариозиши бандл) → БОЗХОНӢ НАМЕКУНАД → 60s:
-             матн + ТУГМАИ «Аз нав кӯшиш» (пешрафти боргирӣ нобуд НАМЕШАВАД);
-             агар дархост ҷӯд шавад → хатои Chrome → бандли (2) худкор;
-         (2) Шикасти дархости скрипт → бозхонии зуд (≥1.5s);
-         (3) Бандл ПУРРА шуд, вале React ҳанӯз НАНИШАСТ → танҳо12s баъд
-             АЗ ЛАҲЗАИ ПУРРА ШУДАН (load event) → бозхонӣ (хатои иҷро);
-         (4) Скрипт ёфт нашуд / иҷро нашуд → 15s баъд бозхонӣ;
-         (5) Ҳамаи кӯшишҳо тамом → матн + ТУГМА (барои телефон: touch).
-         Дар давоми боргирӣ >10s: «Боргирӣ идома дорад — сабр кунед…»
-         (ихтиёрӣ, на танҳо ҳангоми такрор) — соҳиб «ҳеч чиз намеёбад» гуфт.
-         sessionStorage = шумораи такрорҳо (ҳалқаи беҳуда манъ); ҳангоми
-         муваффақият пардохт пок мешавад → дар оянда ҳам такрор мемонад. -->
+  <!-- 🛡️ Watchdog-и shell: танҳо шикасти entry-и module ё timeout-и воқеиро
+       нишон медиҳад. Asset-и ихтиёрӣ (fonts/favicon) дигар startup-ро
+       ноком ҳисоб намекунад; reload-и автоматӣ ҳам қасдан нест, то loop нашавад. -->
   <script>
     (function () {
       try {
@@ -275,7 +383,9 @@
           loadAt = Date.now();
         };
         var mounted = function () {
-          return !document.querySelector(".boot");
+          // Танҳо баъди натиҷаи воқеии startup watchdog-ро қатъ мекунем.
+          // Нест шудани markup-и аввал ҳанӯз маънои омодагии backend-ро надорад.
+          return window.__donatshopBootState === "ready" || window.__donatshopBootState === "error";
         };
         var say = function (text) {
           var boot = document.querySelector(".boot");
@@ -296,7 +406,10 @@
           "error",
           function (ev) {
             var t = ev.target;
-            if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK")) failed = true;
+            // Google Fonts, favicon ва дигар asset-и ихтиёрӣ набояд тамоми
+            // барномаро «шикаста» ҳисобанд. Танҳо entry-и module-ро назорат
+            // мекунем — он ягона захираи ҳатмии оғози React аст.
+            if (t && t.tagName === "SCRIPT" && t.type === "module") failed = true;
           },
           true
         );
@@ -317,17 +430,21 @@
           }
           return true;
         };
-        var final = function () {
+        var final = function (message) {
           if (done) return;
           done = true;
-          say("Боргирӣ қатъ шуд — интернетро санҷед.");
+          var text = message || "Барномаи Donatshop дар мӯҳлати муқаррарӣ бор нашуд. Сервер ё интернетро санҷед.";
+          if (window.__donatshopBoot && window.__donatshopBoot.error) {
+            window.__donatshopBoot.error(text);
+          }
+          say(text);
           var boot = document.querySelector(".boot");
           if (!boot || document.getElementById("boot-retry-btn")) return;
           var b = document.createElement("button");
           b.id = "boot-retry-btn";
           b.type = "button";
           b.className = "boot-retry-btn";
-          b.textContent = "🔄 Аз нав кӯшиш кунед";
+          b.textContent = "Аз нав кӯшиш кунед";
           b.addEventListener("click", function () {
             try {
               sessionStorage.removeItem(KEY);
@@ -351,16 +468,10 @@
           boot.appendChild(b);
         };
         var reloadNow = function () {
-          if (done) return;
-          if (n >= MAX) return final();
-          var ok = true;
-          try {
-            sessionStorage.setItem(KEY, String(n + 1));
-          } catch (e) {
-            ok = false;
-          }
-          if (ok) location.reload();
-          else final();
+          // Reload-и автоматӣ loop месохт ва сабаби аслиро пинҳон мекард.
+          // Хато нишон дода мешавад; тугма танҳо баъди интихоби корбар cache/SW
+          // ро тоза карда, як бор reload мекунад.
+          return final("Файли барномаи Donatshop бор нашуд. Интернет ё серверро санҷед.");
         };
         var said = false;
         var iv = setInterval(function () {
@@ -389,12 +500,12 @@
           if (loaded) {
             // (3) бандл ПУРРА шуд → иҷро мешавад: танҳо12s баъд АЗ
             // лаҳзаи пурра шудан, вагарна САБР (15-20s боргирӣ = одӣ!)
-            if (Date.now() - loadAt > 12000) return final();
+            if (Date.now() - loadAt > 18000) return final();
             return;
           }
           if (pending()) {
-            if (el > 12000) final();
-          } else if (el > 15000) {
+            if (el > 20000) final("Сервер ё файли барнома дар мӯҳлати муқаррарӣ ҷавоб надод.");
+          } else if (el > 20000) {
             reloadNow(); // (4) скрипт ёфт нашуд/вогузор нашуд
           }
         }, 2000);
@@ -618,11 +729,11 @@
       width: 100%;
       height: 100%;
       border-radius: inherit;
-      transform: scaleX(0.02);
+      transform: scaleX(var(--progress, 0.08));
       transform-origin: left center;
       background: linear-gradient(90deg, #1c6dff, #54c8ff 55%, #a5ecff);
-      /* no box-shadow */
-      animation: splash-bar 2.5s cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
+      /* Пешрафтро танҳо boot controller муайян мекунад; аниматсияи сохта нест. */
+      transition: transform 0.2s ease-out;
       position: relative;
     }
 
@@ -642,7 +753,7 @@
 
     #splash.is-ready .splash-progress span {
       animation: none;
-      transform: scaleX(0.9);
+      transform: scaleX(var(--progress, 1));
       transition: transform 0.25s ease-out;
     }
 
@@ -720,16 +831,6 @@
       }
     }
 
-    @keyframes splash-bar {
-      from {
-        transform: scaleX(0.02);
-      }
-
-      to {
-        transform: scaleX(0.85);
-      }
-    }
-
     @keyframes splash-bar-shine {
       from {
         transform: translateX(-170%);
@@ -786,17 +887,17 @@
 
     html[data-anim="off"] .splash-progress span {
       animation: none !important;
-      transform: scaleX(0.85);
+      transform: scaleX(var(--progress, 0.08));
     }
 
     html[data-anim="reduced"] .splash-progress span {
       animation: none !important;
-      transform: scaleX(0.85);
+      transform: scaleX(var(--progress, 0.08));
     }
 
     html[data-anim="reduced"] #splash.is-ready .splash-progress span,
     html[data-anim="off"] #splash.is-ready .splash-progress span {
-      transform: scaleX(0.9);
+      transform: scaleX(var(--progress, 1));
     }
 
     html[data-anim="reduced"] #splash {
@@ -1129,14 +1230,13 @@
   </script>
   <script type="module" src="/src/main.tsx"></script>
   <script>
-    /* 🚀 Splash hand-off: React аввалин render кард (boot нест) → баъди
-       ҳадди ақал 80ms ба 100% мерасад ва 260ms фейд мешавад. MAX 1.8s —
-       ҳатто офлайн/хато низ splash ҳеҷ гоҳ овезон намемонад. */
+    /* 🚀 Splash hand-off: танҳо баъди натиҷаи воқеии AppRuntime.
+       Пештар MAX=1.8s новобаста аз API splash-ро пинҳон мекард ва watchdog
+       дар ҳолати хато тугмаи нодуруст нишон медод. */
     (function () {
       var s = document.getElementById("splash");
-      var root = document.getElementById("root");
-      if (!s || !root) return;
-      var t0 = performance.now(), MIN = 80, MAX = 1800, done = false;
+      if (!s) return;
+      var t0 = performance.now(), MIN = 80, MAX = 20000, done = false;
       var obs = null, iv = null;
       function setMeta() {
         var dark = document.documentElement.classList.contains("dark");
@@ -1160,7 +1260,15 @@
         }, wait);
       }
       function check() {
-        if (root.children.length > 0 && !root.querySelector(".boot")) {
+        var state = window.__donatshopBootState;
+        if (state === "ready" || state === "error") {
+          finish();
+          return true;
+        }
+        if (performance.now() - t0 >= MAX) {
+          if (window.__donatshopBoot && window.__donatshopBoot.error) {
+            window.__donatshopBoot.error("Сервер ё файли барнома дар мӯҳлати муқаррарӣ ҷавоб надод.");
+          }
           finish();
           return true;
         }
@@ -1168,15 +1276,12 @@
       }
       try {
         obs = new MutationObserver(check);
-        obs.observe(root, { childList: true, subtree: true });
+        obs.observe(document.documentElement, { childList: true, subtree: true });
       } catch (e) { /* кӯҳна браузер */ }
-      iv = setInterval(check, 80);
+      iv = setInterval(check, 100);
       check();
-      setTimeout(finish, MAX); // 10s fail-safe style: MAX hides splash anyway
-      // 🛡️ global safety net: error + unhandledrejection hide splash (never endless loader)
-      function hideSplashFail() { try { finish(); } catch (e) { } }
-      window.addEventListener("error", hideSplashFail);
-      window.addEventListener("unhandledrejection", hideSplashFail);
+      window.addEventListener("donatshop:ready", check);
+      window.addEventListener("donatshop:error", check);
     })();
   </script>
 </body>

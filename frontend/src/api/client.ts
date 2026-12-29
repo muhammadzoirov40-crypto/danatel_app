@@ -340,6 +340,46 @@ export function gamePath(slug: string, lang: string): string {
 
 // ========================== БОЗИҲО ==========================
 export const api = {
+  /**
+   * Санҷиши сабуки омодагии backend барои оғозёбии барнома.
+   *
+   * Ин endpoint оммавӣ аст ва ба сессия вобаста нест. Барои он timeout-и
+   * ҷудогона дорем, то splash ҳангоми қатъ шудани сервер беохир интизор
+   * нашавад. Дархостҳои дигар қоидаҳои пешинаи худро нигоҳ медоранд.
+   */
+  health: async (timeoutMs = 8000): Promise<{ ok: boolean; service?: string }> => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(`${BASE}/health`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        credentials: "include",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error(`health_${response.status}`);
+      }
+      const body = (await response.json()) as { ok?: unknown; service?: unknown };
+      if (body.ok !== true) throw new Error("health_not_ready");
+      return {
+        ok: true,
+        service: typeof body.service === "string" ? body.service : undefined,
+      };
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error("timeout");
+      }
+      if (error instanceof TypeError) {
+        throw new Error("network");
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  },
+
   games: (lang: string) => cachedRequest<Game[]>(`/games?lang=${lang}`),
   /** 📊 Омори воқеӣ: фармоишҳои иҷрочуда + муштариён */
   publicStats: () =>
