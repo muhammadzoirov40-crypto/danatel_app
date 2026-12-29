@@ -8,6 +8,7 @@ interface Row {
   id?: number;
   name: string;
   enabled: boolean;
+  custom?: boolean;
 }
 
 interface GameOption {

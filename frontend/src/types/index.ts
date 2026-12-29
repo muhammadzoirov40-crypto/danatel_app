@@ -222,6 +222,7 @@ export interface Game {
   is_popular?: boolean;
   /** Шумораи фармоишҳои бо муваффақият расонидашуда. */
   delivered_count?: number;
+  regions_count?: number;
   /** 🌍 Минтақаҳои каталоги FireLoot (зиёда аз 1 → интихоб дар саҳифа) */
   regions?: string[];
   /** 🎮 Бозӣ Zone/Server ID талаб мекунад (MLBB) */

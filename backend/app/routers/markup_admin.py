@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -35,7 +36,15 @@ class ScopeMarkupIn(BaseModel):
 class ManualPriceIn(BaseModel):
     """Нархи дастии як маҳсулот; None override-ро хомӯш мекунад."""
 
-    price_tjs: float | None = Field(None, gt=0)
+    price_tjs: Decimal | None = Field(None, gt=0)
+    confirm_large_change: bool = False
+
+    @field_validator("price_tjs")
+    @classmethod
+    def _max_two_decimals(cls, value: Decimal | None):
+        if value is not None and abs(value.as_tuple().exponent) > 2:
+            raise ValueError("price_tjs must have at most 2 decimal places")
+        return value
 
 
 class PriceCalculateIn(BaseModel):
@@ -493,7 +502,15 @@ def set_manual_product_price(
         next_price = calc_retail(float(product.cost_tjs or 0), effective_markup_percent(product, game, float(settings.markup_percent or 0))) if float(product.cost_tjs or 0) > 0 else old_price
         reason = "manual_clear"
     else:
-        next_price = round(float(payload.price_tjs), 2)
+        try:
+            raw_price = Decimal(str(payload.price_tjs))
+        except (InvalidOperation, ValueError):
+            raise HTTPException(status_code=422, detail="Нарх бояд рақами дуруст бошад")
+        if raw_price <= 0 or abs(raw_price.as_tuple().exponent) > 2:
+            raise HTTPException(status_code=422, detail="Нарх бояд аз 0 зиёд ва бо ҳадди 2 рақам пас аз вергул бошад")
+        next_price = float(raw_price.quantize(Decimal("0.01")))
+        if old_price > 0 and abs(next_price - old_price) / old_price > 0.30 and not payload.confirm_large_change:
+            raise HTTPException(status_code=409, detail="Тағйири нарх аз 30% зиёд аст; тасдиқи иловагӣ лозим")
         rule.manual_price_tjs = next_price
         rule.manual_override = True
         reason = "manual"

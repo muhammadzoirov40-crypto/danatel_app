@@ -60,6 +60,13 @@ function NotFound() {
   );
 }
 
+function AdminLegacyRedirect() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const slug = params.get("game") || params.get("slug");
+  return <Navigate to={slug ? `/admin/games/${encodeURIComponent(slug)}` : "/admin"} replace />;
+}
+
 /**
  * 🔗 Линки даъват (?ref=CODE) — ҚАЙД дар ҳамон саҳифаи аввал нигоҳ дошта мешавад.
  *
@@ -152,6 +159,13 @@ function AppShell() {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/games/:slug" element={<Admin />} />
+              <Route path="/admin/products" element={<AdminLegacyRedirect />} />
+              <Route path="/admin/prices" element={<AdminLegacyRedirect />} />
+              <Route path="/admin/regions" element={<AdminLegacyRedirect />} />
+              <Route path="/admin/markup" element={<AdminLegacyRedirect />} />
+              <Route path="/admin/pricing" element={<AdminLegacyRedirect />} />
+              <Route path="/admin/narhguzori" element={<AdminLegacyRedirect />} />
 
               {/* 🔁 Роҳҳои нопурра → ба саҳифаи асосӣ */}
               <Route path="/index.html" element={<Navigate to="/" replace />} />

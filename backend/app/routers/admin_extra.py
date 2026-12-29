@@ -132,11 +132,12 @@ async def admin_regions(game: str = "free-fire"):
     from app.routers.lookup import regions_for_slug
     current = await regions_for_slug(game)
     off = region_settings.disabled(game)
+    all_regions = list(dict.fromkeys([*current, *region_settings.custom(game), *sorted(off)]))
     return {
         "game": game,
         "regions": [
-            {"name": r, "enabled": r not in off}
-            for r in dict.fromkeys([*current, *sorted(off)])
+            {"name": r, "enabled": r not in off, "custom": r in region_settings.custom(game)}
+            for r in all_regions
         ],
     }
 
@@ -147,6 +148,35 @@ async def admin_set_region(body: RegionToggle):
     region_settings.set_enabled(body.game, body.region, body.enabled)
     return {"ok": True, "game": body.game, "region": body.region.upper(),
             "enabled": body.enabled}
+
+
+class RegionManage(BaseModel):
+    game: str = "free-fire"
+    action: str
+    region: str
+    new_region: str | None = None
+
+
+@router.post("/regions/manage")
+def admin_manage_region(body: RegionManage):
+    """Илова ё тағйири номи минтақаи дастӣ.
+
+    Минтақаҳои провайдерро тағйир додан манъ аст; танҳо қиматҳои custom
+    идора мешаванд, то пайванди маҳсулот ва маълумоти провайдер бетағйир монад.
+    """
+    action = body.action.strip().lower()
+    try:
+        if action == "add":
+            result = region_settings.add_custom(body.game, body.region)
+        elif action == "rename":
+            result = region_settings.rename_custom(body.game, body.region, body.new_region or "")
+        else:
+            raise HTTPException(status_code=422, detail="action must be add or rename")
+    except KeyError:
+        raise HTTPException(status_code=404, detail="custom region not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"ok": True, "game": body.game, "region": result}
 
 
 class ProductFullOut(BaseModel):
@@ -163,10 +193,13 @@ class ProductFullOut(BaseModel):
     cost_tjs: Decimal = Decimal("0")
     # 👥 Шумораи харидорон — ЯК запрос бо GROUP BY (бе N+1)
     buyers_count: int = 0
+    provider: str = ""
+    ls_kind: str = ""
 
 
 class GameFullOut(GameOut):
     products: list[ProductFullOut] = []
+    regions: list[str] = []
 
 
 @router.get("/games/{slug}/full", response_model=GameFullOut)
@@ -196,6 +229,8 @@ def admin_game_full(slug: str, db: Session = Depends(get_db)):
             sku=p.sku or "",
             cost_tjs=Decimal(str(p.cost_tjs or 0)),
             buyers_count=counts.get(p.id, 0),
+            provider=p.provider or "",
+            ls_kind=p.ls_kind or "",
         )
         for p in sorted(game.products, key=lambda x: x.sort_order)
     ]
@@ -210,6 +245,9 @@ def admin_game_full(slug: str, db: Session = Depends(get_db)):
         image_url=game.image_url,
         image_pad=game.image_pad,
         products=products,
+        products_count=len(products),
+        regions_count=len({p.region for p in products if p.region}),
+        regions=sorted({p.region for p in products if p.region}),
     )
 
 

@@ -349,16 +349,21 @@ def regions_for(slug: str, products: list[dict]) -> list[str]:
 
 async def regions_for_slug(slug: str) -> list[str]:
     """Минтақаҳо барои саҳифаи бозӣ — ҳамаи хатогиҳо → [] (саҳифа мешинад)."""
+    # Минтақаҳои иловагии админӣ бояд ҳатто ҳангоми дастнорас будани
+    # таъминкунанда ҳам дар интерфейс намоён бошанд. Онҳо дар JSON-и баръакс
+    # нигоҳдорӣ мешаванд ва ба API-и таъминкунанда тағйир намедиҳанд.
+    from app.services.regions import custom as _custom_regions, disabled as _disabled_regions
+    custom_regions = _custom_regions(slug)
     if not _fireloot.configured:
-        return []
+        return [r for r in custom_regions if r not in _disabled_regions(slug)]
     try:
         products = await _fireloot.products()
     except Exception as exc:  # noqa: BLE001
         logger.warning("FireLoot /products (минтақа) ноком: %s", exc)
-        return []
+        return [r for r in custom_regions if r not in _disabled_regions(slug)]
     # 🌍 Минтақаҳои хомӯшшударо аз танзимоти админ мегирем (соҳиб 20.11.2026)
-    from app.services.regions import disabled as _disabled_regions
-    return [r for r in regions_for(slug, products) if r not in _disabled_regions(slug)]
+    available = list(dict.fromkeys([*regions_for(slug, products), *custom_regions]))
+    return [r for r in available if r not in _disabled_regions(slug)]
 
 
 def _split_uid_zone(slug: str, uid: str) -> tuple[str, str | None]:

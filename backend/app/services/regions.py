@@ -47,6 +47,54 @@ def set_enabled(game: str, region: str, enabled: bool) -> None:
         _FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def custom(game: str) -> list[str]:
+    """Минтақаҳои иловагии админро бармегардонад.
+
+    Манбаъҳои провайдерӣ тағйир дода намешаванд: ин рӯйхат танҳо барои
+    минтақаҳои дастӣ илова‌شуда аст ва дар ҳамон файли бозгаштпазир нигоҳдорӣ
+    мешавад.
+    """
+    rows = _read().get("custom_regions", {}).get(game, [])
+    return sorted({str(x).strip().upper() for x in rows if str(x).strip()}) if isinstance(rows, list) else []
+
+
+def add_custom(game: str, region: str) -> str:
+    region = str(region).strip().upper()
+    if not region:
+        raise ValueError("region is required")
+    with _LOCK:
+        data = _read()
+        groups = data.setdefault("custom_regions", {})
+        rows = {str(x).strip().upper() for x in groups.get(game, []) if str(x).strip()} if isinstance(groups.get(game), list) else set()
+        rows.add(region)
+        groups[game] = sorted(rows)
+        _FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return region
+
+
+def rename_custom(game: str, old_region: str, new_region: str) -> str:
+    old = str(old_region).strip().upper()
+    new = str(new_region).strip().upper()
+    if not old or not new:
+        raise ValueError("both regions are required")
+    with _LOCK:
+        data = _read()
+        groups = data.setdefault("custom_regions", {})
+        rows = {str(x).strip().upper() for x in groups.get(game, []) if str(x).strip()} if isinstance(groups.get(game), list) else set()
+        if old not in rows:
+            raise KeyError(old)
+        rows.discard(old)
+        rows.add(new)
+        groups[game] = sorted(rows)
+        disabled_rows = set(str(x).strip().upper() for x in data.get("regions", {}).get(game, []) if str(x).strip())
+        if old in disabled_rows:
+            disabled_rows.discard(old)
+            disabled_rows.add(new)
+            data.setdefault("regions", {})[game] = sorted(disabled_rows)
+        _FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return new
+
+
 # =====================================================================
 # 📦 ГУРӮҲҲОИ МАҲСУЛОТ (алмос / пропуск / ваучер …) — соҳиб 21.11.2026
 # =====================================================================

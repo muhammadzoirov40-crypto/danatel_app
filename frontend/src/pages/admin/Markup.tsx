@@ -256,15 +256,21 @@ export default function Markup() {
       setError("Нархи дастӣ бояд аз 0 калон бошад.");
       return;
     }
-    const question = price === null
+      const current = products.find((item) => Number(item.id) === pid);
+      const largeChange = Boolean(
+        current && price !== null && Number(current.price_tjs) > 0
+          && Math.abs(price - Number(current.price_tjs)) / Number(current.price_tjs) > 0.3,
+      );
+      const question = price === null
       ? "Нархи дастӣ хомӯш шуда, нархи аз рӯи наценка ҳисобшуда барқарор шавад?"
       : `Нархи дастии ${price.toFixed(2)} сомонӣ сабт шавад?`;
     if (!window.confirm(question)) return;
+      if (largeChange && !window.confirm("Тағйирёбии нарх зиёда аз 30% аст. Идома медиҳед?")) return;
 
     setBusy(`manual-${pid}`);
     setError("");
     try {
-      await api.pricingSetManualPrice(pid, price);
+        await api.pricingSetManualPrice(pid, price, largeChange);
       showMsg(price === null ? "Нархи дастӣ хомӯш шуд." : "Нархи дастӣ сабт шуд.");
       if (selectedGame) await loadProducts(selectedGame);
       await load();

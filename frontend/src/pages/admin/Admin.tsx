@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Home, Menu, MoreHorizontal, X, type LucideIcon } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { AdminLanguage, useApp } from "../../context/AppContext";
 import "../../styles/admin-refresh.css";
@@ -20,6 +20,7 @@ import Markup from "./Markup";
 import Leakstudio from "./Leakstudio";
 import Regions from "./Regions";
 import Games from "./Games";
+import AdminGameDetail from "./GameDetail";
 import PenaltyAdmin from "./PenaltyAdmin";
 import Security from "./Security";
 import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
@@ -27,6 +28,7 @@ import { formatSm } from "../../utils/money";
 import BonusTiers from "../../components/BonusTiers";
 import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 import Winter from "./Winter";
+import { hideLegacyCatalogMenu } from "../../config/admin";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
 const ADMIN_VERSION = "v16.0";
@@ -83,7 +85,9 @@ export default function Admin() {
 
 function AdminContent() {
   const { t, isAdmin } = useApp();
-  const [tab, setTab] = useState<Tab>("dashboard");
+  const { slug: gameSlug } = useParams();
+  const legacyCatalogHidden = hideLegacyCatalogMenu();
+  const [tab, setTab] = useState<Tab>(() => gameSlug ? "games" : "dashboard");
   const [pendingTopups, setPendingTopups] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const nav = useNavigate();
@@ -194,10 +198,10 @@ function AdminContent() {
   if (!isAdmin) return <LoginGate />;
 
   /* 🎯 Ягона манбаи расмҳо: `components/admin/icons.ts` (Lucide, бе emoji) */
-  const sections: SectionDef[] = [
+  const sections: SectionDef[] = ([
     { id: "dashboard", group: "Кор", label: t("dashboard"), icon: ADMIN_ICONS.dashboard,
       subs: [{ id: "dashboard", label: t("dashboard") }] },
-    { id: "games", group: "Каталог", label: t("games"), icon: ADMIN_ICONS.games,
+    { id: "games", group: t("adminSectionGoods"), label: t("games"), icon: ADMIN_ICONS.games,
       subs: [{ id: "games", label: t("games") }] },
     { id: "products", group: "Каталог", label: t("adminSectionGoods"), icon: ADMIN_ICONS.prices,
       subs: [
@@ -230,7 +234,7 @@ function AdminContent() {
         { id: "winter", label: "Зимняя тема" },
         { id: "security", label: t("security") },
       ] },
-  ];
+  ] as SectionDef[]).filter((section) => !legacyCatalogHidden || !["products", "markup"].includes(section.id));
 
   const current =
     sections.find((s) => s.subs.some((x) => x.id === tab)) ?? sections[0];
@@ -318,7 +322,7 @@ function AdminContent() {
           {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} onNavigate={selectTab} />}
           {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
           {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
-          {tab === "games" && <Games />}
+          {tab === "games" && (gameSlug ? <AdminGameDetail /> : <Games />)}
           {tab === "users" && <Users live={liveEvent} refreshKey={refreshKey} />}
           {tab === "reviews" && <Reviews />}
           {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}

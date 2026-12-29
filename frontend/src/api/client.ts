@@ -722,6 +722,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  adminManageRegion: (data: { game: string; action: "add" | "rename"; region: string; new_region?: string }) =>
+    request<{ ok: boolean; game: string; region: string }>("/admin/regions/manage", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
   adminGames: () => request<Game[]>("/admin/games"),
   adminGame: (slug: string) => request<Game>(`/admin/games/${slug}`),
   /** 📚 Нархҳои КОМИЛ: + sku + cost_tjs (барои $ ва фоида) */
@@ -815,10 +820,10 @@ export const api = {
     request<any>(`/admin/markup/game/${gameId}`, { method: "PUT", body: JSON.stringify(payload) }),
   markupSetProduct: (productId: number, payload: { percent: number | null; apply?: boolean }) =>
     request<any>(`/admin/markup/product/${productId}`, { method: "PUT", body: JSON.stringify(payload) }),
-  pricingSetManualPrice: (productId: number, priceTjs: number | null) =>
+  pricingSetManualPrice: (productId: number, priceTjs: number | null, confirmLargeChange = false) =>
     request<any>(`/admin/markup/product/${productId}/manual-price`, {
       method: "PUT",
-      body: JSON.stringify({ price_tjs: priceTjs }),
+      body: JSON.stringify({ price_tjs: priceTjs, confirm_large_change: confirmLargeChange }),
     }),
   markupPreview: (payload: { scope: "global"|"game"|"product"; scope_id?: number|null; percent: number|null }) =>
     request<any>("/admin/markup/preview", { method: "POST", body: JSON.stringify(payload) }),

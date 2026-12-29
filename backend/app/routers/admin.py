@@ -173,7 +173,9 @@ async def update_order(
 # =====================================================================
 @router.get("/games", response_model=list[GameOut])
 def admin_games(db: Session = Depends(get_db)):
-    games = db.scalars(select(Game).order_by(Game.sort_order, Game.id)).all()
+    games = db.scalars(
+        select(Game).options(selectinload(Game.products)).order_by(Game.sort_order, Game.id)
+    ).all()
     return [
         GameOut(
             id=g.id,
@@ -188,6 +190,8 @@ def admin_games(db: Session = Depends(get_db)):
             # 🔴 Соҳиб 03.12.2026 — то тугмаи хомӯш/фаъол дар admin ҳолати
             #    воқеии бозиро нишон диҳад (пеш намедид, чунки майдон набуд).
             is_active=bool(g.is_active),
+            products_count=len(g.products),
+            regions_count=len({(p.region or "").strip() for p in g.products if (p.region or "").strip()}),
         )
         for g in games
     ]
@@ -223,6 +227,8 @@ def update_game(slug: str, payload: GameUpdate, db: Session = Depends(get_db)):
         image_url=game.image_url,
         image_pad=game.image_pad,
         is_active=bool(game.is_active),
+        products_count=len(game.products),
+        regions_count=len({(p.region or "").strip() for p in game.products if (p.region or "").strip()}),
     )
 
 
@@ -275,6 +281,8 @@ def admin_game_detail(slug: str, db: Session = Depends(get_db)):
         image_url=game.image_url,
         image_pad=game.image_pad,
         products=products,
+        products_count=len(products),
+        regions_count=len({p.region for p in products if p.region}),
     )
 
 

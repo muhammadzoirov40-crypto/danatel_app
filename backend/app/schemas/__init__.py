@@ -173,6 +173,9 @@ class GameOut(BaseModel):
     # 📊 Барои саҳифаи асосӣ (промо-картоҳо)
     min_price_tjs: Decimal | None = None
     products_count: int = 0
+    # Админка использует это поле для компактного списка игры; для публичных
+    # ответов значение остаётся совместимым и по умолчанию равно нулю.
+    regions_count: int = 0
     is_popular: bool = False
     delivered_count: int = 0
     # 🔴 Соҳиб 03.12.2026 — хомӯш/фаъолии бозӣ. Пеш НЕСТ БУД, пас

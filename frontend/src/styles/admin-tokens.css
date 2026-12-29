@@ -351,7 +351,11 @@
 .ad-game-item__title { overflow: hidden; color: var(--ad-text); font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .ad-game-item__title.is-muted { color: var(--ad-muted); text-decoration: line-through; }
 .ad-game-item__slug { overflow: hidden; color: var(--ad-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.ad-game-item__meta { color: var(--ad-muted); font-size: 12px; line-height: 1.35; }
 .ad-game-item__action { display: inline-flex; min-width: 64px; align-items: center; justify-content: flex-end; gap: 8px; }
+.ad-game-item--clickable { cursor: pointer; border-radius: 12px; padding-inline: 8px; }
+.ad-game-item--clickable:hover, .ad-game-item--clickable:focus-visible { background: var(--ad-primary-soft); outline: none; }
+.ad-game-item--clickable:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ad-primary) 30%, transparent); }
 
 @media (max-width: 767px) {
   .admin-panel { padding-bottom: 24px !important; }

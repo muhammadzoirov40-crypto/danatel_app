@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { EyeOff, Gamepad2, Power } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import type { Game } from "../../types";
@@ -32,6 +33,7 @@ import { ADMIN_ICONS } from "../../components/admin/icons";
  */
 export default function Games() {
   const { t } = useApp();
+  const nav = useNavigate();
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState("");
@@ -152,6 +154,8 @@ export default function Games() {
                 busy={saving === g.slug}
                 disabled={!!saving}
                 onToggle={() => void toggle(g)}
+                onOpen={() => nav(`/admin/games/${encodeURIComponent(g.slug)}`)}
+                regionCount={g.regions_count ?? 0}
                 activeLabel={t("flTgActive")}
                 inactiveLabel={t("flTgInactive")}
               />
