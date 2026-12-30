@@ -18,9 +18,10 @@ API-и Toplane аз сервер дастрас буд ва каталоги о�
 - `docs/toplane-sync.md` — тарзи истифода ва қоидаҳои нарх.
 
 Категорияҳои зерин ба бозӣ пайваст шудаанд: Free Fire, Mobile Legends, PUBG
-Mobile, Blood Strike, Arena Breakout, Arena Breakout: Infinite ва Honor of Kings.
-Категорияҳои Roblox дар API ҳастанд, вале бозии Roblox дар базаи ин нусха вуҷуд
-надорад, бинобар ин қасдан маҳсулоти бе бозӣ сохта намешавад.
+Mobile, Blood Strike, Arena Breakout, Arena Breakout: Infinite, Honor of Kings ва
+Roblox (агар бозӣ дар база бошад). Категорияи ёрирасони `rubolx` агар бозии
+мувофиқ надошта бошад, қасдан гузаронида мешавад; маҳсулоти бе бозӣ сохта
+намешавад.
 
 ## Қоидаҳои бехатар
 
@@ -34,7 +35,10 @@ SKU-и маҳсулоти мавҷуда тағйир намеёбанд; тан
 ## Натиҷаи санҷиш
 
 - Санҷиши API Toplane аз сервер: `GET /catalog` — муваффақ, 1504 категория.
-- Барои 7 бозии мавҷуда дар API 121 номинал ёфт шуд.
+- Дар сервер барои 8 бозии мавҷуда 137 номинал ворид шуд: Free Fire — 8,
+  Mobile Legends — 18, PUBG Mobile — 33, Blood Strike — 24, Arena Breakout — 12,
+  Arena Breakout: Infinite — 6, Honor of Kings — 16, Roblox — 20.
+- Иҷрои дуюм: `created=0`, `unchanged=137`; яъне дублҳо сохта нашуданд.
 - `tests/test_toplane.py` ва `tests/test_toplane_sync.py`: PASS.
 - `frontend npm run build`: PASS.
 - `frontend npm test`: 3/3 PASS.
