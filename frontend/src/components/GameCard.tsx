@@ -42,6 +42,7 @@ export default function GameCard({
   game,
   priority = false,
   revealIndex,
+  destination,
 }: {
   game: Game;
   /** Сатрҳои аввали намоянда → eager + fetchpriority=high */
@@ -52,6 +53,7 @@ export default function GameCard({
    * `undefined` → reveal нест (дар бақияи саҳифаҳо картор бе тағйир).
    */
   revealIndex?: number;
+  destination?: string;
 }) {
   /** Сатр = `floor(index / 4)` → ҳамаи 4-тои сатр ҲАМЗАМОН пайдо мешаванд */
   const revealEnabled = typeof revealIndex === "number";
@@ -59,6 +61,7 @@ export default function GameCard({
   const revealRef = useRowReveal(revealRow, revealEnabled);
   const { lang } = useApp();
   const navigate = useNavigate();
+  const target = destination ?? `/game/${game.slug}`;
 
   /** 🍂 Ҳолати «афтодани шоха» — танҳо як бор иҷозат дода мешавад */
   const [falling, setFalling] = useState(false);
@@ -103,14 +106,14 @@ export default function GameCard({
       // 🚫 Ҳаракат хомӯш → шоха бе аниматсия нест мешавад, фавран мебарем
       e.preventDefault();
       setFalling(true);
-      navigate(`/game/${game.slug}`);
+      navigate(target);
       return;
     }
 
     e.preventDefault();
     setFalling(true);
     timerRef.current = window.setTimeout(() => {
-      navigate(`/game/${game.slug}`);
+      navigate(target);
     }, 450); // 400–500ms талаб шудааст
   };
 
@@ -118,7 +121,7 @@ export default function GameCard({
 
   return (
     <Link
-      to={`/game/${game.slug}`}
+      to={target}
       onPointerEnter={prefetch}
       onTouchStart={prefetch}
       onClick={onTileClick}

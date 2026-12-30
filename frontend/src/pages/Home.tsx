@@ -290,6 +290,33 @@ const filtered = useMemo(() => {
     );
   }, [games, query]);
 
+  // Лайкҳо дар ҳамон grid-и бозӣ нишон дода мешаванд ва ба гурӯҳи маҳсулоти
+  // мавҷудаи Free Fire мебаранд; ин маълумоти нарх ва фармоишро тағйир намедиҳад.
+  const likesTile = useMemo<Game>(
+    () => ({
+      id: -1,
+      slug: "free-fire",
+      name: t("secLikes"),
+      emoji: "❤️",
+      currency: "",
+      requires_player_id: true,
+      player_id_label: "Player ID",
+      image_url: "/images/likes/heart-fire.webp?v=20261120",
+      is_active: true,
+    }),
+    [t],
+  );
+
+  const tiles = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const likesMatches =
+      !q ||
+      [likesTile.name, "likes", "лайк", "лайки", "лайкҳо"].some((value) =>
+        value.toLowerCase().includes(q),
+      );
+    return likesMatches ? [...filtered, likesTile] : filtered;
+  }, [filtered, likesTile, query]);
+
   /** Промо-карусел: аввал бо таškili (поDelivery), боъда — 6 та */
   const promo = useMemo(() => {
     // САНҶИШ: Sort games by delivered orders (descending) for automatic popularity
@@ -410,7 +437,7 @@ const filtered = useMemo(() => {
           </div>
 
           {loading && (
-            <div className="grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-6 sm:gap-x-5 lg:grid-cols-9 lg:gap-x-5">
+            <div className="games-grid">
               {Array.from({ length: 9 }).map((_, i) => (
                 <div key={i} className="h-28 sm:h-32 animate-pulse bg-slate-100 rounded-[22%]" />
               ))}
@@ -455,7 +482,7 @@ const filtered = useMemo(() => {
           )}
 
           {/* Ҳангами ҷустуҷӯ — натиҷа ёфт нашуд */}
-          {!loading && !error && filtered.length === 0 && (
+          {!loading && !error && tiles.length === 0 && (
             <div className="card p-8 text-center">
               <div className="flex justify-center mb-2 text-slate-300">
                 <Ic icon={SearchX} size="2xl" />
@@ -472,13 +499,14 @@ const filtered = useMemo(() => {
             </div>
           )}
 
-          {!loading && !error && filtered.length > 0 && (
-            <div className="grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-6 sm:gap-x-5 lg:grid-cols-9 lg:gap-x-5">
-              {filtered.map((g, i) => (
+          {!loading && !error && tiles.length > 0 && (
+            <div className="games-grid">
+              {tiles.map((g, i) => (
                 <GameCard
                   key={g.id}
                   game={g}
                   priority={i < WARM_FIRST}
+                  destination={g.id === -1 ? "/game/free-fire?group=likes" : undefined}
                   /* 🎞️ scroll-reveal аз рӯи САТР: 4 айкон дар сатр → ҳамзамон */
                   revealIndex={i}
                 />
@@ -492,7 +520,8 @@ const filtered = useMemo(() => {
         {/* Ислоҳи соҳиб 03.12.2026: пеш `sm:hidden` → ДАР КОМПЮТЕР ПИНҲОН БУД.
             Ҳоло дар ҳамаи экранҳо намоянда + ҳамҷӯш бо сеткаи бозиҳо
             (4 / 6 / 9 сутун), то тилла дар ҳамон ростӣ бо кортҳо баромада ояд. */}
-        <section className="mt-4" aria-label={t("secLikes")}>
+        {/* Legacy markup kept only for a safe rollback; the visible tile is now in games-grid. */}
+        <section className="hidden" aria-label={t("secLikes")}>
           <div className="grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-6 sm:gap-x-5 lg:grid-cols-9 lg:gap-x-5">
             <Link
               to="/game/free-fire?group=likes"

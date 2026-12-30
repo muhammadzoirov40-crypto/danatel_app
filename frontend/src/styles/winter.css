@@ -163,6 +163,20 @@ html.winter.winter-icy .w-tile::after {
   transition: opacity var(--w-t);
 }
 
+/* w-tile танҳо layout аст: рамка ва сояи росткунҷа артефакт эҷод намекунад. */
+html.winter.winter-icy .w-tile {
+  isolation: auto;
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: 22%;
+}
+
+html.winter.winter-icy .w-tile::after {
+  display: none;
+  content: none;
+}
+
 /* Сарҳади сарди ҲАМАИ тугмаҳо — БЕ иваз кардани ранги матн.
    `:not(:focus-visible)` → ҳангоми таъкид бо клавиатура ring-и асосӣ
    (`.btn:focus-visible`) ҲЕҶ ГОҲ пӯшида намешавад. */
@@ -573,8 +587,7 @@ html.winter.winter-frost [data-snow="panel"] {
     --w-cap-h-button: 7px;
     --w-cap-h-chip: 6px;
   }
-  html.winter.winter-icy .pk-card,
-  html.winter.winter-icy .w-tile {
+  html.winter.winter-icy .pk-card {
     box-shadow:
       inset 0 1px 0 hsl(var(--w-snow) / 0.7),
       0 6px 16px -12px hsl(var(--w-ice-deep) / calc(var(--w-glow) * 1.4));
