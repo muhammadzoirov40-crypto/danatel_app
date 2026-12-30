@@ -44,6 +44,7 @@ from app.routers import admin_alu
 from app.routers import markup_admin
 from app.routers import auth_unified
 from app.routers import provider_health
+from app.routers import admin_toplane
 from app.security import require_admin
 
 logging.basicConfig(
@@ -153,8 +154,9 @@ async def security_headers(request, call_next):
         # вайрон нашудани splash дар deployment-и FastAPI онро иҷозат медиҳем;
         # манбаи script ҳамоно танҳо self аст.
         "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://aluu.in; "
+        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://aluu.in https://toplaneb2b.com; "
         "connect-src 'self' https://aluu.in https://partner.firelootshop.com https://leakstudiobd.com "
+        "https://toplaneb2b.com "
         "https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com "
         "https://github.com https://api.github.com https://oauth.telegram.org wss:; "
         "form-action 'self' https://accounts.google.com https://github.com https://oauth.telegram.org",
@@ -216,6 +218,7 @@ app.include_router(pricing.router)
 app.include_router(admin_alu.router)
 app.include_router(markup_admin.router)
 app.include_router(provider_health.router)
+app.include_router(admin_toplane.router)
 app.include_router(reviews.router)
 app.include_router(bonus.router)
 app.include_router(bonus.admin_router)

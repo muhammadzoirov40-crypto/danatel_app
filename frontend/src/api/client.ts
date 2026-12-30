@@ -43,6 +43,8 @@ import type {
   TopupBonusGrant,
   TopupBonusHistory,
   TopupBonusSettings,
+  ToplaneCatalogItem,
+  ToplaneCategory,
   TopupBonusStats,
   TopupBonusSummary,
   User,
@@ -890,6 +892,25 @@ export const api = {
     request<{ created: number; adopted: number; attached: number }>(
       "/admin/fireloot/sync",
       { method: "POST" },
+    ),
+  /** Toplane B2B — маълумоти хонданӣ барои админ; калид ба frontend намеравад. */
+  toplaneMe: () => request<{ ok: boolean; me: unknown; balance: unknown }>("/admin/toplane/me"),
+  toplaneCatalog: (params: { q?: string; kind?: string; limit?: number; offset?: number } = {}) => {
+    const query = new URLSearchParams();
+    if (params.q) query.set("q", params.q);
+    if (params.kind) query.set("kind", params.kind);
+    if (params.limit != null) query.set("limit", String(params.limit));
+    if (params.offset != null) query.set("offset", String(params.offset));
+    const suffix = query.toString() ? `?${query.toString()}` : "";
+    return request<{ ok: boolean; total: number; items: ToplaneCatalogItem[] }>(`/admin/toplane/catalog${suffix}`);
+  },
+  toplaneCategory: (id: string, stars?: number) =>
+    request<{ ok: boolean; category: ToplaneCategory }>(
+      `/admin/toplane/catalog/${encodeURIComponent(id)}${stars ? `?stars=${stars}` : ""}`,
+    ),
+  toplanePrices: (ids: string[]) =>
+    request<{ ok: boolean; categories: ToplaneCategory[] }>(
+      `/admin/toplane/prices?ids=${encodeURIComponent(ids.join(","))}`,
     ),
   // 🎯 Leak Studio BD — бастаҳои воқеӣ (нархи BDT; танҳо админ)
   lsPackages: () => request<LeakstudioPackages>("/admin/leakstudio/packages"),

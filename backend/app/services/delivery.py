@@ -52,7 +52,7 @@ from app.models import (
     OrderStatus,
     Product,
 )
-from app.services import alu_codes, coins, leakstudio, telegram_service, wallet
+from app.services import alu_codes, coins, leakstudio, telegram_service, toplane, wallet
 
 logger = logging.getLogger("delivery")
 
@@ -73,6 +73,8 @@ _ERR_PFX = "ERR:"
 _LSP_PFX = "LSP:"
 # 🎮 ALU (aluu.in): «pending» → дар давраҳои баъдӣ GET /api/v.1/:partner_orderid
 _ALU_PFX = "ALU:"
+# Toplane B2B: external order id-и Toplane дар ин prefix нигоҳ дошта мешавад.
+_TLP_PFX = "TLP:"
 
 # Гузаришӣ = дубра таҳо (баъди WIP-stale-reset); корӣ = бе кӯшиши дубра
 # ⚠️ 20.12.2026 — ду хатогии воқеӣ аз фармоишҳои #28–#37:
@@ -113,6 +115,7 @@ def configured() -> bool:
         bool(settings.FIRELOOT_API_URL and settings.FIRELOOT_API_KEY)
         or leakstudio.configured()
         or bool(settings.ALU_API_KEY)
+        or toplane.configured()
     )
 
 
@@ -429,6 +432,65 @@ async def _continue_chain(db: Session, order: Order) -> None:
     await _deliver(db, order)
 
 
+def _toplane_parts(product: Product | None, game: Game | None) -> tuple[str, str]:
+    """SKU барои Toplane: `categoryId|offerId`; барои SKU-и кӯҳна slug fallback мешавад."""
+    raw = (product.sku if product else "") or ""
+    if "|" in raw:
+        category_id, offer_id = raw.split("|", 1)
+        return category_id.strip(), offer_id.strip()
+    return (game.slug if game else "").strip(), raw.strip()
+
+
+async def _deliver_toplane(db: Session, order: Order, product: Product | None, game: Game | None, uid: str) -> None:
+    """Оформление заказа Toplane бо Idempotency-Key ва refund-и умумии мавҷуда."""
+    category_id, offer_id = _toplane_parts(product, game)
+    if not toplane.configured():
+        await _fail(db, order.id, "toplane_not_configured", provider="toplane")
+        return
+    if not category_id or not offer_id or not uid:
+        await _fail(db, order.id, f"missing_{'category' if not category_id else 'offer' if not offer_id else 'uid'}", provider="toplane")
+        return
+
+    qty, done = _parts_of(order)
+    while done < qty:
+        part = done + 1
+        if _cas(db, order.id, or_(Order.fl_ref.is_(None), Order.fl_ref == ""), fl_ref=_CLAIM) != 1:
+            return
+        try:
+            data = await toplane.create_order(
+                category_id,
+                offer_id,
+                {"player_id": uid},
+                idempotency_key=_part_ref("toplane-", order.id, part),
+            )
+        except Exception as exc:  # noqa: BLE001
+            code = str(exc).strip() or exc.__class__.__name__
+            if _is_transient(exc) or "in_progress" in code:
+                logger.warning("delivery: Toplane муваққатан дастнорас (#%s): %s", order.id, code)
+            else:
+                await _part_failed(db, order, f"toplane_{code}", provider="toplane")
+            return
+
+        remote = data.get("order") if isinstance(data.get("order"), dict) else {}
+        status = str(remote.get("status") or "").lower()
+        remote_id = str(remote.get("id") or remote.get("number") or "").strip()
+        if status == "fulfilled":
+            if not await _part_arrived(db, order, remote_id, provider="Toplane", pfx=_TLP_PFX):
+                return
+            db.refresh(order)
+            qty, done = _parts_of(order)
+            continue
+        if status in {"pending", "fulfilling", "processing"} and remote_id:
+            _cas(db, order.id, true(), fl_ref=f"{_TLP_PFX}{remote_id}"[:64])
+            logger.info("delivery: order #%s → Toplane %s", order.id, remote_id)
+            return
+        if status in {"failed", "refunded"}:
+            await _part_failed(db, order, f"toplane_{status}", provider="toplane")
+            return
+        await _part_failed(db, order, "toplane_unknown_status", provider="toplane")
+        return
+
+
 async def _fail(
     db: Session, order_id: int, code: str, provider: str = "fireloot"
 ) -> bool:
@@ -479,6 +541,9 @@ async def _deliver(db: Session, order: Order) -> None:
         return
     if provider == "aluu":
         await _deliver_alu(db, order, product, uid)
+        return
+    if provider == "toplane":
+        await _deliver_toplane(db, order, product, game, uid)
         return
     sku = (product.sku if product else "") or ""
     if not sku or not uid:
@@ -798,6 +863,28 @@ async def _poll_alu(db: Session, order: Order, ref: str) -> None:
         logger.warning("delivery: ALU статуси номаълум барои %s: %r", ref, st)
 
 
+async def _poll_toplane(db: Session, order: Order, ref: str) -> None:
+    """Санҷиши /orders/{id} барои фармоиши Toplane, ки ҳоло иҷро шуда истодааст."""
+    try:
+        data = await toplane.order(ref)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("delivery: Toplane status check failed for %s: %s", ref, exc)
+        return
+    remote = data.get("order") if isinstance(data.get("order"), dict) else {}
+    status = str(remote.get("status") or "").lower()
+    if status == "fulfilled":
+        await _part_arrived(
+            db, order, ref, provider="Toplane", pfx=_TLP_PFX,
+            send_next=lambda: _continue_chain(db, order),
+        )
+    elif status in {"failed", "refunded"}:
+        await _part_failed(db, order, f"toplane_{status}", provider="toplane")
+    elif status in {"pending", "fulfilling", "processing"}:
+        return
+    else:
+        logger.warning("delivery: unknown Toplane status for %s: %r", ref, status)
+
+
 def _split_zone(uid: str) -> tuple[str, str]:
     """«12345678 (1234)» → ('12345678', '1234'); бе зона → ('12345678', '')."""
     raw = (uid or "").strip()
@@ -954,6 +1041,7 @@ async def poller_once() -> None:
                     Order.fl_ref == _CLAIM,
                     Order.fl_ref.like(f"{_REF_PFX}%"),
                     Order.fl_ref.like(f"{_ALU_PFX}%"),
+                    Order.fl_ref.like(f"{_TLP_PFX}%"),
                 ),
             )
         ).all()
@@ -962,6 +1050,8 @@ async def poller_once() -> None:
             try:
                 if ref.startswith(_ALU_PFX):
                     await _poll_alu(db, order, ref[len(_ALU_PFX):])
+                elif ref.startswith(_TLP_PFX):
+                    await _poll_toplane(db, order, ref[len(_TLP_PFX):])
                 elif ref.startswith(_LSP_PFX):
                     # Leak Studio: «pending» = интизори webhook/админ — дубра накун
                     pass

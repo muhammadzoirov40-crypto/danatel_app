@@ -25,6 +25,7 @@ from app.models import Game, Product
 from app.schemas import PlayerLookupResponse
 from app.services.alu_codes import alu_gamecode
 from app.services.delivery import alu_auth_headers
+from app.services import toplane
 
 logger = logging.getLogger("lookup")
 
@@ -461,6 +462,47 @@ async def _lookup_fireloot(slug: str, uid: str, region: str = "") -> PlayerLooku
     return None
 
 
+async def _lookup_toplane(slug: str, uid: str, region: str = "") -> PlayerLookupResponse | None:
+    """Санҷиши ID аз Toplane; агар категория дар Toplane набошад, fallback медиҳад."""
+    if not toplane.configured():
+        return None
+    label = GAME_LABEL.get(slug, slug)
+    uid_only, zone = _split_uid_zone(slug, uid)
+    fields: dict[str, str] = {"player_id": uid_only}
+    if zone:
+        fields["zone"] = zone
+    try:
+        data = await toplane.category(slug)
+        category = data.get("category") if isinstance(data.get("category"), dict) else {}
+        if not category:
+            return None
+        check_key = str(category.get("idCheckField") or "").strip()
+        if not check_key:
+            available = category.get("fields") if isinstance(category.get("fields"), list) else []
+            check_key = next(
+                (str(item.get("key")) for item in available if isinstance(item, dict) and item.get("key")),
+                "player_id",
+            )
+        value = fields.get("player_id", uid_only)
+        result = await toplane.check_id(slug, {check_key: value, **({"zone": zone} if zone else {})})
+    except toplane.ToplaneError as exc:
+        if exc.code not in {"not_found", "check_unavailable_now", "rate_limited"}:
+            logger.warning("Toplane lookup failed for %s: %s", slug, exc.code)
+        return None
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Toplane lookup failed for %s: %s", slug, exc)
+        return None
+    if not result.get("valid"):
+        return PlayerLookupResponse(found=False, uid=uid, game=label, message="ID ёфт нашуд ❌")
+    return PlayerLookupResponse(
+        found=True,
+        uid=uid,
+        game=label,
+        nickname=str(result.get("playerName") or "").strip() or None,
+        region=str(result.get("region") or region).strip(),
+    )
+
+
 # =====================================================================
 # 💠 ALU Name Check (aluu.in) — бозиҳои provider=aluu (bigo, telegram, ...)
 #    GET /api/check/game-check?code=<slug>&characterId=<uid>[&server_code=<zone>]
@@ -500,6 +542,20 @@ def _is_alu_game(db: Session, slug: str) -> bool:
         return row is not None
     except Exception:  # noqa: BLE001
         return True  # хатогӣ → беҳтар ALU кӯшиш кунад
+
+
+def _is_toplane_game(db: Session, slug: str) -> bool:
+    """Агар маҳсулоти фаъол ба Toplane харита шуда бошанд, санҷишро аз Toplane оғоз мекунад."""
+    try:
+        row = db.execute(
+            select(Product.id)
+            .join(Game, Game.id == Product.game_id)
+            .where(Game.slug == slug, Product.provider == "toplane", Product.is_active)
+            .limit(1)
+        ).first()
+        return row is not None
+    except Exception:  # noqa: BLE001
+        return False
 
 
 async def _lookup_alu(
@@ -957,6 +1013,11 @@ async def _lookup_impl(
     if slug in ROBLOX_SLUGS:
         return await _lookup_roblox(slug, uid_only)
 
+    if db is not None and _is_toplane_game(db, slug):
+        top_result = await _lookup_toplane(slug, uid, region)
+        if top_result is not None:
+            return top_result
+
     # 1️⃣ FireLoot (ник + echo-и минтақа) + 🌍 детект минтақаи ҳақиқӣ
     #    Ҳар ду parallel → суръат нопадид намешавад.
     if slug == "free-fire":
@@ -1009,6 +1070,9 @@ async def _lookup_impl(
         alu_res = await _lookup_alu(slug, uid, region)
         if alu_res is not None and alu_res.found:
             return alu_res
+        top_res = await _lookup_toplane(slug, uid, region)
+        if top_res is not None:
+            return top_res
         return res
 
     # 1️⃣ FireLoot — манбаи асосӣ (бозиҳои ғайри-FF)
@@ -1033,4 +1097,7 @@ async def _lookup_impl(
             return alu_result
 
     # 2️⃣ Фолбэкҳо
+    top_result = await _lookup_toplane(slug, uid, region)
+    if top_result is not None:
+        return top_result
     return await _lookup_wzapi(uid, slug)

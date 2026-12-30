@@ -15,11 +15,42 @@ from app import ratelimit
 from app.config import settings
 from app.database import get_db
 from app.models import Order, OrderStatus
-from app.services import dc_push, dc_service, delivery, telegram_service
+from app.services import dc_push, dc_service, delivery, telegram_service, toplane
 from app.services.daily_bonus import safe_grant_daily_bonus
 
 logger = logging.getLogger("webhook")
 router = APIRouter(prefix="/api/webhook", tags=["webhook"])
+
+
+@router.post("/toplane")
+async def toplane_webhook(request: Request, db: Session = Depends(get_db)):
+    """Қабули order.fulfilled/order.refunded аз Toplane бо санҷиши HMAC."""
+    raw = await request.body()
+    signature = (request.headers.get("x-toplane-signature") or "").strip()
+    if not toplane.verify_webhook(raw, signature):
+        raise HTTPException(status_code=401, detail="Имзои Toplane нодуруст аст")
+    try:
+        payload = json.loads(raw)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="JSON нодуруст аст") from exc
+    if not isinstance(payload, dict):
+        return {"ok": True, "skipped": True}
+    remote = payload.get("order") if isinstance(payload.get("order"), dict) else payload
+    remote_id = str(remote.get("id") or remote.get("number") or payload.get("order_id") or "").strip()
+    status = str(payload.get("status") or remote.get("status") or "").lower()
+    if not remote_id:
+        return {"ok": True, "skipped": True}
+    order = db.scalar(select(Order).where(Order.fl_ref == f"TLP:{remote_id}"))
+    if order is None:
+        return {"ok": True, "skipped": True}
+    if status in {"fulfilled", "completed"}:
+        await delivery._part_arrived(
+            db, order, remote_id, provider="Toplane", pfx="TLP:",
+            send_next=lambda: delivery._continue_chain(db, order),
+        )
+    elif status in {"failed", "refunded"}:
+        await delivery._part_failed(db, order, f"toplane_{status}", provider="toplane")
+    return {"ok": True}
 
 
 @router.post("/dc")

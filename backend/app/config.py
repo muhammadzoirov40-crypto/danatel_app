@@ -92,6 +92,11 @@ class Settings(BaseSettings):
     #    Агар дар панели aluu.in «default webhook URL» гузошта бошед → false.
     ALU_WEBHOOK_REQUIRED: bool = True
 
+    # Toplane B2B reseller API. Ключ танҳо дар backend/.env нигоҳ дошта мешавад.
+    TOPLANE_API_URL: str = "https://toplaneb2b.com/api/v1"
+    TOPLANE_API_KEY: str = ""
+    TOPLANE_WEBHOOK_SECRET: str = ""
+
     # 🪙 PERS COINS (тангаҳои дохилӣ) — ҳамаи рақамҳо аз .env танзим мешаванд
     #    💱 НАРХИ ТАНИМОӢ (танзими соҳиб, 06.11.2026):
     #       10 сомонӣ = 1 танга (ислоҳи соҳиб: «аз 10 сомонӣ 1 коин диҳад»)

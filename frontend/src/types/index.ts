@@ -181,6 +181,38 @@ export interface FirelootCatalog {
   manual: number;
 }
 
+/** Каталоги Toplane B2B барои панели админ (маълумоти хонданӣ). */
+export interface ToplaneCatalogItem {
+  id: string;
+  kind: string;
+  title: string;
+  subtitle?: string | null;
+  imageUrl?: string | null;
+  iconUrl?: string | null;
+  regionCount?: number;
+  fromPriceTjs?: number | null;
+}
+
+export interface ToplaneOffer {
+  offerId: string;
+  title: string;
+  priceUsd?: number | null;
+  priceTjs?: number | null;
+  imageUrl?: string | null;
+}
+
+export interface ToplaneCategory {
+  id: string;
+  kind: string;
+  title: string;
+  fields: Array<{ key: string; label?: string; type?: string; options?: unknown }>;
+  idCheckField?: string | null;
+  imageUrl?: string | null;
+  iconUrl?: string | null;
+  offers: ToplaneOffer[];
+  starsCustom?: { min: number; max: number; quote?: unknown } | null;
+}
+
 /** 🎯 Бастаи воқеии Leak Studio BD (нархи BDT — воқеӣ аз API, 20.11.2026) */
 export interface LeakstudioPackage {
   id?: number | string;

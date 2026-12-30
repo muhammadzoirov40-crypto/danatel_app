@@ -52,6 +52,9 @@ def provider_health() -> dict[str, object]:
     )
     alu_configured = bool((settings.ALU_API_KEY or "").strip())
     leakstudio_configured = bool((settings.LEAKSTUDIO_API_KEY or "").strip())
+    toplane_configured = bool(
+        (settings.TOPLANE_API_URL or "").strip() and (settings.TOPLANE_API_KEY or "").strip()
+    )
     dc_configured = bool(
         (settings.PAYDC_ENABLED and (settings.PAYDC_ACCOUNT or "").strip())
         or ((settings.DC_MERCHANT_ID or "").strip() and (settings.DC_SECRET_KEY or "").strip())
@@ -81,6 +84,13 @@ def provider_health() -> dict[str, object]:
                 configured=leakstudio_configured,
                 enabled=not settings.DISABLE_DELIVERY,
                 reason=None if leakstudio_configured else "LEAKSTUDIO_API_KEY танзим нашудааст",
+            ),
+            _provider(
+                "toplane",
+                "Toplane B2B",
+                configured=toplane_configured,
+                enabled=not settings.DISABLE_DELIVERY,
+                reason=None if toplane_configured else "TOPLANE_API_KEY танзим нашудааст",
             ),
             _provider(
                 "dc_wallet",
