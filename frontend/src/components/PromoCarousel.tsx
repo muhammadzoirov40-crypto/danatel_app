@@ -91,6 +91,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
   return (
     <section
       aria-label={t("featured")}
+      data-ptr-ignore
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerCancel={() => {

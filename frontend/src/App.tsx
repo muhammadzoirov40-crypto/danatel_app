@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { LazyMotion, domMax } from "framer-motion";
 import { retryImport } from "./utils/retryImport";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -20,6 +20,9 @@ import Home from "./pages/Home";
 import { getRouteLayout } from "./routeConfig";
 import { ToastProvider } from "./components/ui/micro";
 import LoadingScreen from "./components/LoadingScreen";
+import { useToast } from "./components/ui/micro";
+import PullToRefresh from "./components/pull/PullToRefresh";
+import { PTR_REFRESH_EVENT, type PtrRefreshDetail } from "./components/pull/ptr";
 
 const GameDetail = lazy(() => retryImport(() => import("./pages/GameDetail")));
 
@@ -102,6 +105,46 @@ function AppShell() {
   const location = useLocation();
   const { pathname } = location;
   const { hideChrome } = getRouteLayout(pathname);
+  const toast = useToast();
+
+  const refreshVisibleScreen = useCallback(async () => {
+    const detail: PtrRefreshDetail = { waiters: [], handled: false };
+    window.dispatchEvent(new CustomEvent<PtrRefreshDetail>(PTR_REFRESH_EVENT, { detail }));
+
+    if (!detail.waiters.length) {
+      window.location.reload();
+      return;
+    }
+    await Promise.all(detail.waiters);
+
+    // Агар service worker-и нав интизор бошад, аввал онро фаъол мекунем ва баъд
+    // танҳо як бор reload мекунем, то версияи нав воқеан истифода шавад.
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration?.waiting) {
+        registration.waiting.postMessage({ type: "SKIP_WAITING" });
+        await new Promise<void>((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            navigator.serviceWorker.removeEventListener("controllerchange", finish);
+            resolve();
+          };
+          navigator.serviceWorker.addEventListener("controllerchange", finish, { once: true });
+          window.setTimeout(finish, 1500);
+        });
+        let alreadyReloaded = false;
+        try {
+          alreadyReloaded = window.sessionStorage.getItem("donatshop:update-reload") === "1";
+          if (!alreadyReloaded) window.sessionStorage.setItem("donatshop:update-reload", "1");
+        } catch {
+          // Дар private mode ҳам reload иҷозат дода мешавад.
+        }
+        if (!alreadyReloaded) window.location.reload();
+      }
+    }
+  }, []);
 
   useEffect(() => {
     // Ҳар саҳифа, аз ҷумла саҳифаи бозӣ, бояд аз боло кушода шавад.
@@ -118,6 +161,16 @@ function AppShell() {
         {!hideChrome && <Navbar />}
         {!hideChrome && <ScrollProgress />}
 
+        <PullToRefresh
+          topOffset={hideChrome ? 0 : 56}
+          disabled={
+            hideChrome ||
+            pathname === "/login" ||
+            pathname.startsWith("/order/")
+          }
+          onRefresh={refreshVisibleScreen}
+          onError={() => toast("Навсозӣ нашуд. Баъдтар кӯшиш кунед.", "error")}
+        >
         <main
           className={
             hideChrome
@@ -164,7 +217,8 @@ function AppShell() {
             </Routes>
           </Suspense>
         </ErrorBoundary>
-      </main>
+        </main>
+        </PullToRefresh>
 
       {/* 🦶 Футер — ТАНҲО дар саҳифаи асосӣ (ПЕРЕД сугробом → сугроб
           аз ҳама поёнтар, зери футер ҳам менистад) */}

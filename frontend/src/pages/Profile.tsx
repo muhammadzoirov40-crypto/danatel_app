@@ -4,6 +4,7 @@ import {
   Gift,
   History,
   LogOut,
+  RefreshCw,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import { Ic } from "../components/Icons";
 import TopUpModal from "../components/TopUpModal";
 import InstallApp from "../components/InstallApp";
 import SupportSheet from "../components/SupportSheet";
+import { PTR_REFRESH_EVENT, type PtrRefreshDetail } from "../components/pull/ptr";
 import ProfileHeader from "../components/profile/ProfileHeader";
 import UserInfo from "../components/profile/UserInfo";
 import BalanceCard from "../components/profile/BalanceCard";
@@ -134,6 +136,21 @@ export default function Profile() {
   useEffect(() => {
     void loadCoins();
   }, [loadCoins]);
+
+  const refreshProfile = useCallback(async () => {
+    await Promise.all([refreshUser(), loadCoins()]);
+  }, [loadCoins, refreshUser]);
+
+  useEffect(() => {
+    const onRefresh = (event: Event) => {
+      const detail = (event as CustomEvent<PtrRefreshDetail>).detail;
+      if (!detail || !user) return;
+      detail.handled = true;
+      detail.waiters.push(refreshProfile());
+    };
+    window.addEventListener(PTR_REFRESH_EVENT, onRefresh);
+    return () => window.removeEventListener(PTR_REFRESH_EVENT, onRefresh);
+  }, [refreshProfile, user]);
 
   // 🔗 Линки даъват (аз поёни саҳифаи ҷорӣ + коди шахсӣ)
   const inviteLink = coins?.referral_code
@@ -311,6 +328,14 @@ export default function Profile() {
       <ProfileHeader title={t("profile")} />
 
       <div className="mx-auto grid min-w-0 w-full max-w-3xl gap-3 px-4 pt-3">
+        <button
+          type="button"
+          onClick={() => void refreshProfile()}
+          className="btn-ghost min-h-[44px] justify-self-end rounded-xl px-3 text-sm"
+        >
+          <Ic icon={RefreshCw} size="sm" />
+          {t("refresh")}
+        </button>
         {/* 2️⃣+3️⃣ Сатри корбар + ID/санаи қайд бо нусха */}
         <UserInfo
           displayName={displayName}

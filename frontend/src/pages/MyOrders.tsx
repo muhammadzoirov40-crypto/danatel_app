@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useReducedMotion } from "framer-motion";
 import * as m from "framer-motion/m";
 import { Link, useNavigate } from "react-router-dom";
@@ -10,6 +10,7 @@ import BackButton from "../components/BackButton";
 import StickyHeader from "../components/StickyHeader";
 import OrderCard from "../components/OrderCard";
 import { Ic, Skeleton } from "../components/ui/micro";
+import { PTR_REFRESH_EVENT, type PtrRefreshDetail } from "../components/pull/ptr";
 
 function OrdersBlock({
   body,
@@ -62,8 +63,6 @@ export default function MyOrders() {
 
   const [ordersErr, setOrdersErr] = useState("");
   const [filter, setFilter] = useState("all");
-  const [pullDistance, setPullDistance] = useState(0);
-  const touchStartY = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
 
   const loadOrders = useCallback(async () => {
@@ -73,6 +72,7 @@ export default function MyOrders() {
       setOrders(await api.myOrders(lang));
     } catch (e) {
       setOrdersErr((e as Error)?.message || t("error"));
+      throw e;
     } finally {
       setOrdersLoading(false);
     }
@@ -80,8 +80,19 @@ export default function MyOrders() {
 
   useEffect(() => {
     if (user) {
-      void loadOrders();
+      void loadOrders().catch(() => {});
     }
+  }, [user, loadOrders]);
+
+  useEffect(() => {
+    const onRefresh = (event: Event) => {
+      const detail = (event as CustomEvent<PtrRefreshDetail>).detail;
+      if (!detail || !user) return;
+      detail.handled = true;
+      detail.waiters.push(loadOrders());
+    };
+    window.addEventListener(PTR_REFRESH_EVENT, onRefresh);
+    return () => window.removeEventListener(PTR_REFRESH_EVENT, onRefresh);
   }, [user, loadOrders]);
 
   useEffect(() => {
@@ -114,27 +125,6 @@ export default function MyOrders() {
     [orders, activeFilter],
   );
 
-  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (ordersLoading || window.scrollY > 0) return;
-    touchStartY.current = event.touches[0]?.clientY ?? null;
-  };
-  const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (touchStartY.current === null || ordersLoading) return;
-    const currentY = event.touches[0]?.clientY ?? touchStartY.current;
-    const distance = currentY - touchStartY.current;
-    if (distance <= 0) {
-      setPullDistance(0);
-      return;
-    }
-    event.preventDefault();
-    setPullDistance(Math.min(88, distance * 0.55));
-  };
-  const handleTouchEnd = () => {
-    const shouldRefresh = pullDistance >= 56 && !ordersLoading;
-    touchStartY.current = null;
-    setPullDistance(0);
-    if (shouldRefresh) void loadOrders();
-  };
   if (!user) {
     if (authReady) return null;
     return (
@@ -153,30 +143,7 @@ export default function MyOrders() {
   return (
     <div className="profile-soft min-h-[calc(100vh-4rem)]">
       <StickyHeader title={t("myOrders")} />
-      <div
-        className="relative mx-auto max-w-6xl space-y-4 overscroll-none px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pt-8 md:pb-8"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchEnd}
-      >
-        <m.div
-          className="pointer-events-none absolute inset-x-0 top-[calc(64px+env(safe-area-inset-top,0px))] z-10 flex h-9 items-center justify-center gap-2 text-xs font-semibold text-slate-500 md:hidden"
-          animate={{
-            y: pullDistance - 36,
-            opacity: Math.min(1, pullDistance / 56),
-          }}
-          transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
-          aria-live="polite"
-        >
-          <m.span
-            animate={{ rotate: pullDistance >= 56 ? 180 : 0 }}
-            transition={reduceMotion ? { duration: 0 } : { duration: 0.18 }}
-          >
-            <Ic icon={RefreshCw} size="sm" />
-          </m.span>
-          <span>{pullDistance >= 56 ? t("releaseToRefresh") : t("pullToRefresh")}</span>
-        </m.div>
+      <div className="relative mx-auto max-w-6xl space-y-4 overscroll-none px-4 pt-[calc(64px+env(safe-area-inset-top,0px))] pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pt-8 md:pb-8">
       {/* 📉 20.12.2026: pb-и мобилӣ (88px) ДУБОР бо pb-84-и сугроб мешуд
           → фазои холӣ дар поён. Десктоп: md:pb-8 ҳамон мемонад. */}
         <div className="hidden items-center gap-2.5 flex-wrap md:flex">
@@ -184,7 +151,7 @@ export default function MyOrders() {
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">{t("myOrders")}</h1>
         </div>
 
-        {ordersErr && <ErrorBox msg={ordersErr} retry={() => void loadOrders()} />}
+        {ordersErr && <ErrorBox msg={ordersErr} retry={() => void loadOrders().catch(() => {})} />}
 
         <div className="mx-auto w-full max-w-6xl space-y-3">
           <OrdersBlock
@@ -225,6 +192,7 @@ export default function MyOrders() {
                   <>
                     {uniqueGames.length > 0 && (
                       <div
+                        data-ptr-ignore
                         className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 no-scrollbar scrollbar-hidden"
                         aria-label={t("filterAll")}
                       >

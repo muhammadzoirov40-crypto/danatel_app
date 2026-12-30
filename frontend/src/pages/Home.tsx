@@ -20,6 +20,7 @@ import TrustTicker from "../components/TrustTicker";
 import { KEEP_BANNER_ON_HOME } from "../components/InfoSections";
 import { useApp } from "../context/AppContext";
 import { Ic, TajikFlag } from "../components/Icons";
+import { PTR_REFRESH_EVENT, type PtrRefreshDetail } from "../components/pull/ptr";
 
 /**
  * Саҳифаи асосӣ — тарҳи мисли persshop.com:
@@ -207,6 +208,33 @@ export default function Home() {
       retryTimerRef.current = null;
     };
   }, [lang, t, error, loading]);
+
+  // Pull-to-refresh-и умумӣ ҳамин маълумоти экрани Home-ро аз нав мегирад.
+  useEffect(() => {
+    const onRefresh = (event: Event) => {
+      const detail = (event as CustomEvent<PtrRefreshDetail>).detail;
+      if (!detail) return;
+      detail.handled = true;
+      const refresh = (async () => {
+        const nextGames = await api.games(lang);
+        setGames(nextGames);
+        homeCache.set(lang, {
+          ...(homeCache.get(lang) ?? { games: [], revList: [], reviewSum: null }),
+          games: nextGames,
+        });
+        writeCachedGames(lang, nextGames);
+        const [reviews, summary] = await Promise.allSettled([
+          api.reviews(12),
+          api.reviewSummary(),
+        ]);
+        if (reviews.status === "fulfilled") setRevList(reviews.value);
+        if (summary.status === "fulfilled") setReviewSum(summary.value);
+      })();
+      detail.waiters.push(refresh);
+    };
+    window.addEventListener(PTR_REFRESH_EVENT, onRefresh);
+    return () => window.removeEventListener(PTR_REFRESH_EVENT, onRefresh);
+  }, [lang]);
 
   /** 🖼️ Логотипҳоро ҳамонзамон гарм мекунем (аз ҷумла аз кэш) → бозгашт
    *  бо суратҳои тайёр, бе пайдо шудани таъхирдор = «обновис» нест. */
