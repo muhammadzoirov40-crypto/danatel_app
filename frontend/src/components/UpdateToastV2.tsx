@@ -116,7 +116,7 @@ export default function UpdateToastV2() {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setState("idle"); };
     if ("serviceWorker" in navigator && window.isSecureContext) {
       navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
-      navigator.serviceWorker.register("/sw.js?rev=46", { scope: "/", updateViaCache: "none" })
+      navigator.serviceWorker.register("/sw.js?rev=48", { scope: "/", updateViaCache: "none" })
         .then((reg) => {
           if (disposed) return;
           registrationRef.current = reg;

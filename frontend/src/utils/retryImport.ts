@@ -1,4 +1,5 @@
-/** 🔄 retry lazy import 2x; hard reload ONCE (sessionStorage guard); never loop. */
+/** 🔄 retry lazy import 2x; clear the stale shell once, never loop. */
+import { recoverFromAssetFailure } from "./assetRecovery";
 export const CHUNK_RELOAD_KEY = "donatshop:chunk-reload";
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
@@ -10,8 +11,8 @@ export function hardReloadOnce(): void {
     window.sessionStorage.setItem(CHUNK_RELOAD_KEY + ":ts", String(Date.now()));
     window.sessionStorage.setItem(CHUNK_RELOAD_KEY, "1");
   } catch { /* storage blocked */ }
-  console.error("[chunk] hard reload once");
-  window.location.reload();
+  console.error("[chunk] asset recovery once");
+  void recoverFromAssetFailure();
 }
 
 export function clearChunkReloadFlag(): void {
@@ -38,5 +39,11 @@ export function registerChunkErrorHandler(): void {
     // do NOT preventDefault(): let Vite/dynamic import reject so retryImport catches it.
     console.error("[chunk] vite:preloadError", (event as unknown as { payload?: unknown }).payload ?? event); // WHICH file/dependency
     hardReloadOnce();
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    const message = event.reason instanceof Error ? event.reason.message : String(event.reason ?? "");
+    if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(message)) {
+      hardReloadOnce();
+    }
   });
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { LazyMotion, domMax } from "framer-motion";
 import { retryImport } from "./utils/retryImport";
+import { clearRecoveryMarker } from "./utils/assetRecovery";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { AppProvider, useApp } from "./context/AppContext";
@@ -280,6 +281,7 @@ function AppRuntime() {
   useEffect(() => {
     bootProgress(startupProgress);
     if (startupStatus === "ready") {
+      clearRecoveryMarker();
       bootReady();
     } else if (startupStatus === "error" && startupError) {
       bootError(startupError);
@@ -330,7 +332,7 @@ export default function App() {
       // бе try/catch эффект мекушад → React тамоми саҳифаро мебарорад.
       if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
       navigator.serviceWorker
-        .register("/sw.js?rev=47", { scope: "/", updateViaCache: "none" })
+        .register("/sw.js?rev=48", { scope: "/", updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           /* иҷозати насб додан нашуд → бе PWA ҳам кор мекунад */

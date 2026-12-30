@@ -1,3 +1,5 @@
+import { clearRuntimeCaches } from "../utils/assetRecovery";
+
 interface StartupScreenProps {
   status: "checking" | "error";
   progress: number;
@@ -57,9 +59,20 @@ export default function StartupScreen({
         </div>
       )}
       {isError && (
-        <button className="boot-retry-btn startup-retry" type="button" onClick={onRetry}>
-          Аз нав кӯшиш кунед
-        </button>
+        <>
+          <button id="boot-retry-btn" className="boot-retry-btn startup-retry" type="button" onClick={onRetry}>
+            Аз нав кӯшиш кунед
+          </button>
+          <button id="boot-clear-btn" className="boot-retry-btn startup-retry boot-clear-btn" type="button" onClick={() => {
+            void (async () => {
+              try { sessionStorage.removeItem("donatshop:asset-recovery:v2"); } catch { /* */ }
+              await clearRuntimeCaches();
+              window.location.reload();
+            })();
+          }}>
+            Тоза кардани кэш
+          </button>
+        </>
       )}
     </main>
   );

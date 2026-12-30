@@ -1228,6 +1228,56 @@
       // Фоизи сохта нишон дода намешавад; аниматсия танҳо фаъол будани боргириро нишон медиҳад.
     })();
   </script>
+  <script>
+    /* Asset recovery runs before React so a stale HTML/SW cannot strand the splash. */
+    (function () {
+      var KEY = "donatshop:asset-recovery:v2";
+      var WINDOW = 30000;
+      function allowed() {
+        try { var t = Number(sessionStorage.getItem(KEY) || 0); return !t || Date.now() - t > WINDOW; }
+        catch (e) { return true; }
+      }
+      function clearRuntime() {
+        var jobs = [];
+        try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
+        try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+        return Promise.all(jobs);
+      }
+      function recover() {
+        if (!allowed()) return false;
+        try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+        clearRuntime().catch(function () {}).then(function () {
+          var u = new URL(location.href); u.searchParams.set("_ds_recover", String(Date.now()));
+          location.replace(u.toString());
+        });
+        return true;
+      }
+      window.__donatshopAssetRecovery = recover;
+      window.addEventListener("error", function (ev) {
+        var target = ev && ev.target;
+        if (target && (target.tagName === "SCRIPT" || (target.tagName === "LINK" && target.rel === "stylesheet"))) recover();
+      }, true);
+      window.addEventListener("unhandledrejection", function (ev) {
+        var msg = ev && ev.reason ? String(ev.reason.message || ev.reason) : "";
+        if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg)) recover();
+      });
+      document.addEventListener("click", function (ev) {
+        var el = ev.target && ev.target.closest ? ev.target.closest("#boot-retry-btn") : null;
+        if (!el) return;
+        ev.preventDefault(); ev.stopImmediatePropagation(); recover();
+      }, true);
+      new MutationObserver(function () {
+        var boot = document.querySelector(".boot");
+        if (!boot || document.getElementById("boot-clear-btn")) return;
+        if (!document.getElementById("boot-retry-btn")) return;
+        var button = document.createElement("button");
+        button.id = "boot-clear-btn"; button.type = "button"; button.className = "boot-retry-btn boot-clear-btn";
+        button.textContent = "Тоза кардани кэш";
+        button.addEventListener("click", function () { try { sessionStorage.removeItem(KEY); } catch (e) {} recover(); });
+        boot.appendChild(button);
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    })();
+  </script>
   <script type="module" src="/src/main.tsx"></script>
   <script>
     /* 🚀 Splash hand-off: танҳо баъди натиҷаи воқеии AppRuntime.

@@ -1,18 +1,32 @@
-# Заметки для deployment
+# Инструкция публикации исправления загрузки
 
-Для корректной работы обновления PWA сервер/CDN должен выставлять:
+Эта ветка не деплоится автоматически. Перед production обязательно сделать резервную копию текущего `dist`.
 
-```nginx
-location = /sw.js { add_header Cache-Control "no-cache, no-store, must-revalidate" always; }
-location = /index.html { add_header Cache-Control "no-cache, no-store, must-revalidate" always; }
-location = /version.json { add_header Cache-Control "no-cache, no-store, must-revalidate" always; }
-location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable" always; }
+## Правильный порядок
+
+1. Собрать frontend (`npm ci`, затем `npm run build`).
+2. Загрузить **новые и хешированные файлы из `frontend/dist/assets/`**, не удаляя минимум 2–3 предыдущих набора.
+3. После этого заменить `frontend/dist/index.html`, `sw.js`, `version.json` и manifest-файлы.
+4. Перечитать конфигурацию nginx и проверить `nginx -t`, затем выполнить reload. Не использовать очистку всех пользовательских данных.
+5. Если есть CDN, выполнить purge только для `/`, `/index.html`, `/sw.js`, `/version.json`, `/manifest.json`, `/manifest.webmanifest`. Hashed `/assets/*` не нужно purge-ить.
+
+## Обязательные заголовки
+
+```text
+curl -I https://dcn709.dcn.tj/index.html
+curl -I https://dcn709.dcn.tj/sw.js
+curl -I https://dcn709.dcn.tj/version.json
+curl -I https://dcn709.dcn.tj/assets/<актуальный-файл>.js
+curl -I https://dcn709.dcn.tj/assets/not-existing.js
 ```
 
-Хешированные файлы в `assets/` можно кэшировать надолго, потому что их имя меняется при
-каждой сборке. `index.html`, `sw.js` и `version.json` нельзя отдавать из старого CDN
-кэша. После изменения nginx/CDN проверьте `curl -I https://<домен>/sw.js` и убедитесь,
-что `Cache-Control` содержит `no-cache` или `no-store`.
+Ожидается:
 
-В текущем проекте `version.json` создаётся Vite-плагином из имени entry-бандла. Его
-содержимое не содержит секретов.
+- `index.html`, `sw.js`, `version.json`: `Cache-Control: no-store` или `no-cache, must-revalidate`;
+- hashed assets: `Cache-Control: public, max-age=31536000, immutable`;
+- несуществующий asset: HTTP `404`, не HTML с HTTP `200`;
+- navigation route вроде `/game/free-fire`: может получать `index.html`, но `/assets/*` никогда не должен получать SPA fallback.
+
+## Проверка старой вкладки
+
+Открыть сайт до публикации, опубликовать новую сборку, обновить старую вкладку и убедиться, что новый `index.html` и его assets загружаются без ручной очистки. При отказе entry должен произойти только один recovery reload. При необходимости kill-switch: открыть `/sw.js?kill=1`, после чего проверить, что регистрации и Cache Storage удалены.
