@@ -37,4 +37,4 @@ Production deploy: **выполнен после явного подтвержд
 
 ## Что осталось
 
-Активный nginx на сервере отдаёт `Cache-Control: max-age=86400` для `sw.js` и hashed assets; для `index.html` no-cache явно не установлен. Repository-конфигурация исправлена в `frontend/nginx.conf`, но для production нужно применить её с правами root и сделать `nginx -t && systemctl reload nginx`. Точная инструкция — `docs/deploy-notes.md`.
+Активный nginx на сервере отдаёт `Cache-Control: max-age=86400` для `sw.js` и hashed assets; для `index.html` no-cache явно не установлен. Repository-конфигурация исправлена в `frontend/nginx.conf`, но пользователь `dcn709` не входит в `sudoers`, поэтому reload nginx из этой сессии невозможен. Администратор сервера должен применить конфигурацию с правами root и выполнить `nginx -t && systemctl reload nginx`. Точная инструкция — `docs/deploy-notes.md`.
