@@ -2,7 +2,7 @@
 
 Дата: 31.12.2026  
 Branch: `fix/app-load-failure`  
-Production deploy: **не выполнялся**
+Production deploy: **выполнен после явного подтверждения пользователя 31.12.2026**
 
 ## Что исправлено
 
@@ -22,9 +22,19 @@ Production deploy: **не выполнялся**
 | Frontend tests | PASS | `npm.cmd test`; 3/3 теста прошли |
 | Hash assets в текущем build | PASS | `dist/index.html` ссылается на реально созданный `index-CLpH1_Y8.js` и `index-D9fqoV1f.css` |
 | `/assets/*` настоящий 404 | PASS по конфигу | `location ^~ /assets/` + `try_files $uri =404` |
-| Боевой `curl -I` | BLOCKED | сеть sandbox не подключилась к `dcn709.dcn.tj:443`; production не трогался |
+| Боевой `curl -I` | PASS с ограничением | с сервера: index/entry/CSS/SW/version отвечают; cache headers требуют root-настройки nginx |
 | Реальный Slow 3G/PWA/DevTools screenshot | BLOCKED | в среде нет браузерного DevTools/эмулятора |
+
+## Результат live deploy
+
+- Document root: `/var/www/dcn709/data/www/dcn709.dcn.tj`.
+- Branch/commit на сервере: `fix/app-load-failure` / `7c01cdeb`.
+- Backup создан: `/var/www/dcn709/data/www/dcn709.dcn.tj.backup-20261230152248`.
+- Новый `index.html` ссылается на `index-jt5vpmbj.js` и `index-D9fqoV1f.css`; оба ответа `200 OK`.
+- Старый `index-tKGuqGj-.js` также отдаётся `200 OK`, потому что старые assets сохранены для открытых вкладок.
+- Несуществующий `/assets/not-existing-app-load-test.js` отдаёт настоящий `404`.
+- `/api/health` отвечает `200`.
 
 ## Что осталось
 
-Нужна проверка на сервере после ручной публикации по инструкции `docs/deploy-notes.md`: заголовки, реальный список `assets`, очистка CDN и сценарий старой вкладки.
+Активный nginx на сервере отдаёт `Cache-Control: max-age=86400` для `sw.js` и hashed assets; для `index.html` no-cache явно не установлен. Repository-конфигурация исправлена в `frontend/nginx.conf`, но для production нужно применить её с правами root и сделать `nginx -t && systemctl reload nginx`. Точная инструкция — `docs/deploy-notes.md`.
