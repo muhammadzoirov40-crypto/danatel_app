@@ -29,6 +29,7 @@ import BonusTiers from "../../components/BonusTiers";
 import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 import Winter from "./Winter";
 import { hideLegacyCatalogMenu } from "../../config/admin";
+import { PTR_REFRESH_EVENT, type PtrRefreshDetail } from "../../components/pull/ptr";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
 const ADMIN_VERSION = "v16.0";
@@ -152,6 +153,17 @@ function AdminContent() {
       .then((rows) => setPendingTopups(rows.length))
       .catch(() => undefined);
   }, [isAdmin]);
+
+  useEffect(() => {
+    const onRefresh = (event: Event) => {
+      const detail = (event as CustomEvent<PtrRefreshDetail>).detail;
+      if (!detail || !isAdmin) return;
+      detail.handled = true;
+      detail.waiters.push(Promise.resolve(handleRefresh()));
+    };
+    window.addEventListener(PTR_REFRESH_EVENT, onRefresh);
+    return () => window.removeEventListener(PTR_REFRESH_EVENT, onRefresh);
+  }, [handleRefresh, isAdmin]);
 
   const fill = (key: string, vars: Record<string, string | number>): string => {
     let out = t(key);

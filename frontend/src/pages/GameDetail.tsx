@@ -10,6 +10,7 @@ import BackButton from "../components/BackButton";
 import StickyHeader from "../components/StickyHeader";
 import { useApp } from "../context/AppContext";
 import { Ic } from "../components/Icons";
+import { PTR_REFRESH_EVENT, type PtrRefreshDetail } from "../components/pull/ptr";
 
 /** Рангҳои баннер барои ҳар бозӣ (мисли PromoCarousel) */
 const THEMES: Record<string, { bg: string; art?: string }> = {
@@ -90,6 +91,21 @@ export default function GameDetail() {
       alive = false;
     };
   }, [slug, lang, t, path]);
+
+  useEffect(() => {
+    const onRefresh = (event: Event) => {
+      const detail = (event as CustomEvent<PtrRefreshDetail>).detail;
+      if (!detail) return;
+      detail.handled = true;
+      const refresh = api.game(slug, lang).then((next) => {
+        setGame(next);
+        setError("");
+      });
+      detail.waiters.push(refresh);
+    };
+    window.addEventListener(PTR_REFRESH_EVENT, onRefresh);
+    return () => window.removeEventListener(PTR_REFRESH_EVENT, onRefresh);
+  }, [slug, lang]);
 
   const theme = useMemo(() => THEMES[slug] ?? {}, [slug]);
   const bg = theme.bg ?? FALLBACK_BG;

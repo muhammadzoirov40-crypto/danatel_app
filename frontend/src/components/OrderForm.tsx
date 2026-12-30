@@ -1010,6 +1010,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
             <div
               role="tablist"
               aria-label={t("categories")}
+              data-ptr-ignore
               className="md:hidden flex gap-2 overflow-x-auto pb-1 mb-3"
             >
               {visibleSections.map((m) => {
@@ -1113,6 +1114,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                   <div
                     role="tablist"
                     aria-label={t("categories")}
+                    data-ptr-ignore
                     className="mb-3 flex gap-2 overflow-x-auto pb-1"
                   >
                     {types.map((ty) => {
