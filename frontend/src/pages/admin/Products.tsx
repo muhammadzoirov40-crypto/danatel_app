@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import "./productVisibilityToggle";
 import { Check, ChevronDown, CircleCheck, DollarSign, Gamepad2, Loader2, Pencil, Percent, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { api } from "../../api/client";
 import type { Game, Product, ProductBuyers } from "../../types";
