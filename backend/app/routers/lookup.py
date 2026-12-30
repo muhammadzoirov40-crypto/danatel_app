@@ -472,7 +472,8 @@ async def _lookup_toplane(slug: str, uid: str, region: str = "") -> PlayerLookup
     if zone:
         fields["zone"] = zone
     try:
-        data = await toplane.category(slug)
+        category_id = toplane.category_id_for_game(slug)
+        data = await toplane.category(category_id)
         category = data.get("category") if isinstance(data.get("category"), dict) else {}
         if not category:
             return None
@@ -484,7 +485,7 @@ async def _lookup_toplane(slug: str, uid: str, region: str = "") -> PlayerLookup
                 "player_id",
             )
         value = fields.get("player_id", uid_only)
-        result = await toplane.check_id(slug, {check_key: value, **({"zone": zone} if zone else {})})
+        result = await toplane.check_id(category_id, {check_key: value, **({"zone": zone} if zone else {})})
     except toplane.ToplaneError as exc:
         if exc.code not in {"not_found", "check_unavailable_now", "rate_limited"}:
             logger.warning("Toplane lookup failed for %s: %s", slug, exc.code)

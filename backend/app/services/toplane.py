@@ -15,6 +15,23 @@ from app.config import settings
 
 _TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 
+# Муносибати slug-и дохилии Donatshop ба category id-и Toplane.
+GAME_CATEGORY_IDS: dict[str, str] = {
+    "free-fire": "free-fire",
+    "mobile-legends": "mobile-legends",
+    "pubg-mobile": "pubg-uc",
+    "blood-strike": "topup_blood_strike",
+    "arena-breakout": "topup_arena_breakout",
+    "arena-breakout-infinite": "topup_arena_breakout_infinite",
+    "honor-of-kings": "topup_honor_of_kings",
+    "roblox": "roblox",
+    "rubolx": "roblox-username",
+}
+
+
+def category_id_for_game(slug: str) -> str:
+    return GAME_CATEGORY_IDS.get((slug or "").strip(), (slug or "").strip())
+
 
 class ToplaneError(RuntimeError):
     def __init__(self, code: str, message: str = "") -> None:

@@ -438,7 +438,7 @@ def _toplane_parts(product: Product | None, game: Game | None) -> tuple[str, str
     if "|" in raw:
         category_id, offer_id = raw.split("|", 1)
         return category_id.strip(), offer_id.strip()
-    return (game.slug if game else "").strip(), raw.strip()
+    return toplane.category_id_for_game(game.slug if game else ""), raw.strip()
 
 
 async def _deliver_toplane(db: Session, order: Order, product: Product | None, game: Game | None, uid: str) -> None:
