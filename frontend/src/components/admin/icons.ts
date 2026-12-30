@@ -27,6 +27,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Store,
   Star,
   Tag,
   Timer,
@@ -74,6 +75,8 @@ export const ADMIN_ICONS = {
   alu: Zap,
   /** Leak Studio */
   leakstudio: Droplet,
+  /** Toplane B2B */
+  toplane: Store,
   /** Баланс */
   balance: Wallet,
   /** Ҳамоҳангсозӣ */

@@ -18,6 +18,7 @@ import Fireloot from "./Fireloot";
 import Alu from "./Alu";
 import Markup from "./Markup";
 import Leakstudio from "./Leakstudio";
+import Toplane from "./Toplane";
 import Regions from "./Regions";
 import Games from "./Games";
 import AdminGameDetail from "./GameDetail";
@@ -46,6 +47,7 @@ type Tab =
   | "alu"
   | "markup"
   | "leakstudio"
+  | "toplane"
   | "regions"
   | "penalty"
   | "security"
@@ -237,6 +239,7 @@ function AdminContent() {
         { id: "alu", label: "ALU" },
         { id: "fireloot", label: "FireLoot" },
         { id: "leakstudio", label: "Leak Studio" },
+        { id: "toplane", label: "Toplane B2B" },
       ] },
     { id: "settings", group: "Система", label: t("adminSectionSettings"), icon: ADMIN_ICONS.security,
       subs: [
@@ -342,6 +345,7 @@ function AdminContent() {
           {tab === "alu" && <Alu />}
           {tab === "markup" && <Markup />}
           {tab === "leakstudio" && <Leakstudio />}
+          {tab === "toplane" && <Toplane />}
           {tab === "regions" && <Regions />}
           {tab === "penalty" && <PenaltyAdmin />}
           {tab === "winter" && <Winter />}
