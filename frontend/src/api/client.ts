@@ -912,6 +912,17 @@ export const api = {
     request<{ ok: boolean; categories: ToplaneCategory[] }>(
       `/admin/toplane/prices?ids=${encodeURIComponent(ids.join(","))}`,
     ),
+  toplaneSync: () =>
+    request<{
+      ok: boolean;
+      categories?: number;
+      created?: number;
+      updated_cost?: number;
+      unchanged?: number;
+      skipped_missing_game?: number;
+      skipped_invalid_offer?: number;
+      errors?: Array<{ category?: string; code?: string }>;
+    }>("/admin/toplane/sync", { method: "POST" }),
   // 🎯 Leak Studio BD — бастаҳои воқеӣ (нархи BDT; танҳо админ)
   lsPackages: () => request<LeakstudioPackages>("/admin/leakstudio/packages"),
   // ⚽ Танзимоти Пеналти (админ)

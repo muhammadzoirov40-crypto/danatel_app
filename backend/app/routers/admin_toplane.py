@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
 
+from app.database import get_db
 from app.security import require_admin
 from app.services import toplane
 
@@ -82,3 +84,11 @@ async def top_lane_prices(ids: str = Query(..., min_length=1, max_length=2000)) 
         return await toplane.prices(values)
     except toplane.ToplaneError as exc:
         raise _error(exc) from exc
+
+
+@router.post("/sync")
+async def top_lane_sync(db: Session = Depends(get_db)) -> dict:
+    """Синхронизировать mapped категории Toplane с товарами Donatshop."""
+    from app.services.toplane_sync import sync_catalog
+
+    return await sync_catalog(db)
