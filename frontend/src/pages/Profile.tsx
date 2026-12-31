@@ -4,7 +4,6 @@ import {
   Gift,
   History,
   LogOut,
-  RefreshCw,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -327,15 +326,7 @@ export default function Profile() {
       {/* 1️⃣ Сари часпак: ← + «Профил» (56px + safe-area) */}
       <ProfileHeader title={t("profile")} />
 
-      <div className="mx-auto grid min-w-0 w-full max-w-3xl gap-3 px-4 pt-3">
-        <button
-          type="button"
-          onClick={() => void refreshProfile()}
-          className="btn-ghost min-h-[44px] justify-self-end rounded-xl px-3 text-sm"
-        >
-          <Ic icon={RefreshCw} size="sm" />
-          {t("refresh")}
-        </button>
+      <div className="mx-auto grid min-w-0 w-full max-w-3xl gap-3 px-4 pt-2 sm:pt-3">
         {/* 2️⃣+3️⃣ Сатри корбар + ID/санаи қайд бо нусха */}
         <UserInfo
           displayName={displayName}
