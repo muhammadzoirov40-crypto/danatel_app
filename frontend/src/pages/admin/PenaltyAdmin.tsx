@@ -146,7 +146,7 @@ export default function PenaltyAdmin() {
               <p className="mb-1 text-sm font-semibold" style={{ color: "var(--ad-text)" }}>
                 Ҷадвали душворӣ (tiers)
               </p>
-              <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
+              <p className="admin-simple-copy mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
                 win_prob аз 0 то 1. coefficient холӣ гузоштан мумкин (null) → кэффициенти
                 modes истифода мешавад.
               </p>

@@ -288,7 +288,7 @@ function Preview({ draft }: { draft: WinterTheme }) {
           {draft.enabled ? "Включено" : "Выключено"}
         </span>
       </div>
-      <p className="mt-1 text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400">
+      <p className="admin-simple-copy mt-1 text-[11px] font-medium leading-snug text-slate-500 dark:text-slate-400">
         Тағйирот дар ҳамон лаҳза намоён аст — бе «Сабт».
       </p>
 

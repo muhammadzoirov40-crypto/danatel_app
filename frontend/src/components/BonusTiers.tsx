@@ -11,6 +11,7 @@ import {
   EmptyState,
   Field,
   Input,
+  MoreMenu,
   SectionCard,
   Toggle,
 } from "./admin/Primitives";
@@ -195,16 +196,22 @@ export default function BonusTiers({ live, refreshKey }: BonusTiersProps) {
       title={t("adminBonusTiers")}
       count={rows.length}
       action={
-        <Button
-          type="button"
-          variant="primary"
-          icon={Save}
-          loading={saving}
-          disabled={saving || !canSave()}
-          onClick={save}
-        >
-          {t("save")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="primary"
+            icon={Save}
+            loading={saving}
+            disabled={saving || !canSave()}
+            onClick={save}
+          >
+            {t("save")}
+          </Button>
+          <MoreMenu
+            label="Амалҳои бонус"
+            items={[{ label: t("bonusAddTier"), disabled: !isAdmin, onSelect: addRow }]}
+          />
+        </div>
       }
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -259,7 +266,7 @@ export default function BonusTiers({ live, refreshKey }: BonusTiersProps) {
         ))}
       </div>
 
-      <div className="mt-4">
+      <div className="admin-simple-secondary-action mt-4">
         <Button
           type="button"
           variant="primary"

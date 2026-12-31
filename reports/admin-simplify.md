@@ -55,6 +55,9 @@
 * `frontend/src/pages/admin/SupplierOverview.tsx`
 * `frontend/src/pages/admin/Toplane.tsx`
 * `frontend/src/pages/admin/Users.tsx`
+* `frontend/src/components/BonusTiers.tsx`
+* `frontend/src/pages/admin/PenaltyAdmin.tsx`
+* `frontend/src/pages/admin/Winter.tsx`
 * `reports/admin-simplify-audit.md`
 
 ## Санҷиш
