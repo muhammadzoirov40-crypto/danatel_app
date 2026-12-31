@@ -237,6 +237,7 @@ body:has(.auth-page) {
   justify-content: center;
   margin-bottom: 8px;
 }
+.auth-logo-wrap > picture { display: block; }
 .auth-logo {
   height: 112px;
   width: auto;

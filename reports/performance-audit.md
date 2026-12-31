@@ -76,3 +76,20 @@ PASS (3/3), `npm run check:no-emoji` PASS, `python -m compileall -q backend/app`
 
 Ин қадам ба нарх, SKU, баланс, пардохт, бонус, ҳолати фармоиш, API-и таъминкунандагон
 ё база даст нарасонд. Барои production deploy иҷро нашуд.
+
+## Ислоҳи иловагӣ
+
+`Admin.tsx` қаблан ҳамаи экранҳои админро static import мекард. Онҳо ба `lazy import`
+гузаронида шуданд ва барои вақти боргирӣ `AdminTabSkeleton` илова шуд. Дар build-и нав
+бандҳои алоҳидаи `Dashboard`, `Orders`, `Products`, `Users`, `Games`, `Toplane` ва дигар
+экранҳо сохта шуданд; бандҳои админӣ дигар ба боргирии аввалини корбар дохил намешаванд.
+
+Logo-и асосӣ барои экранҳои splash, login ва header бо `<picture>` аввал WebP-и маҳаллӣ
+(78KB) мегирад ва PNG fallback мемонад. Барои PWA manifest ва fallback-и браузер PNG
+қасдан нигоҳ дошта шуд.
+
+Build-и баъди ин тағйирот: PASS, `2455 modules transformed`; бандҳои lazy-и админӣ дар
+`dist/assets` пайдо шуданд. Огоҳии боқимонда танҳо дар бораи бандҳои калони мавҷуда аст:
+entry-и асосӣ тақрибан 598KB ва `productArt` тақрибан 425KB (пеш аз gzip). Ҷудокунии
+бештари `productArt` бе profiling метавонад вақти боргирии маҳсулотро зиёд кунад, бинобар
+ин ба қадами ҷудогона гузошта шуд.

@@ -32,13 +32,16 @@ export default function StartupScreen({
       aria-live="polite"
       aria-busy={!isError}
     >
-      <img
-        className="boot-logo"
-        src="/icons/donatshop-logo.png"
-        alt="donatshop"
-        fetchPriority="high"
-        decoding="sync"
-      />
+      <picture>
+        <source type="image/webp" srcSet="/icons/donatshop-logo.webp" />
+        <img
+          className="boot-logo"
+          src="/icons/donatshop-logo.png"
+          alt="donatshop"
+          fetchPriority="high"
+          decoding="sync"
+        />
+      </picture>
       <p className="startup-title">donatshop</p>
       {!isError && <DonatshopAnimation name="sweep" size={40} className="startup-ds" label="Боргирӣ" />}
       <p className="startup-message">

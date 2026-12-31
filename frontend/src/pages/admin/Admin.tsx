@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Home, Menu, MoreHorizontal, X, type LucideIcon } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/client";
@@ -8,28 +8,30 @@ import "../../styles/admin-unified.css";
 import { Ic } from "../../components/Icons";
 import SegmentedTabs from "../../components/admin/SegmentedTabs";
 import { ADMIN_ICONS } from "../../components/admin/icons";
-import Dashboard from "./Dashboard";
-import Orders from "./Orders";
-import Products from "./Products";
-import Users from "./Users";
-import Reviews from "./Reviews";
-import Topups from "./Topups";
-import Fireloot from "./Fireloot";
-import Alu from "./Alu";
-import Markup from "./Markup";
-import Leakstudio from "./Leakstudio";
-import Toplane from "./Toplane";
-import SupplierOverview from "./SupplierOverview";
-import Regions from "./Regions";
-import Games from "./Games";
-import AdminGameDetail from "./GameDetail";
-import PenaltyAdmin from "./PenaltyAdmin";
-import Security from "./Security";
+// Экранҳои админ ҷудогона бор мешаванд, то бандҳои калон ҳангоми кушодани /admin
+// якбора ба браузер наоянд. Ҳар компонент default export дорад.
+const Dashboard = lazy(() => import("./Dashboard"));
+const Orders = lazy(() => import("./Orders"));
+const Products = lazy(() => import("./Products"));
+const Users = lazy(() => import("./Users"));
+const Reviews = lazy(() => import("./Reviews"));
+const Topups = lazy(() => import("./Topups"));
+const Fireloot = lazy(() => import("./Fireloot"));
+const Alu = lazy(() => import("./Alu"));
+const Markup = lazy(() => import("./Markup"));
+const Leakstudio = lazy(() => import("./Leakstudio"));
+const Toplane = lazy(() => import("./Toplane"));
+const SupplierOverview = lazy(() => import("./SupplierOverview"));
+const Regions = lazy(() => import("./Regions"));
+const Games = lazy(() => import("./Games"));
+const AdminGameDetail = lazy(() => import("./GameDetail"));
+const PenaltyAdmin = lazy(() => import("./PenaltyAdmin"));
+const Security = lazy(() => import("./Security"));
 import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
 import { formatSmNumber } from "../../utils/money";
-import BonusTiers from "../../components/BonusTiers";
-import TopupBonusAdmin from "../../components/TopupBonusAdmin";
-import Winter from "./Winter";
+const BonusTiers = lazy(() => import("../../components/BonusTiers"));
+const TopupBonusAdmin = lazy(() => import("../../components/TopupBonusAdmin"));
+const Winter = lazy(() => import("./Winter"));
 import { hideLegacyCatalogMenu } from "../../config/admin";
 import { PTR_REFRESH_EVENT, type PtrRefreshDetail } from "../../components/pull/ptr";
 import { AdminSimpleModeProvider, useAdminSimpleMode } from "../../components/admin/AdminSimpleMode";
@@ -76,6 +78,21 @@ type SectionId =
   | "reviews"
   | "supplier"
   | "settings";
+
+function AdminTabSkeleton() {
+  return (
+    <div className="min-h-[360px] space-y-4" role="status" aria-label="Loading admin section">
+      <span className="sr-only">Loading admin section</span>
+      <div className="h-12 w-2/3 animate-pulse rounded-2xl bg-slate-200/80 dark:bg-slate-800/80" />
+      <div className="h-24 w-full animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[0, 1, 2, 3].map((item) => (
+          <div key={item} className="h-28 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface SectionDef {
   id: SectionId;
@@ -348,25 +365,27 @@ function AdminContent() {
 
         <div className="ad-main min-w-0 flex-1">
           {current.subs.length > 1 && <SegmentedTabs items={current.subs} value={tab} onChange={selectTab} ariaLabel={t("adminSubsections")} />}
-          {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} onNavigate={selectTab} />}
-          {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
-          {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
-          {tab === "games" && (gameSlug ? <AdminGameDetail /> : <Games />)}
-          {tab === "users" && <Users live={liveEvent} refreshKey={refreshKey} />}
-          {tab === "reviews" && <Reviews />}
-          {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}
-          {tab === "alu" && <><SupplierOverview provider="alu" /><Alu /></>}
-          {tab === "markup" && <Markup />}
-          {tab === "fireloot" && <><SupplierOverview provider="fireloot" /><Fireloot /></>}
-          {tab === "leakstudio" && <><SupplierOverview provider="leakstudio" /><Leakstudio /></>}
-          {tab === "toplane" && <><SupplierOverview provider="toplane" /><Toplane /></>}
-          {tab === "supplier-all" && <SupplierOverview />}
-          {tab === "regions" && <Regions />}
-          {tab === "penalty" && <PenaltyAdmin />}
-          {tab === "winter" && <Winter />}
-          {tab === "security" && <Security live={liveEvent} refreshKey={refreshKey} />}
-          {tab === "bonus" && <BonusTiers live={liveEvent} refreshKey={refreshKey} />}
-          {tab === "topupbonus" && <TopupBonusAdmin live={liveEvent} refreshKey={refreshKey} />}
+          <Suspense fallback={<AdminTabSkeleton />}>
+            {tab === "dashboard" && <Dashboard live={liveEvent} refreshKey={refreshKey} onNavigate={selectTab} />}
+            {tab === "orders" && <Orders live={liveEvent} refreshKey={refreshKey} />}
+            {tab === "products" && <Products live={liveEvent} refreshKey={refreshKey} />}
+            {tab === "games" && (gameSlug ? <AdminGameDetail /> : <Games />)}
+            {tab === "users" && <Users live={liveEvent} refreshKey={refreshKey} />}
+            {tab === "reviews" && <Reviews />}
+            {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}
+            {tab === "alu" && <><SupplierOverview provider="alu" /><Alu /></>}
+            {tab === "markup" && <Markup />}
+            {tab === "fireloot" && <><SupplierOverview provider="fireloot" /><Fireloot /></>}
+            {tab === "leakstudio" && <><SupplierOverview provider="leakstudio" /><Leakstudio /></>}
+            {tab === "toplane" && <><SupplierOverview provider="toplane" /><Toplane /></>}
+            {tab === "supplier-all" && <SupplierOverview />}
+            {tab === "regions" && <Regions />}
+            {tab === "penalty" && <PenaltyAdmin />}
+            {tab === "winter" && <Winter />}
+            {tab === "security" && <Security live={liveEvent} refreshKey={refreshKey} />}
+            {tab === "bonus" && <BonusTiers live={liveEvent} refreshKey={refreshKey} />}
+            {tab === "topupbonus" && <TopupBonusAdmin live={liveEvent} refreshKey={refreshKey} />}
+          </Suspense>
         </div>
       </div>
 

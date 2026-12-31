@@ -156,7 +156,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="donatshop" />
   <!-- 🚀 Splash: танҳо asset-и брендӣ фавран бор мешавад -->
-  <link rel="preload" as="image" href="/icons/donatshop-logo.png" fetchpriority="high" />
+  <link rel="preload" as="image" type="image/webp" href="/icons/donatshop-logo.webp" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!--🖼️ Асосии расмҳо ҳоло ҳамон-маҳаллӣ (`/thumbs/…`) → preconnect
@@ -1021,6 +1021,12 @@
       will-change: transform, opacity;
     }
 
+    .ds-splash-logo-wrap > picture {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
     .ds-splash-logo-wrap::before,
     .ds-splash-logo-wrap::after {
       content: "";
@@ -1191,7 +1197,7 @@
         <i class="ds-splash-diamond" style="--x:66%;--y:35%;--size:8px;--delay:.9s;--duration:3.4s"></i>
       </div>
       <div class="ds-splash-logo-wrap">
-        <img class="ds-splash-logo" src="/icons/donatshop-logo.png" alt="" fetchpriority="high" decoding="sync" />
+        <picture><source type="image/webp" srcset="/icons/donatshop-logo.webp" /><img class="ds-splash-logo" src="/icons/donatshop-logo.png" alt="" fetchpriority="high" decoding="sync" /></picture>
       </div>
       <div class="ds-splash-wordmark" aria-label="donatshop">
         <span class="ds-splash-letter donat" style="--i:0">d</span>
@@ -1213,7 +1219,7 @@
   <div id="root">
     <!-- ⏳ Идомаи splash-и native (ҳамон D, ҳамон фон) — React онро иваз мекунад -->
     <div class="boot" role="status" aria-label="Боргирӣ">
-      <img class="boot-logo" src="/icons/donatshop-logo.png" alt="donatshop" />
+      <picture><source type="image/webp" srcset="/icons/donatshop-logo.webp" /><img class="boot-logo" src="/icons/donatshop-logo.png" alt="donatshop" /></picture>
       <div class="boot-progress" aria-hidden="true"><span id="boot-bar"></span></div>
       <div class="boot-pct" id="boot-pct" aria-hidden="true">0%</div>
       <noscript>
