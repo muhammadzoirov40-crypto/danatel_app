@@ -76,6 +76,31 @@
 - `frontend/src/utils/productArt.ts` — истифодаи ҳамон харитаи иконкаҳои маҳаллии
   Free Fire барои `free-fire-b2b`.
 
+## Ҷуфткунии дақиқи номинал ва иконка
+
+Иконкаҳои B2B дигар аз иконкаҳои Firelot қарз гирифта намешаванд:
+
+| каталог | номинал/маҳсулот | файли иконка |
+|---|---|---|
+| Firelot | 110 алмос | `frontend/public/assets/ff/diamond-110.webp` |
+| Firelot | 341 алмос | `frontend/public/assets/ff/diamond-341.webp` |
+| Firelot | 572 алмос | `frontend/public/assets/ff/diamond-572.webp` |
+| Firelot | 1 166 алмос | `frontend/public/assets/ff/diamond-1166.webp` |
+| Firelot | 2 398 алмос | `frontend/public/assets/ff/diamond-2398.webp` |
+| Firelot | 6 160 алмос | `frontend/public/assets/ff/diamond-6160.webp` |
+| B2B | 100 алмос | `frontend/public/images/ff/dia-100.webp` |
+| B2B | 310 алмос | `frontend/public/images/ff/dia-310.webp` |
+| B2B | 520 алмос | `frontend/public/images/ff/dia-520.webp` |
+| B2B | 1 060 алмос | `frontend/public/images/ff/dia-1060.webp` |
+| B2B | 2 180 алмос | `frontend/public/images/ff/dia-2180.webp` |
+| B2B | 5 600 алмос | `frontend/public/images/ff/dia-5600.webp` |
+| B2B | Ваучер на Неделю | `frontend/public/images/ff/voucher-week.webp` |
+| B2B | Ваучер на Месяц | `frontend/public/images/ff/voucher-month.webp` |
+
+Харита дар код аввал аз `product.id` ва баъд аз `amount` истифода мебарад; бинобар
+ин ҷойи маҳсулот дар рӯйхат дигар иконкаро иваз карда наметавонад. Барои маҳсулоти
+B2B-и ҳозира fallback-и тасодуфии алмос истифода намешавад.
+
 ## Санҷиш
 
 - `npm run build` — PASS (TypeScript ва Vite бомуваффақият; огоҳии қаблан мавҷуди

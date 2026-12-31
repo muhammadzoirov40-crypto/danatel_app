@@ -58,6 +58,22 @@ const FF_DIAMOND_TIERS: Record<number, string> = {
   6160: "diamond-6160",
 };
 
+/**
+ * Иконкаҳои воқеии каталоги Toplane B2B.  Инҳо аз иконкаҳои FireLoot ҷудоанд:
+ * FireLoot 110/341/572... файли `assets/ff/diamond-*` дорад, B2B 100/310/520...
+ * бошад файли `images/ff/dia-*`-и худиро истифода мебарад.
+ */
+const FF_B2B_ART_BY_ID: Record<number, string> = {
+  6650: "/images/ff/dia-100.webp",
+  6651: "/images/ff/dia-310.webp",
+  6652: "/images/ff/dia-520.webp",
+  6653: "/images/ff/dia-1060.webp",
+  6654: "/images/ff/dia-2180.webp",
+  6655: "/images/ff/dia-5600.webp",
+  6656: "/images/ff/voucher-week.webp",
+  6657: "/images/ff/voucher-month.webp",
+};
+
 function normalized(value: string | null | undefined): string {
   return (value ?? "").toLocaleLowerCase().replace(/[_-]+/g, " ");
 }
@@ -132,6 +148,25 @@ function freeFireArt(product: ProductArtInput): string | null {
   }
 
   return null;
+}
+
+function freeFireB2BArt(product: ProductArtInput): string | null {
+  const byId = FF_B2B_ART_BY_ID[Number(product.id)];
+  if (byId) return byId;
+
+  const text = normalized(`${product.name} ${product.sku ?? ""}`);
+  if (text.includes("ваучер") || text.includes("voucher")) {
+    if (text.includes("месяц") || text.includes("month")) {
+      return "/images/ff/voucher-month.webp";
+    }
+    return "/images/ff/voucher-week.webp";
+  }
+
+  const amount = numberFromProduct(product);
+  const tier = amount && [100, 310, 520, 1060, 2180, 5600].includes(amount)
+    ? amount
+    : null;
+  return tier ? `/images/ff/dia-${tier}.webp` : null;
 }
 
 function bloodStrikeArt(product: ProductArtInput): string | null {
@@ -229,7 +264,10 @@ export function productArt(game: Pick<Game, "slug">, product: ProductArtInput): 
   if (game.slug === "arena-breakout") {
     return arenaBreakoutArt(product);
   }
-  if (game.slug === "free-fire" || game.slug === "free-fire-b2b") {
+  if (game.slug === "free-fire-b2b") {
+    return freeFireB2BArt(product) ?? genericImages[key] ?? null;
+  }
+  if (game.slug === "free-fire") {
     return freeFireArt(product) ?? genericImages[key] ?? null;
   }
   if (game.slug === "blood-strike") {
