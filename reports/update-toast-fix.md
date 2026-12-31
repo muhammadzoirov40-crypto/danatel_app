@@ -69,3 +69,20 @@ UpdateToast.tsx дар App.tsx истифода намешавад.
    нест мешавад.
 4. Дар /order/:id ё ҳангоми пур кардани input навсозиро пахш накунед: ҳолати
    хато нишон дода мешавад ва маълумот гум намешавад.
+
+## Натиҷаи deploy
+
+- Frontend build ба `dcn709.dcn.tj` гузошта шуд; backend, база ва API-ҳои таъминкунанда
+  тағйир дода нашуданд.
+- Backup-и document root: `/var/www/dcn709/data/www/dcn709.dcn.tj.backup-20261231204331`.
+- Backup-и каталоги frontend, ки FastAPI барои `/` истифода мебарад:
+  `/var/www/dcn709/data/donatshop/frontend/dist.backup-20261231204826`.
+- Дар live-и `/` ва `/index.html` ҳоло `assets/index-bqyV8GBa.js` истифода мешавад;
+  `/version.json` ҳамин build-ро бармегардонад.
+- `/` → HTTP 200, `/api/health` → HTTP 200, asset-и вуҷуднадошта → HTTP 404.
+- Санҷиши bundle-и live marker-ҳои build-specific, `SKIP_WAITING` ва
+  `controllerchange`-ро тасдиқ кард.
+- `sw.js` дар nginx ҳоло `max-age=86400` дорад. Сабти барнома `updateViaCache: "none"`
+  истифода мебарад, бинобар ин навсозии service worker аз cache-и HTTP вобаста нест;
+  барои ҳифзи иловагӣ администратори сервер бояд қоидаи `Cache-Control: no-cache`
+  аз `frontend/nginx.conf`-ро дар nginx фаъол кунад.
