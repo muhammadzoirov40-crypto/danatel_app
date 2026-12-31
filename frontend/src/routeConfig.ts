@@ -19,5 +19,8 @@ export const ROUTE_LAYOUT: Record<string, RouteLayout> = {
 export function getRouteLayout(pathname: string): RouteLayout {
   const normalized =
     pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (normalized === "/admin" || normalized.startsWith("/admin/")) {
+    return { hideChrome: true };
+  }
   return ROUTE_LAYOUT[normalized] ?? {};
 }

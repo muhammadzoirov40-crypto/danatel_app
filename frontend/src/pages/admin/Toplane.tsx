@@ -17,7 +17,7 @@ import {
   Skeleton,
   StatusBadge,
 } from "../../components/admin/Primitives";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 
 type ToplaneBalance = { availableTjs?: number; availableUsd?: number; currency?: string };
 type ToplaneMe = { balance?: ToplaneBalance; account?: { email?: string; status?: string } };
@@ -37,7 +37,7 @@ const TOPLANE_GAME_SLUGS: Record<string, string> = {
 };
 
 function tjs(value: number | null | undefined): string {
-  return value == null ? "—" : `${formatSm(value)} сомонӣ`;
+  return value == null ? "—" : `${formatSmNumber(value)} сомонӣ`;
 }
 
 /** Каталог ва ҳолати Toplane B2B барои админ. Калиди API ҳеҷ гоҳ ба ин компонент намеояд. */

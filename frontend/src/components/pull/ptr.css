@@ -5,9 +5,9 @@
 .ptr-ind {
   position: fixed;
   left: 50%;
-  width: 22px;
-  height: 22px;
-  margin-left: -11px;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
   z-index: 50;
   opacity: 0;
   transform: translateY(-44px);
@@ -18,22 +18,8 @@
 
 .ptr-ios {
   display: block;
-  width: 22px;
-  height: 22px;
-}
-
-.ptr-ios line {
-  stroke: var(--ptr-color, #556079);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
-.ptr-spin {
-  animation: ptr-rotate 1s steps(12) infinite;
-}
-
-@keyframes ptr-rotate {
-  to { transform: rotate(360deg); }
+  width: 40px;
+  height: 40px;
 }
 
 @media (prefers-color-scheme: dark) {

@@ -204,7 +204,7 @@ export default function Topups({
               </div>
 
               {/* Амалҳо: чек · қабул · рад · возвратка */}
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="admin-receipt-actions mt-3 grid grid-cols-2 gap-2">
                 {r.receipt_file && (
                   <Button
                     variant="secondary"

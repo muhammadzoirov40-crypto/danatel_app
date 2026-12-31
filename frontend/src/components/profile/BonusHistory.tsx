@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Gift, RefreshCw } from "lucide-react";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 import { Ic } from "../Icons";
 import type { TopupBonusGrant } from "../../types";
 
@@ -95,10 +95,10 @@ export default function BonusHistory() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-extrabold tabular-nums text-[var(--mf-text)]">
-                {formatSm(g.topup_amount)} сомонӣ
+                {formatSmNumber(g.topup_amount)} сомонӣ
                     <span className="mx-1.5 text-[var(--mf-text-2)]">→</span>
                     <span className="text-emerald-500">
-                      +{formatSm(g.bonus_amount)} сомонӣ
+                      +{formatSmNumber(g.bonus_amount)} сомонӣ
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] font-bold text-[var(--mf-text-2)]">

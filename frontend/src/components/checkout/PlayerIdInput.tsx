@@ -10,11 +10,12 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useReducedMotion } from "framer-motion";
-import { ClipboardPaste, Check, Loader2, X, History } from "lucide-react";
+import { ClipboardPaste, Check, X, History } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { onlyDigits } from "../../utils/playerName";
 import { useApp } from "../../context/AppContext";
 import { usePlayerIdHistory } from "../../hooks/usePlayerIdHistory";
+import DonatshopAnimation from "../DonatshopAnimation";
 
 /**
  * <PlayerIdInput> — қуттии Player ID (талаби соҳиб 09.12.2026, rem-based).
@@ -299,11 +300,7 @@ export default function PlayerIdInput({
             09.12.2026 бардошта шуд → ҷустуҷӯ ХУДКОРОНА аст) */}
         {loading && (
           <span className="ck-res ck-res-loading" role="status">
-            <Loader2
-              strokeWidth={2.4}
-              className="ck-res-spin animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
+            <DonatshopAnimation name="search" size={30} />
           </span>
         )}
         {result}

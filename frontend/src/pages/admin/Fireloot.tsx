@@ -4,7 +4,7 @@ import { api, ApiError } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import type { FirelootBalance, FirelootItem } from "../../types";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 import {
   EmptyState,
@@ -242,7 +242,7 @@ export default function Fireloot() {
                   <th className="px-3 py-2 text-xs font-semibold">{t("region")}</th>
                   <th className="px-3 py-2 text-right text-xs font-semibold">$</th>
                   <th className="px-3 py-2 text-right text-xs font-semibold">
-                    sm · {t("flYours")}
+                    сомонӣ · {t("flYours")}
                   </th>
                   <th className="px-3 py-2 text-right text-xs font-semibold">
                     {t("flRate")}
@@ -279,7 +279,7 @@ export default function Fireloot() {
                     </td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums">
                       {it.tjs != null ? (
-                        formatSm(it.tjs)
+                        `${formatSmNumber(it.tjs)} сомонӣ`
                       ) : (
                         <span className="text-xs font-normal">{t("flNoMatch")}</span>
                       )}

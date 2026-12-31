@@ -99,7 +99,7 @@ export default function Games() {
 
   return (
     <div className="space-y-4">
-      <SectionCard icon={ADMIN_ICONS.games} title={t("games")} count={games.length}>
+      <SectionCard icon={ADMIN_ICONS.games} title={t("games")} count={loading ? undefined : games.length}>
         <p className="admin-simple-copy mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>{t("gamesHint")}</p>
 
         {error && (
@@ -113,10 +113,20 @@ export default function Games() {
         )}
 
         {/* 📊 Хулоса */}
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="ad-pill ad-pill--green">{t("gamesActive")}: {activeCount}</span>
-          <span className="ad-pill">{t("gamesHidden")}: {hiddenCount}</span>
-          <span className="ad-pill ad-pill--blue">{t("gamesAll")}: {games.length}</span>
+        <div className="mb-3 flex flex-wrap items-center gap-2" aria-live="polite">
+          {loading ? (
+            <>
+              <span className="ad-skel h-7 w-24" aria-label={t("loading")} />
+              <span className="ad-skel h-7 w-24" aria-hidden="true" />
+              <span className="ad-skel h-7 w-24" aria-hidden="true" />
+            </>
+          ) : (
+            <>
+              <span className="ad-pill ad-pill--green">{t("gamesActive")}: {activeCount}</span>
+              <span className="ad-pill">{t("gamesHidden")}: {hiddenCount}</span>
+              <span className="ad-pill ad-pill--blue">{t("gamesAll")}: {games.length}</span>
+            </>
+          )}
         </div>
 
         {/* 🔍 ҿӯҷӯ + филтри пинҳоншудаҳо — лабел ҲЕҶ ГОҲ ба икона намерасад */}

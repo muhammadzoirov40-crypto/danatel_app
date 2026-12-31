@@ -388,7 +388,7 @@ const filtered = useMemo(() => {
     <div>
       {/* ===== 1) САРЛАВҲАИ КАБУД — бо Navbar мепайвандад ===== */}
       <section className="text-white">
-        <div className="mx-auto max-w-6xl flex flex-col gap-2 px-4 pt-1 pb-0 sm:pt-3">
+        <div className="mx-auto max-w-6xl flex flex-col gap-2 px-4 pt-3 pb-0 sm:pt-3">
           <h1 className="sr-only">{t("heroTitle")}</h1>
 
           {/* 🔍 Ҷустуҷӯ — КАЛОН, мисли persshop (аз ҳар дастгоҳ кор мекунад) */}

@@ -67,7 +67,7 @@ export default function BottomNav() {
    *   · /admin — панели идора табҳои худашро дорад; navbar-и поёнии муштариён
    *     дар он ҷо лозим нест ва ҷои контентро мегирад (талаби соҳиб 01.11.2026).
    */
-  const hideNav = pathname.startsWith("/order/") || isLogin || pathname === "/admin";
+  const hideNav = pathname.startsWith("/order/") || isLogin || pathname.startsWith("/admin");
 
   useEffect(() => {
     setSupportOpen(false);

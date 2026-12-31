@@ -1,4 +1,5 @@
-import { Check, Loader2, Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
+import DonatshopAnimation from "../DonatshopAnimation";
 
 /**
  * 🔒 <ConfirmButton> — тугмаи асосии пардохт (rem-based, талаби соҳиб 09.12.2026).
@@ -49,7 +50,7 @@ export default function ConfirmButton({
       >
         {loading ? (
           <>
-            <Loader2 strokeWidth={2.4} className="animate-spin motion-reduce:animate-none" />
+            <DonatshopAnimation name="wave" size={30} />
             {loadingLabel ?? label}
           </>
         ) : success ? (

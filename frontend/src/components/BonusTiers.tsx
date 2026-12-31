@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Gift, Plus, Save } from "lucide-react";
 import { api } from "../api/client";
 import { useApp } from "../context/AppContext";
-import { formatSm } from "../utils/money";
+import { formatSmNumber } from "../utils/money";
 import { useToast } from "./ui/micro";
 import { ADMIN_ICONS } from "./admin/icons";
 import {
@@ -45,8 +45,8 @@ export default function BonusTiers({ live, refreshKey }: BonusTiersProps) {
       setRows(
         d.map((t: any) => ({
           id: t.id,
-          threshold: formatSm(t.threshold_amount),
-          bonus: formatSm(t.bonus_amount),
+          threshold: formatSmNumber(t.threshold_amount),
+          bonus: formatSmNumber(t.bonus_amount),
           active: t.is_active,
           dirty: false,
         }))
@@ -136,8 +136,8 @@ export default function BonusTiers({ live, refreshKey }: BonusTiersProps) {
         setRows(
           d.map((t: any) => ({
             id: t.id,
-            threshold: formatSm(t.threshold_amount),
-            bonus: formatSm(t.bonus_amount),
+            threshold: formatSmNumber(t.threshold_amount),
+            bonus: formatSmNumber(t.bonus_amount),
             active: t.is_active,
             dirty: false,
           }))

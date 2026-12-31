@@ -194,7 +194,7 @@ export function Tabs<T extends string>({
   ariaLabel?: string;
 }) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="flex flex-wrap gap-2">
+    <div role="tablist" aria-label={ariaLabel} className="ad-period-tabs flex flex-wrap gap-2">
       {items.map((it) => (
         <button
           key={it.id}

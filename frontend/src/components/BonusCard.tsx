@@ -3,6 +3,7 @@ import { ArrowRight, Gift, RefreshCw, TriangleAlert } from "lucide-react";
 import { api } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { Ic } from "./Icons";
+import DonatshopAnimation from "./DonatshopAnimation";
 
 /**
  * 🎁 Пур кун ва бонус бигир — ONE row.
@@ -112,7 +113,7 @@ export default function BonusCard({ variant = "full" }: Props) {
   const zero = dayTotal <= 0 && bonus <= 0;
   return (
     <section aria-label={t("topupBonusOffer")} className={shell}>
-      <div className="flex min-w-0 items-start gap-2"><span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-[10px] text-white bg-[linear-gradient(135deg,#fbbf24,#f97316)] shadow-[0_4px_10px_-4px_rgba(249,115,22,.6)]"><Gift className="h-4 w-4" strokeWidth={2.4} /></span><h3 className="min-w-0 flex-1 break-words text-[16px] font-extrabold leading-tight tracking-tight text-[#3a2a06] dark:text-amber-100">{t("topupBonusOffer")}</h3></div>
+      <div className="flex min-w-0 items-start gap-2"><span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-[10px] text-white bg-[linear-gradient(135deg,#fbbf24,#f97316)] shadow-[0_4px_10px_-4px_rgba(249,115,22,.6)]"><Gift className="h-4 w-4" strokeWidth={2.4} /></span><h3 className="min-w-0 flex-1 break-words text-[16px] font-extrabold leading-tight tracking-tight text-[#3a2a06] dark:text-amber-100">{t("topupBonusOffer")}</h3><DonatshopAnimation name="coin" size={28} /></div>
 
       <div className="rounded-2xl border border-[#f3d878]/70 bg-white/70 px-3 py-2 dark:border-amber-400/30 dark:bg-white/[0.08]">
         <div className="grid w-full min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2">

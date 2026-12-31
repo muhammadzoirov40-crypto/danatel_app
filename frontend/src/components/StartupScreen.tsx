@@ -1,4 +1,5 @@
 import { clearRuntimeCaches } from "../utils/assetRecovery";
+import DonatshopAnimation from "./DonatshopAnimation";
 
 interface StartupScreenProps {
   status: "checking" | "error";
@@ -39,6 +40,7 @@ export default function StartupScreen({
         decoding="sync"
       />
       <p className="startup-title">donatshop</p>
+      {!isError && <DonatshopAnimation name="sweep" size={40} className="startup-ds" label="Боргирӣ" />}
       <p className="startup-message">
         {isError
           ? error

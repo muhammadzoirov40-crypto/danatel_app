@@ -4,7 +4,7 @@ import DashboardDetails from "../../components/admin/DashboardDetails";
 import { api } from "../../api/client";
 import type { AdminTopup, Order, StatsOverview } from "../../types";
 import type { LiveEvent } from "../../hooks/useAdminLive";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 import { ErrorState, MiniBars, SkeletonCards, StatCard, Tabs, type TabItem, type Tone } from "../../components/admin/Primitives";
 
 type Period = "today" | "week" | "month" | "all";
@@ -80,7 +80,7 @@ export default function Dashboard({
 
   const cards: { label: string; value: string; icon: LucideIcon; tone: Tone }[] = [
     { label: period === "today" ? "Фармоишҳои имрӯз" : "Фармоишҳо дар давра", value: String(data.orders), icon: ShoppingBag, tone: "blue" },
-    { label: period === "today" ? "Даромади имрӯз" : "Даромад дар давра", value: formatSm(data.revenue_tjs), icon: TrendingUp, tone: "blue" },
+    { label: period === "today" ? "Даромади имрӯз" : "Даромад дар давра", value: `${formatSmNumber(data.revenue_tjs)} сомонӣ`, icon: TrendingUp, tone: "blue" },
     { label: "Фармоишҳои интизорӣ", value: pendingLoading ? "…" : String(pendingOrders.length), icon: Clock3, tone: "yellow" },
     { label: "Корбарони нав", value: String(data.new_users), icon: Users, tone: "neutral" },
   ];
@@ -130,7 +130,7 @@ export default function Dashboard({
       <div className="card p-4">
         <div className="mb-3 flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Даромади 7 рӯз</h3>
-          <span className="text-xs font-medium text-emerald-600">{formatSm(weekData?.revenue_tjs ?? 0)}</span>
+          <span className="text-xs font-medium text-emerald-600">{formatSmNumber(weekData?.revenue_tjs ?? 0)} сомонӣ</span>
         </div>
         <MiniBars bars={(weekData?.daily ?? []).map((d) => ({ label: d.label, value: d.revenue_tjs }))} tone="green" />
         {(weekData?.daily.length ?? 0) === 0 && <p className="py-4 text-center text-xs opacity-50">Маълумот барои график нест</p>}
@@ -139,7 +139,7 @@ export default function Dashboard({
       {data.uncosted_revenue_tjs > 0 && (
         <div className="card inline-flex items-start gap-2 border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
           <AlertTriangle size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>Даромади <b>{formatSm(data.uncosted_revenue_tjs)}</b> бе нархи харид аст. Нархҳои харидро пур кунед, то фоидаи воқеӣ нишон дода шавад.</span>
+          <span>Даромади <b>{formatSmNumber(data.uncosted_revenue_tjs)} сомонӣ</b> бе нархи харид аст. Нархҳои харидро пур кунед, то фоидаи воқеӣ нишон дода шавад.</span>
         </div>
       )}
     </div>

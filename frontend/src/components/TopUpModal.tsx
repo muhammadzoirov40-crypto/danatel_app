@@ -276,8 +276,8 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
   const rangeErr =
     amount > 0 && !inRange
       ? lang === "ru"
-        ? `Сумма должна быть от ${MIN_TJS} до ${MAX_TJS} sm`
-        : `Маблағ бояд аз ${MIN_TJS} то ${MAX_TJS} sm бошад`
+        ? `Сумма должна быть от ${MIN_TJS} до ${MAX_TJS} сомонӣ`
+        : `Маблағ бояд аз ${MIN_TJS} то ${MAX_TJS} сомонӣ бошад`
       : "";
 
   /** 🎁 Сатҳҳои бонус фаъоланд? — танҳо аз сервер (на аз фронт) */
@@ -597,7 +597,7 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
                           active ? "text-emerald-100/90" : "text-slate-400"
                         }`}
                       >
-                        {bonus > 0 ? `+${bonus} sm` : "\u00A0"}
+                        {bonus > 0 ? `+${bonus} сомонӣ` : "\u00A0"}
                       </span>
                     </button>
                   );
@@ -649,8 +649,8 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
                 aria-live="polite"
               >
                 {lang === "ru"
-                  ? `От ${MIN_TJS} до ${MAX_TJS} sm`
-                  : `Аз ${MIN_TJS} то ${MAX_TJS} sm`}
+                  ? `От ${MIN_TJS} до ${MAX_TJS} сомонӣ`
+                  : `Аз ${MIN_TJS} то ${MAX_TJS} сомонӣ`}
               </p>
             </div>
 
@@ -725,7 +725,7 @@ export default function TopUpModal({ open, onClose, initialAmount }: Props) {
                   ? lang === "ru"
                     ? "Отправка..."
                     : "Мефиристад..."
-                  : `${t("topupPay")} — ${amount} sm`}
+                  : `${t("topupPay")} — ${amount} сомонӣ`}
               </span>
             </button>
           </>

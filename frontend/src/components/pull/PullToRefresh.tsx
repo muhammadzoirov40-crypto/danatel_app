@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { initPullToRefresh } from "./ptr";
 import "./ptr.css";
+import "../../styles/donatshop-animations.css";
 
 export default function PullToRefresh({
   onRefresh,

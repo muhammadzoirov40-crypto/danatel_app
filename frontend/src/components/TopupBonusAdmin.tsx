@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { api } from "../api/client";
 import { useApp } from "../context/AppContext";
-import { formatSm } from "../utils/money";
+import { formatSmNumber } from "../utils/money";
 import { useToast } from "./ui/micro";
 import BonusSettingsAdmin from "./BonusSettingsAdmin";
 import type {
@@ -495,12 +495,12 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
           <Stat label={t("tbGrantsCount")} value={String(stats?.grants_count ?? 0)} />
           <Stat
             label={t("tbBonusPaid")}
-            value={`${formatSm(stats?.bonus_paid ?? 0)} sm`}
+            value={`${formatSmNumber(stats?.bonus_paid ?? 0)} сомонӣ`}
           />
           <Stat label={t("tbTopupsCount")} value={String(stats?.topups_count ?? 0)} />
           <Stat
             label={t("tbTopupsAmount")}
-            value={`${formatSm(stats?.topups_amount ?? 0)} sm`}
+            value={`${formatSmNumber(stats?.topups_amount ?? 0)} сомонӣ`}
           />
         </div>
 
@@ -513,7 +513,7 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
               >
                 <span>{d.day}</span>
                 <span className="text-slate-500">
-                  {d.count} × {formatSm(d.amount)} sm
+                  {d.count} × {formatSmNumber(d.amount)} сомонӣ
                 </span>
               </li>
             ))}
@@ -539,10 +539,10 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
               className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5"
             >
               <span className="flex-1 text-sm font-extrabold tabular-nums text-slate-800">
-                {formatSm(tier.min_amount)} sm
+                {formatSmNumber(tier.min_amount)} сомонӣ
                 <span className="mx-1.5 text-slate-400">→</span>
                 <span className="text-emerald-600">
-                  +{formatSm(tier.bonus_amount)} sm
+                  +{formatSmNumber(tier.bonus_amount)} сомонӣ
                 </span>
               </span>
               <label className="flex min-h-[36px] cursor-pointer items-center gap-1.5 text-xs font-bold text-slate-600">
@@ -660,8 +660,8 @@ export default function TopupBonusAdmin({ live, refreshKey }: Props) {
                     {g.created_at
                       ? new Date(g.created_at).toLocaleString("tj-TJ")
                       : "—"}{" "}
-                    · {formatSm(g.topup_amount)} → +
-                    {formatSm(g.bonus_amount)} sm
+                    · {formatSmNumber(g.topup_amount)} сомонӣ → +
+                    {formatSmNumber(g.bonus_amount)} сомонӣ
                   </div>
                 </div>
                 <span

@@ -8,13 +8,13 @@ import { Ic } from "../../components/Icons";
 import { Collapse } from "../../components/Collapse";
 import GameIcon from "../../components/admin/GameIcon";
 import { productArt } from "../../utils/productArt";
-import { formatSm as formatSmWithUnit } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 import { MoreMenu } from "../../components/admin/Primitives";
 import type { LiveEvent } from "../../hooks/useAdminLive";
 import "../../styles/packlist.css";
 import "../../styles/admin-products.css";
 
-const formatSm = (value: number | string | null | undefined) => formatSmWithUnit(value).replace(/\s+sm$/, "");
+const formatSm = formatSmNumber;
 
 type GroupKey = "likes" | "diamonds" | "currency" | "vouchers" | "passes" | "packs";
 type FilterKey = "all" | "active" | "inactive" | "no-icon" | "recent";

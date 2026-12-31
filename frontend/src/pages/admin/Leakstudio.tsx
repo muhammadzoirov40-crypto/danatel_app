@@ -4,7 +4,7 @@ import { api, ApiError } from "../../api/client";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../../components/Icons";
 import type { Game, LeakstudioPackage } from "../../types";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 
 /**
  * 🎯 Leak Studio BD — бастаҳои воқеӣ аз API (нархи BDT) + иловаи маҳсулот.
@@ -227,7 +227,7 @@ export default function Leakstudio() {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="ls-a" className="label !mb-1 block">
-              1 sm =
+              1 сомонӣ =
             </label>
             <input
               id="ls-a"
@@ -238,7 +238,7 @@ export default function Leakstudio() {
               value={bdtPerSom}
               onChange={(e) => onSomSide(e.target.value)}
               placeholder="0.000000"
-              aria-label="1 sm = BDT"
+              aria-label="1 сомонӣ = BDT"
               className="input !w-32 !py-2 text-sm font-semibold"
             />
             <span className="mt-1 block text-[10px] leading-none text-slate-500">
@@ -258,11 +258,11 @@ export default function Leakstudio() {
               value={somPerBdt}
               onChange={(e) => onBdtSide(e.target.value)}
               placeholder="0.000000"
-              aria-label="1 BDT = sm"
+              aria-label="1 BDT = сомонӣ"
               className="input !w-32 !py-2 text-sm font-semibold"
             />
             <span className="mt-1 block text-[10px] leading-none text-slate-500">
-              sm
+              сомонӣ
             </span>
           </div>
         </div>
@@ -271,7 +271,7 @@ export default function Leakstudio() {
           {market && (
             <span className="text-slate-400">
               {" · "}
-              {t("lsMarket")}: 1 sm = {market.a} BDT · 1 BDT = {market.b} sm
+              {t("lsMarket")}: 1 сомонӣ = {market.a} BDT · 1 BDT = {market.b} сомонӣ
             </span>
           )}
         </p>
@@ -343,7 +343,7 @@ export default function Leakstudio() {
                         {hasBdt && rateN > 0 && (
                           <span className="text-slate-600">
                             {" · "}
-                            {t("costLabel")}: <b>{formatSm(cost)}</b>
+                            {t("costLabel")}: <b>{formatSmNumber(cost)} сомонӣ</b>
                           </span>
                         )}
                       </div>
@@ -354,7 +354,7 @@ export default function Leakstudio() {
                             profit >= 0 ? "text-emerald-600" : "text-rose-600"
                           }`}
                         >
-                          {t("lsProfit")}: {formatSm(profit)}
+                          {t("lsProfit")}: {formatSmNumber(profit)} сомонӣ
                         </div>
                       )}
                     </div>

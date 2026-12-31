@@ -207,7 +207,7 @@ export default function Orders({
         <SearchInput value={query} onChange={setQuery} placeholder="Ҷустуҷӯ..." ariaLabel="Ҷустуҷӯи фармоишҳо" />
         <label className="relative flex items-center">
           <CalendarDays className="pointer-events-none absolute left-3 h-4 w-4" style={{ color: "var(--ad-muted)" }} aria-hidden="true" />
-          <select className="input w-full pl-9" value={dateFilter} onChange={(event) => setDateFilter(event.target.value as typeof dateFilter)} aria-label="Филтр аз рӯи сана">
+          <select className="input admin-date-filter w-full" value={dateFilter} onChange={(event) => setDateFilter(event.target.value as typeof dateFilter)} aria-label="Филтр аз рӯи сана">
             <option value="all">Ҳамаи санаҳо</option><option value="today">Имрӯз</option><option value="week">7 рӯзи охир</option><option value="month">30 рӯзи охир</option>
           </select>
         </label>
@@ -373,13 +373,13 @@ export default function Orders({
                   </span>
                   <span className="min-w-0">
                     <span
-                      className="block truncate text-sm font-bold"
+                      className="block break-words text-sm font-bold"
                       style={{ color: "var(--ad-text)" }}
                     >
                       {o.product_name}
                     </span>
                     <span
-                      className="block truncate text-xs"
+                      className="block break-words text-xs"
                       style={{ color: "var(--ad-muted)" }}
                     >
                       {o.game_name}

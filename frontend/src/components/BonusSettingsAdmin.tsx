@@ -29,13 +29,13 @@ export default function BonusSettingsAdmin() {
     const topDiram = Math.round(top * 100); const thrDiram = Math.round(thresholdN * 100);
     const bonusDiram = topDiram >= thrDiram ? Math.floor((topDiram * percentN) / 100) : 0;
     const bonusSm = (bonusDiram / 100).toFixed(2).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1");
-    return `Пур кардан ${top} sm -> бонус ${bonusSm} sm`;
+    return `Пур кардан ${top} сомонӣ -> бонус ${bonusSm} сомонӣ`;
   }, [threshold, percent]);
 
   const save = async () => {
     setSaving(true); setMsg(null);
     const thresholdN = Number(threshold); const percentN = Number(percent);
-    if (!(thresholdN > 0 && thresholdN <= 100000)) { setMsg("Ҳадди пурра бояд > 0 ва <= 100000 sm бошад"); setSaving(false); return; }
+    if (!(thresholdN > 0 && thresholdN <= 100000)) { setMsg("Ҳадди пурра бояд > 0 ва <= 100000 сомонӣ бошад"); setSaving(false); return; }
     if (!(percentN >= 1 && percentN <= 100)) { setMsg("Фоиз бояд аз 1 то 100 бошад"); setSaving(false); return; }
     try {
       const res = await fetch("/api/admin/bonus-settings", { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ threshold: thresholdN, percent: percentN }) });
@@ -48,7 +48,7 @@ export default function BonusSettingsAdmin() {
     <section className="rounded-3xl border border-[#f3d878] bg-white p-4 dark:border-amber-400/30 dark:bg-slate-900">
       <h3 className="text-[16px] font-extrabold text-slate-900 dark:text-white">Танзимоти бонус</h3>
       <div className="mt-3 flex flex-col gap-2">
-        <label className="text-[13px] font-bold text-slate-600 dark:text-slate-300">Ҳадди пурра (sm)
+        <label className="text-[13px] font-bold text-slate-600 dark:text-slate-300">Ҳадди пурра (сомонӣ)
           <input value={threshold} onChange={(e) => setThreshold(e.target.value)} inputMode="decimal" disabled={loading} className="mt-1 h-[44px] w-full rounded-2xl border border-slate-200 px-3 tabular-nums dark:bg-slate-800 dark:text-white" /></label>
         <label className="text-[13px] font-bold text-slate-600 dark:text-slate-300">Фоиз (%)
           <input value={percent} onChange={(e) => setPercent(e.target.value)} inputMode="numeric" disabled={loading} className="mt-1 h-[44px] w-full rounded-2xl border border-slate-200 px-3 tabular-nums dark:bg-slate-800 dark:text-white" /></label>

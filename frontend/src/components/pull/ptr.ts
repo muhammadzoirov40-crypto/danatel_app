@@ -55,19 +55,15 @@ export function initPullToRefresh({
   indicator.style.top = `${topOffset}px`;
 
   const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("class", "ptr-ios");
-  const lines: SVGLineElement[] = [];
-  for (let i = 0; i < 12; i += 1) {
-    const line = document.createElementNS(SVG_NS, "line");
-    line.setAttribute("x1", "12");
-    line.setAttribute("y1", "3.5");
-    line.setAttribute("x2", "12");
-    line.setAttribute("y2", "7.5");
-    line.setAttribute("transform", `rotate(${i * 30} 12 12)`);
-    svg.appendChild(line);
-    lines.push(line);
-  }
+  svg.setAttribute("viewBox", "0 0 40 40");
+  svg.setAttribute("class", "ds ds-sweep ptr-ios");
+  const circle = document.createElementNS(SVG_NS, "circle");
+  circle.setAttribute("cx", "20");
+  circle.setAttribute("cy", "20");
+  circle.setAttribute("r", "14");
+  circle.setAttribute("pathLength", "100");
+  svg.appendChild(circle);
+  svg.style.animationPlayState = "paused, paused";
   indicator.appendChild(svg);
   document.body.appendChild(indicator);
 
@@ -86,18 +82,14 @@ export function initPullToRefresh({
   let crossed = false;
 
   const ticks = (progress: number) => {
-    svg.classList.remove("ptr-spin");
-    const count = Math.floor(progress * 12 + 0.0001);
-    lines.forEach((line, index) => {
-      line.style.opacity = index < count ? "0.9" : "0";
-    });
+    svg.style.animationPlayState = "paused, paused";
+    const amount = 15 + Math.round(Math.max(0, Math.min(1, progress)) * 55);
+    circle.style.strokeDasharray = `${amount} ${100 - amount}`;
   };
 
   const spinOn = () => {
-    lines.forEach((line, index) => {
-      line.style.opacity = String(0.2 + 0.8 * (index / 11));
-    });
-    if (!reduce) svg.classList.add("ptr-spin");
+    circle.style.strokeDasharray = "";
+    svg.style.animationPlayState = reduce ? "paused, paused" : "running, running";
   };
 
   const place = (height: number, animate: boolean) => {

@@ -26,7 +26,7 @@ import AdminGameDetail from "./GameDetail";
 import PenaltyAdmin from "./PenaltyAdmin";
 import Security from "./Security";
 import { useAdminLive, type LiveEvent } from "../../hooks/useAdminLive";
-import { formatSm } from "../../utils/money";
+import { formatSmNumber } from "../../utils/money";
 import BonusTiers from "../../components/BonusTiers";
 import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 import Winter from "./Winter";
@@ -191,7 +191,7 @@ function AdminContent() {
         fill("livePurchase", {
           name: String(msg.buyer ?? "Меҳмон"),
           product: String(msg.product ?? ""),
-          amount: formatSm(Number(msg.amount)),
+          amount: `${formatSmNumber(Number(msg.amount))} сомонӣ`,
         }),
       );
       handleRefresh();

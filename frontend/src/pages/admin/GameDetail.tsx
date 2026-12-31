@@ -21,7 +21,7 @@ import { AdminLanguage, useApp } from "../../context/AppContext";
 import { Toggle } from "../../components/admin/Primitives";
 import GameIcon from "../../components/admin/GameIcon";
 import { productArt } from "../../utils/productArt";
-import { formatSm as formatMoney } from "../../utils/money";
+import { formatSmNumber as formatMoney } from "../../utils/money";
 import "../../styles/admin-products.css";
 import "../../styles/admin-game-detail.css";
 import SupplierSourcePanel from "./SupplierSourcePanel";
@@ -82,7 +82,7 @@ function groupOf(product: Product): GroupKey {
 
 function money(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
-  return formatMoney(Number(value)).replace(/\s+см$/, "");
+  return formatMoney(Number(value));
 }
 
 function readChanged(slug: string): Set<number> {
@@ -351,7 +351,7 @@ function GameAdminContent() {
 
   const enabledRegions = regions.filter((item) => item.enabled);
   const activeGroup = tab === "rules" ? "rules" : tab;
-  const sourceLabel = game.catalog_sources?.filter(Boolean).join(", ");
+  const sourceLabel = game.catalog_sources?.filter(Boolean).map((source) => /product\.provider/i.test(source) ? "Манбаи таъминкунанда" : source).join(", ");
 
   return (
     <div className="admin-game-detail">
@@ -453,7 +453,16 @@ function PricingRulesPanel({ draft, rule, busy, onChange, onSave }: { draft: Pri
 }
 
 function GameDetailSkeleton() {
-  return <div className="admin-game-detail admin-game-detail--loading"><div className="admin-game-detail__skeleton admin-game-detail__skeleton--top" /><div className="admin-game-detail__skeleton admin-game-detail__skeleton--hero" /><div className="admin-game-detail__skeleton admin-game-detail__skeleton--body" /></div>;
+  return (
+    <div className="admin-game-detail admin-game-detail--loading" aria-label="Бозӣ бор шуда истодааст" aria-busy="true">
+      <div className="admin-game-detail__skeleton admin-game-detail__skeleton--top" />
+      <div className="admin-game-detail__skeleton admin-game-detail__skeleton--hero" />
+      <div className="admin-game-detail__skeleton admin-game-detail__skeleton--controls" />
+      <div className="admin-game-detail__skeleton-grid">
+        {[1, 2, 3, 4].map((item) => <div className="admin-game-detail__skeleton admin-game-detail__skeleton--card" key={item} />)}
+      </div>
+    </div>
+  );
 }
 
 function GameDetailError({ message, onRetry }: { message: string; onRetry: () => void }) {

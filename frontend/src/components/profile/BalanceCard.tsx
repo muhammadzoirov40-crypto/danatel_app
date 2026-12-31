@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { Ic } from "../Icons";
+import DonatshopAnimation from "../DonatshopAnimation";
 
 /**
  * 💳 Корти баланс: номи «БАЛАНС» хокистарӣ, маблағи 28px сафед бо
@@ -26,11 +27,14 @@ export default function BalanceCard({
     <section className="min-w-0 rounded-2xl bg-[var(--mf-card)] p-4" data-snow="panel" aria-labelledby="balance-label">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <div
-            id="balance-label"
-            className="text-[12px] font-semibold uppercase tracking-wider text-[var(--mf-text-2)]"
-          >
-            {t("balance")}
+          <div className="flex items-center gap-1.5">
+            <div
+              id="balance-label"
+              className="text-[12px] font-semibold uppercase tracking-wider text-[var(--mf-text-2)]"
+            >
+              {t("balance")}
+            </div>
+            <DonatshopAnimation name="coin" size={26} />
           </div>
 
           <div className="mt-1.5 flex items-baseline gap-1.5" role="status" aria-live="polite">

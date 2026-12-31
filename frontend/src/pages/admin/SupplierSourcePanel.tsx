@@ -114,7 +114,7 @@ export default function SupplierSourcePanel({ game }: { game: Game }) {
 
   return (
     <section className="admin-supplier-source" aria-label="Манбаи таъминкунандаи бозӣ">
-      <div className="admin-supplier-source__head"><div><p className="admin-supplier-source__eyebrow"><Database size={15} /> Манбаи маҳсулот</p><h3>{primary ? `Манбаъ: ${NAMES[primary] || primary}` : "Манбаъ муайян нашудааст"}</h3><p>Робита аз <code>Product.provider</code> ва афзалияти админ хонда мешавад; нархҳои мавҷуда худкор иваз намешаванд.</p></div><ShieldAlert size={20} aria-hidden="true" /></div>
+      <div className="admin-supplier-source__head"><div><p className="admin-supplier-source__eyebrow"><Database size={15} /> Манбаи маҳсулот</p><h3>{primary ? `Манбаъ: ${NAMES[primary] || primary}` : "Манбаъ муайян нашудааст"}</h3><p>Маълумоти таъминкунанда аз пайвасти бозӣ хонда мешавад; нархҳои мавҷуда худкор иваз намешаванд.</p></div><ShieldAlert size={20} aria-hidden="true" /></div>
       {sourcesError && <div className="admin-supplier-source__error" role="status">{sourcesError}</div>}
       <div className="admin-supplier-source__chips">{sourceRows.length ? sourceRows.map((source) => { const id = normalise(source.provider); const isPrimary = id === primary; return <span key={source.provider} className={`admin-supplier-source__chip ${isPrimary ? "is-primary" : ""}`}><Ic icon={ADMIN_ICONS[id]} size="xs" /> {NAMES[id] || source.name || id} <b>{isPrimary ? "асосӣ" : "захиравӣ"}</b> · {source.product_count} маҳсулот{isPrimary && source.product_count === 0 ? " · бе маҳсулот" : ""}</span>; }) : <span className="admin-supplier-source__muted">Барои ин бозӣ маҳсулоти пайвастшуда нест.</span>}</div>
       <div className="admin-supplier-source__actions">

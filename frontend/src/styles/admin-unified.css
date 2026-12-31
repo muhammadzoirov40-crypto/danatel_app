@@ -249,11 +249,106 @@
 
 /* Snow belongs to the customer surface only; it must never cover admin controls. */
 body:has(.admin-panel) #winter-snow { display: none !important; pointer-events: none !important; }
+body:has(.admin-panel) .w-tile-cap,
+body:has(.admin-panel) [data-snow]::before,
+body:has(.admin-panel) [data-snow]::after,
+body:has(.admin-panel) .pk-card::before,
+body:has(.admin-panel) .pk-card::after,
+body:has(.admin-panel) .btn::before,
+body:has(.admin-panel) .btn-primary::before,
+body:has(.admin-panel) .ck-confirm-btn::before,
+body:has(.admin-panel) [role="tab"]::before,
+body:has(.admin-panel) .glass::before {
+  display: none !important;
+  content: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
 .admin-panel [data-snow]::before,
 .admin-panel [data-snow]::after { display: none !important; content: none !important; }
+.admin-panel #winter-snow,
+.admin-panel .w-tile-cap,
+.admin-panel [data-snow]::before,
+.admin-panel [data-snow]::after,
+.admin-panel .pk-card::before,
+.admin-panel .pk-card::after,
+.admin-panel .btn::before,
+.admin-panel .btn-primary::before,
+.admin-panel .ck-confirm-btn::before,
+.admin-panel [role="tab"]::before,
+.admin-panel .glass::before {
+  display: none !important;
+  content: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
+
+/* Маблағи сана бо нишонаи тақвимӣ бояд аз матн ҷудо бошад. */
+.admin-panel .admin-date-filter {
+  min-width: 0;
+  padding-left: 44px !important;
+  padding-right: 40px !important;
+}
+
+/* Филтрҳои давра дар телефон як қатори пайваста мемонанд. */
+.admin-panel .ad-period-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.admin-panel .ad-period-tabs::-webkit-scrollbar { display: none; }
+.admin-panel .ad-period-tabs > * { flex: 0 0 auto; white-space: nowrap; }
+.admin-panel .ad-tabbar__scroll,
+.admin-panel .admin-products-tabs,
+.admin-panel .admin-products-filter-row,
+.admin-panel .admin-products-game-strip {
+  scrollbar-width: none;
+}
+.admin-panel .ad-tabbar__scroll::-webkit-scrollbar,
+.admin-panel .admin-products-tabs::-webkit-scrollbar,
+.admin-panel .admin-products-filter-row::-webkit-scrollbar,
+.admin-panel .admin-products-game-strip::-webkit-scrollbar { display: none; }
+
+/* Тугмаҳои чек ва баргардонидан дар кортҳо якқад ва яксатр мешаванд. */
+.admin-panel .admin-receipt-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.admin-panel .admin-receipt-actions > * {
+  min-width: 0;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+/* Номҳои бозӣ ва SKU калима ба калима мешикананд, на дар миёнаи экран. */
+.admin-panel .admin-game-product-card__copy,
+.admin-panel .admin-product-client-name,
+.admin-panel .admin-product-client-sub,
+.admin-panel .ad-game-item__title,
+.admin-panel .ad-game-item__slug,
+.admin-panel [data-sku] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
 
 @media (max-width: 767px) {
   .admin-panel { scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   .admin-panel .ad-mobile-sidebar__panel { overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   .admin-panel .ad-page-heading { margin-bottom: 10px; }
+}
+
+/* Нарх дар тафсилоти харид ҳамеша бо воҳиди ягона нишон дода мешавад. */
+.admin-panel .admin-product-buyers-row > b::after {
+  content: " сомонӣ";
+  font-size: 0.8em;
+  font-weight: 700;
 }
