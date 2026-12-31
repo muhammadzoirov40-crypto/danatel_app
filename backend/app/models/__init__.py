@@ -287,6 +287,9 @@ class Game(Base):
     products: Mapped[list["Product"]] = relationship(
         back_populates="game", cascade="all, delete-orphan", order_by="Product.sort_order"
     )
+    supplier_links: Mapped[list["GameSupplier"]] = relationship(
+        back_populates="game", cascade="all, delete-orphan", order_by="GameSupplier.priority"
+    )
 
     def get_name(self, lang: str = "tj") -> str:
         return getattr(self, f"name_{lang}", None) or self.name_tj
@@ -356,6 +359,36 @@ class Product(Base):
 
     def get_name(self, lang: str = "tj") -> str:
         return getattr(self, f"name_{lang}", None) or self.name_tj
+
+
+class GameSupplier(Base):
+    """Афзалияти манбаъ барои намоиши админ.
+
+    Ин ҷадвал интихоби манбаъро нигоҳ медорад, вале худ аз худ ҳеҷ маҳсулот,
+    нарх ё масири фармоишро тағйир намедиҳад. Агар барои бозӣ сабт набошад,
+    манбаъ аз ``products.provider`` ба таври мутобиқшаванда муайян мешавад.
+    """
+
+    __tablename__ = "game_suppliers"
+    __table_args__ = (
+        UniqueConstraint("game_id", "supplier_id", name="uq_game_suppliers_game_supplier"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    game_id: Mapped[int] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    supplier_id: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, default=1, nullable=False, server_default="1")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    game: Mapped["Game"] = relationship(back_populates="supplier_links")
 
 
 # =====================================================================

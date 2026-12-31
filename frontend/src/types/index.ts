@@ -22,6 +22,58 @@ export interface Product {
   buyers_count?: number;
 }
 
+/** Ҳолати пайвасти таъминкунанда барои панели админ. Калиди API ҳеҷ гоҳ баргардонда намешавад. */
+export interface ProviderHealth {
+  id: string;
+  name: string;
+  configured: boolean;
+  enabled: boolean;
+  probe?: "not_run" | "ok" | "error";
+  reason?: string | null;
+}
+
+export interface SupplierGameSummary {
+  id: number;
+  slug: string;
+  name: string;
+  emoji?: string;
+  image_url?: string | null;
+  is_active: boolean;
+  products_count: number;
+  provider_counts: Record<string, number>;
+  active_provider_counts: Record<string, number>;
+  providers: string[];
+  primary_provider?: string | null;
+}
+
+export interface SupplierOverview {
+  checked_at: string;
+  suppliers: Array<{
+    id: string;
+    name: string;
+    game_count: number;
+    product_count: number;
+    games: SupplierGameSummary[];
+  }>;
+  games_without_supplier: SupplierGameSummary[];
+}
+
+export interface SupplierSource {
+  provider: string;
+  name: string;
+  priority: number;
+  enabled: boolean;
+  product_count: number;
+  configured: boolean;
+}
+
+export interface SupplierSources {
+  game_id: number;
+  slug: string;
+  primary_provider: string | null;
+  sources: SupplierSource[];
+}
+
 /** 💰 Нархи корбар: НАРХИ КӯҲНА (умумӣ) + НАРХИ ШАХСӢ (админ таъин кардааст) */
 export interface UserPriceItem {
   product_id: number;

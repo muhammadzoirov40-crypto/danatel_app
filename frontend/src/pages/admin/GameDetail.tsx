@@ -24,6 +24,7 @@ import { productArt } from "../../utils/productArt";
 import { formatSm as formatMoney } from "../../utils/money";
 import "../../styles/admin-products.css";
 import "../../styles/admin-game-detail.css";
+import SupplierSourcePanel from "./SupplierSourcePanel";
 
 type GroupKey = "likes" | "diamonds" | "currency" | "vouchers" | "passes" | "packs";
 type FilterKey = "all" | "active" | "inactive" | "no-icon" | "changed";
@@ -366,6 +367,8 @@ function GameAdminContent() {
         <div className="admin-game-detail__hero-art" aria-hidden="true">{game.image_url ? <img src={game.image_url} alt="" /> : null}</div>
         <div className="admin-game-detail__hero-copy"><GameIcon game={game} size={76} /><div><h2>{game.name}</h2><p>Каталоги бозӣ · {game.products?.length || 0} маҳсулот</p></div></div>
       </section>
+
+      <SupplierSourcePanel game={game} />
 
       {error && <div className="admin-game-detail__alert" role="alert"><AlertTriangle size={17} /> <span>{error}</span><button type="button" onClick={() => setError("")} aria-label="Пӯшидан"><X size={16} /></button></div>}
       {toast && <div className="admin-game-detail__toast" role="status">{toast}</div>}

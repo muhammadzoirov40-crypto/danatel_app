@@ -19,6 +19,7 @@ import Alu from "./Alu";
 import Markup from "./Markup";
 import Leakstudio from "./Leakstudio";
 import Toplane from "./Toplane";
+import SupplierOverview from "./SupplierOverview";
 import Regions from "./Regions";
 import Games from "./Games";
 import AdminGameDetail from "./GameDetail";
@@ -48,6 +49,7 @@ type Tab =
   | "markup"
   | "leakstudio"
   | "toplane"
+  | "supplier-all"
   | "regions"
   | "penalty"
   | "security"
@@ -236,6 +238,7 @@ function AdminContent() {
       subs: [{ id: "users", label: t("users") }] },
     { id: "supplier", group: "Система", label: t("adminSuppliers"), icon: ADMIN_ICONS.alu,
       subs: [
+        { id: "supplier-all", label: "Ҳама" },
         { id: "alu", label: "ALU" },
         { id: "fireloot", label: "FireLoot" },
         { id: "leakstudio", label: "Leak Studio" },
@@ -341,11 +344,12 @@ function AdminContent() {
           {tab === "users" && <Users live={liveEvent} refreshKey={refreshKey} />}
           {tab === "reviews" && <Reviews />}
           {tab === "topups" && <Topups live={liveEvent} refreshKey={refreshKey} />}
-          {tab === "fireloot" && <Fireloot />}
-          {tab === "alu" && <Alu />}
+          {tab === "alu" && <><SupplierOverview provider="alu" /><Alu /></>}
           {tab === "markup" && <Markup />}
-          {tab === "leakstudio" && <Leakstudio />}
-          {tab === "toplane" && <Toplane />}
+          {tab === "fireloot" && <><SupplierOverview provider="fireloot" /><Fireloot /></>}
+          {tab === "leakstudio" && <><SupplierOverview provider="leakstudio" /><Leakstudio /></>}
+          {tab === "toplane" && <><SupplierOverview provider="toplane" /><Toplane /></>}
+          {tab === "supplier-all" && <SupplierOverview />}
           {tab === "regions" && <Regions />}
           {tab === "penalty" && <PenaltyAdmin />}
           {tab === "winter" && <Winter />}

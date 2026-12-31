@@ -61,6 +61,9 @@ import type {
   WinterTheme,
   WinterThemeAdmin,
   WinterThemeInput,
+  ProviderHealth,
+  SupplierOverview,
+  SupplierSources,
 } from "../types";
 
 const BASE = "/api";
@@ -770,6 +773,19 @@ export const api = {
       body: JSON.stringify(data),
     }),
   adminGames: () => request<Game[]>("/admin/games"),
+  /** Робитаи мавҷудаи бозӣ бо 4 API (танҳо хондан). */
+  supplierOverview: () => request<SupplierOverview>("/admin/providers/overview"),
+  supplierSources: (slug: string) =>
+    request<SupplierSources>(`/admin/providers/games/${encodeURIComponent(slug)}/sources`),
+  setSupplierPrimary: (slug: string, supplierId: string) =>
+    request<SupplierSources>(`/admin/providers/games/${encodeURIComponent(slug)}/sources/primary`, {
+      method: "PUT",
+      body: JSON.stringify({ supplier_id: supplierId, confirm: true }),
+    }),
+  providerHealth: () =>
+    request<{ checked_at: string; mode: string; providers: ProviderHealth[] }>(
+      "/admin/providers/health",
+    ),
   adminGame: (slug: string) => request<Game>(`/admin/games/${slug}`),
   /** 📚 Нархҳои КОМИЛ: + sku + cost_tjs (барои $ ва фоида) */
   adminGameFull: (slug: string) => request<Game>(`/admin/games/${slug}/full`),
