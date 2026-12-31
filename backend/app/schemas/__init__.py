@@ -166,6 +166,8 @@ class GameOut(BaseModel):
     # Нишонаи манбаи каталоги оммавӣ (масалан FireLoot ё B2B).
     # Номи аслии бозӣ қасдан дар ``name`` бетағйир мемонад.
     catalog_label: str | None = None
+    # Номҳои манбаъ танҳо барои панели админ пур карда мешаванд.
+    catalog_sources: list[str] = Field(default_factory=list)
     emoji: str
     currency: str
     # NULL-ро ба пешфарз табдил медиҳад — барои ҷадвалҳои кӯҳна

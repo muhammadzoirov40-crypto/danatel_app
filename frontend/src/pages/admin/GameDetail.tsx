@@ -351,12 +351,13 @@ function GameAdminContent() {
 
   const enabledRegions = regions.filter((item) => item.enabled);
   const activeGroup = tab === "rules" ? "rules" : tab;
+  const sourceLabel = game.catalog_sources?.filter(Boolean).join(", ");
 
   return (
     <div className="admin-game-detail">
       <div className="admin-game-detail__topbar">
         <button type="button" className="btn-ghost admin-game-detail__back" onClick={() => nav("/admin")}><ArrowLeft size={18} /> Бозиҳо</button>
-        <div className="admin-game-detail__title"><GameIcon game={game} size={38} /><div><h1>{game.name}</h1><span>/{game.slug}</span></div></div>
+        <div className="admin-game-detail__title"><GameIcon game={game} size={38} /><div><h1>{game.name}</h1><span>/{game.slug}{sourceLabel ? ` | ${sourceLabel}` : ""}</span></div></div>
         <div className="admin-game-detail__game-toggle">
           <span>Бозӣ фаъол аст</span>
           <Toggle checked={game.is_active !== false} onChange={() => void updateGameState(game.is_active === false)} disabled={busy === "game"} label={`${game.name}: ${game.is_active === false ? "хомӯш" : "фаъол"}`} />
@@ -365,7 +366,7 @@ function GameAdminContent() {
 
       <section className="admin-game-detail__hero" style={{ background: bannerBackground(game.slug) }}>
         <div className="admin-game-detail__hero-art" aria-hidden="true">{game.image_url ? <img src={game.image_url} alt="" /> : null}</div>
-        <div className="admin-game-detail__hero-copy"><GameIcon game={game} size={76} /><div><h2>{game.name}</h2><p>Каталоги бозӣ · {game.products?.length || 0} маҳсулот</p></div></div>
+        <div className="admin-game-detail__hero-copy"><GameIcon game={game} size={76} /><div><h2>{game.name}</h2><p>Каталоги бозӣ · {game.products?.length || 0} маҳсулот{sourceLabel ? ` · ${sourceLabel}` : ""}</p></div></div>
       </section>
 
       <SupplierSourcePanel game={game} />

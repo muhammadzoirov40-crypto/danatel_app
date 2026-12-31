@@ -314,7 +314,6 @@ const filtered = useMemo(() => {
       (g) =>
         g.name.toLowerCase().includes(q) ||
         g.slug.toLowerCase().includes(q) ||
-        (g.catalog_label ?? "").toLowerCase().includes(q) ||
         (g.currency ?? "").toLowerCase().includes(q),
     );
   }, [games, query]);

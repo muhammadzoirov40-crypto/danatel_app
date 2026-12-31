@@ -62,9 +62,7 @@ export default function GameCard({
   const { lang } = useApp();
   const navigate = useNavigate();
   const target = destination ?? `/game/${game.slug}`;
-  const cardName = game.catalog_label
-    ? `${game.name} · ${game.catalog_label}`
-    : game.name;
+  const cardName = game.name;
 
   /** 🍂 Ҳолати «афтодани шоха» — танҳо як бор иҷозат дода мешавад */
   const [falling, setFalling] = useState(false);

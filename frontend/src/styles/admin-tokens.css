@@ -349,6 +349,7 @@
 .ad-game-item:last-child { border-bottom: 0; }
 .ad-game-item__main { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .ad-game-item__title { overflow: hidden; color: var(--ad-text); font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.ad-game-item__source { color: var(--ad-primary); font-size: 12px; font-weight: 700; }
 .ad-game-item__title.is-muted { color: var(--ad-muted); text-decoration: line-through; }
 .ad-game-item__slug { overflow: hidden; color: var(--ad-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .ad-game-item__meta { color: var(--ad-muted); font-size: 12px; line-height: 1.35; }

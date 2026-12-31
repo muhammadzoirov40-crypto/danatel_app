@@ -3,9 +3,21 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from types import SimpleNamespace
 
 from app.database import SessionLocal
 from app.models import Game, Product
+from app.services.provider_catalog import provider_labels
+
+
+def test_provider_labels_are_stable_and_normalised():
+    products = [
+        SimpleNamespace(provider="toplane"),
+        SimpleNamespace(provider="aluu"),
+        SimpleNamespace(provider=""),
+        SimpleNamespace(provider="fire-loot"),
+    ]
+    assert provider_labels(products) == ["FireLoot", "ALU", "Toplane B2B"]
 
 
 def test_free_fire_and_b2b_are_separate_catalogs(client: TestClient):

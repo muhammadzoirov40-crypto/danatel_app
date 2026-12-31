@@ -294,6 +294,8 @@ export interface Game {
   name: string;
   /** Нишонаи манбаи ҷудогонаи каталог, бе тағйири номи аслии бозӣ. */
   catalog_label?: string | null;
+  /** Манбаъҳои маҳсулот барои панели админ; дар мизоҷ нишон дода намешавад. */
+  catalog_sources?: string[];
   emoji: string;
   currency: string;
   requires_player_id: boolean;

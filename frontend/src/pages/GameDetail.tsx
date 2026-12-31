@@ -112,9 +112,7 @@ export default function GameDetail() {
     [slug],
   );
   const bg = theme.bg ?? FALLBACK_BG;
-  const displayName = game?.catalog_label
-    ? `${game.name} · ${game.catalog_label}`
-    : game?.name ?? "";
+  const displayName = game?.name ?? "";
 
   // SEO-и ҳар бозӣ бояд аз metadata-и root ҷудо бошад. Ин title/canonical-ро
   // ҳангоми иваз шудани slug нав мекунад, бе тағйири маълумоти бозӣ ё API.

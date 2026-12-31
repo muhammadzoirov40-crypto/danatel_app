@@ -23,6 +23,7 @@ export default function GameListItem({
   inactiveLabel: string;
 }) {
   const active = game.is_active !== false;
+  const sources = game.catalog_sources?.filter(Boolean).join(", ");
   return (
     <div
       className="ad-game-item ad-game-item--clickable"
@@ -39,7 +40,9 @@ export default function GameListItem({
     >
       <GameIcon game={game} size={40} />
       <span className="ad-game-item__main">
-        <span className={`ad-game-item__title ${active ? "" : "is-muted"}`}>{game.name}</span>
+        <span className={`ad-game-item__title ${active ? "" : "is-muted"}`}>
+          {game.name}{sources ? <span className="ad-game-item__source"> | {sources}</span> : null}
+        </span>
         <span className="ad-game-item__slug">/{game.slug}</span>
         <span className="ad-game-item__meta">
           {game.products_count ?? 0} маҳсулот{regionCount > 0 ? ` · ${regionCount} минтақа` : ""}

@@ -19,6 +19,7 @@ from app.services import coins, leakstudio, realtime, telegram_service, topups, 
 from app.services.delivery import _alu, _alu_configured
 from app.services.catalog_sync import _amount_of
 from app.services.daily_bonus import safe_grant_daily_bonus
+from app.services.provider_catalog import provider_labels
 
 router = APIRouter(
     prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)]
@@ -187,6 +188,7 @@ def admin_games(db: Session = Depends(get_db)):
             player_id_label=g.player_id_label_tj,
             image_url=g.image_url,
             image_pad=g.image_pad,
+            catalog_sources=provider_labels(g.products),
             # 🔴 Соҳиб 03.12.2026 — то тугмаи хомӯш/фаъол дар admin ҳолати
             #    воқеии бозиро нишон диҳад (пеш намедид, чунки майдон набуд).
             is_active=bool(g.is_active),
@@ -226,6 +228,7 @@ def update_game(slug: str, payload: GameUpdate, db: Session = Depends(get_db)):
         player_id_label=game.player_id_label_tj,
         image_url=game.image_url,
         image_pad=game.image_pad,
+        catalog_sources=provider_labels(game.products),
         is_active=bool(game.is_active),
         products_count=len(game.products),
         regions_count=len({(p.region or "").strip() for p in game.products if (p.region or "").strip()}),
@@ -281,6 +284,7 @@ def admin_game_detail(slug: str, db: Session = Depends(get_db)):
         image_url=game.image_url,
         image_pad=game.image_pad,
         products=products,
+        catalog_sources=provider_labels(game.products),
         products_count=len(products),
         regions_count=len({p.region for p in products if p.region}),
     )
