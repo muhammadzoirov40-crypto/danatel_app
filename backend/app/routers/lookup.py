@@ -26,6 +26,7 @@ from app.schemas import PlayerLookupResponse
 from app.services.alu_codes import alu_gamecode
 from app.services.delivery import alu_auth_headers
 from app.services import toplane
+from app.services.game_aliases import alias_for, canonical_slug
 
 logger = logging.getLogger("lookup")
 
@@ -990,6 +991,8 @@ async def _lookup_impl(
     slug: str, uid: str, region: str = "", db: Session | None = None
 ) -> PlayerLookupResponse:
     uid = uid.strip()
+    alias = alias_for(slug)
+    source_slug = canonical_slug(slug)
 
     # ✅ Валидатсияи асосӣ (ҳамон бот: рақам, мин 8 — ё бо zone барои MLBB)
     uid_only, zone = _split_uid_zone(slug, uid)
@@ -1014,8 +1017,21 @@ async def _lookup_impl(
     if slug in ROBLOX_SLUGS:
         return await _lookup_roblox(slug, uid_only)
 
-    if db is not None and _is_toplane_game(db, slug):
-        top_result = await _lookup_toplane(slug, uid, region)
+    # B2B-и Free Fire танҳо аз Toplane санҷиш мекунад; ба FireLoot ё
+    # fallback-и дигар нагузаред, то манбаи ду саҳифа омехта нашавад.
+    if alias is not None:
+        top_result = await _lookup_toplane(source_slug, uid, region)
+        if top_result is not None:
+            return top_result
+        return PlayerLookupResponse(
+            found=False,
+            uid=uid,
+            game=GAME_LABEL.get(source_slug, source_slug),
+            message="Санҷиши ID ҳоло дастрас нест",
+        )
+
+    if alias is None and db is not None and _is_toplane_game(db, source_slug):
+        top_result = await _lookup_toplane(source_slug, uid, region)
         if top_result is not None:
             return top_result
 

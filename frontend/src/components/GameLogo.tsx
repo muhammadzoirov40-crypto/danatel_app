@@ -14,6 +14,7 @@ interface Props {
    * агар набошанд → ба `image_url`-и кӯҳна бармегардем.
    */
   game: {
+    slug?: string;
     name: string;
     image_url?: string | null;
     thumb?: string | null;
@@ -59,7 +60,15 @@ export default function GameLogo({ game, size = "card", priority = false }: Prop
     ? "/assets/roblox/roblox-logo-2025-256.png?v=20261221-wikimedia-roblox-v2 256w, /assets/roblox/roblox-logo-2025-512.png?v=20261221-wikimedia-roblox-v2 512w"
     : null;
   const localImage = game.image_url?.startsWith("/") ? game.image_url : null;
-  const primary = localRoblox || game.thumb || localImage || null;
+  // B2B-и Free Fire ҳамон иконкаи локалии бозии асосиро истифода мебарад;
+  // барои он файли дуюм ё тасвири беруна бор намекунем.
+  const sharedThumb =
+    game.slug === "free-fire-b2b" ? "/thumbs/free-fire-144.webp" : game.thumb;
+  const sharedThumbSrcSet =
+    game.slug === "free-fire-b2b"
+      ? "/thumbs/free-fire-144.webp 144w, /thumbs/free-fire-288.webp 288w"
+      : game.thumb_srcset;
+  const primary = localRoblox || sharedThumb || localImage || null;
   const secondary = null;
   /**
    * Зинаи фолбэк: 0 = asset-и маҳаллӣ → 1 = иконкаи фолбэк.
@@ -67,7 +76,7 @@ export default function GameLogo({ game, size = "card", priority = false }: Prop
   const [stage, setStage] = useState(0);
   const src = stage === 0 ? primary : secondary;
   const srcSet =
-    stage === 0 ? localRobloxSrcSet || game.thumb_srcset || undefined : undefined;
+    stage === 0 ? localRobloxSrcSet || sharedThumbSrcSet || undefined : undefined;
   const failed = stage > 1 || !src;
 
   /** Оё бояд расмро воқеан бор кард? */

@@ -292,6 +292,8 @@ export interface Game {
   id: number;
   slug: string;
   name: string;
+  /** Нишонаи манбаи ҷудогонаи каталог, бе тағйири номи аслии бозӣ. */
+  catalog_label?: string | null;
   emoji: string;
   currency: string;
   requires_player_id: boolean;

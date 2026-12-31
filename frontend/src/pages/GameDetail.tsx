@@ -107,8 +107,14 @@ export default function GameDetail() {
     return () => window.removeEventListener(PTR_REFRESH_EVENT, onRefresh);
   }, [slug, lang]);
 
-  const theme = useMemo(() => THEMES[slug] ?? {}, [slug]);
+  const theme = useMemo(
+    () => THEMES[slug] ?? (slug === "free-fire-b2b" ? THEMES["free-fire"] : {}),
+    [slug],
+  );
   const bg = theme.bg ?? FALLBACK_BG;
+  const displayName = game?.catalog_label
+    ? `${game.name} · ${game.catalog_label}`
+    : game?.name ?? "";
 
   // SEO-и ҳар бозӣ бояд аз metadata-и root ҷудо бошад. Ин title/canonical-ро
   // ҳангоми иваз шудани slug нав мекунад, бе тағйири маълумоти бозӣ ё API.
@@ -194,7 +200,7 @@ export default function GameDetail() {
           09.12.2026: `always` → ДАР ҲАМАИ андозаҳо (десктоп/планшет ҳам ←)
           + `sticky` (дар симуляторҳое, ки `fixed`-ро мешикананд, ҳамеша дида
           мешавад). Аз дохили контейнер БАРДОШТА ШУД → паҳнии пурра. */}
-      <StickyHeader title={game.name} always />
+      <StickyHeader title={displayName} always />
       <div className="mx-auto max-w-6xl px-3 sm:px-4 pt-[calc(1rem_+_env(safe-area-inset-top,0px))] pb-5 sm:pb-8">
       {/* ============ САРПӯШИ БОЗӢ (COVER) ============ */}
       <div
@@ -245,7 +251,7 @@ export default function GameDetail() {
             {/* «Free ...» дар320 бурида мешуд (талаби соҳиб 11.11.2026
                 «inhoro realni kun» = номи воқеии пурра): мобилӣ text-xl */}
             <h1 className="min-w-0 flex-1 truncate text-xl sm:text-4xl font-extrabold leading-tight drop-shadow-sm">
-              {game.name}
+              {displayName}
             </h1>
           </div>
           <div className="flex items-start gap-4 sm:gap-6">

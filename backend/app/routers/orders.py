@@ -22,6 +22,7 @@ from app.schemas import OrderCreate, OrderOut, PaymentInitOut, clean_nickname
 from app.security import get_current_user, get_current_user_optional, require_admin
 from app.services import dc_service, realtime, telegram_service, wallet
 from app.services.daily_bonus import safe_grant_daily_bonus
+from app.services.game_aliases import canonical_slug, product_visible
 from app.services.user_prices import effective_price
 
 logger = logging.getLogger("orders")
@@ -268,7 +269,8 @@ async def create_order(
         user = current_user
 
     # 3️⃣ Ёфтани бозӣ ва маҳсулот
-    game = db.scalar(select(Game).where(Game.slug == payload.game_slug, Game.is_active.is_(True)))
+    source_slug = canonical_slug(payload.game_slug)
+    game = db.scalar(select(Game).where(Game.slug == source_slug, Game.is_active.is_(True)))
     if game is None:
         raise HTTPException(status_code=404, detail="Бозӣ ёфт нашуд")
 
@@ -281,6 +283,9 @@ async def create_order(
     )
     if product is None:
         raise HTTPException(status_code=404, detail="Маҳсулот ёфт нашуд")
+
+    if not product_visible(payload.game_slug, product.provider):
+        raise HTTPException(status_code=404, detail="Product does not belong to this catalog")
 
     player_id = payload.player_id.strip()
     if len(player_id) < 2:

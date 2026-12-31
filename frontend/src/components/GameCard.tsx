@@ -62,6 +62,9 @@ export default function GameCard({
   const { lang } = useApp();
   const navigate = useNavigate();
   const target = destination ?? `/game/${game.slug}`;
+  const cardName = game.catalog_label
+    ? `${game.name} · ${game.catalog_label}`
+    : game.name;
 
   /** 🍂 Ҳолати «афтодани шоха» — танҳо як бор иҷозат дода мешавад */
   const [falling, setFalling] = useState(false);
@@ -157,7 +160,7 @@ export default function GameCard({
       {/* Ном — то 2 сатр.
           ⚠️ Нарх дар корт НЕСТ (дархости соҳиб): танҳо логотип ва ном. */}
       <div className="w-full text-[11px] sm:text-xs font-bold leading-tight line-clamp-2 text-slate-800">
-        {game.name}
+        {cardName}
       </div>
     </Link>
   );
