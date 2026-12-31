@@ -1,4 +1,4 @@
-import { readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -8,7 +8,9 @@ function buildVersionManifest(): Plugin {
     name: "build-version-manifest",
     closeBundle() {
       const dist = resolve(process.cwd(), "dist");
-      const entry = readdirSync(resolve(dist, "assets")).find((file) => /^index-[^?]+\.js$/.test(file));
+      const html = readFileSync(resolve(dist, "index.html"), "utf8");
+      const referenced = html.match(/assets\/(index-[^"']+\.js)/)?.[1];
+      const entry = referenced || readdirSync(resolve(dist, "assets")).find((file) => /^index-[^?]+\.js$/.test(file));
       writeFileSync(resolve(dist, "version.json"), JSON.stringify({ build: entry || "unknown" }) + "\n", "utf8");
     },
   };
