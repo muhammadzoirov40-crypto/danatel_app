@@ -429,9 +429,10 @@ function packView(
 }
 
 /** 🗂 Калимаҳои бахшҳо — аз номи воқеии маҳсулотҳо. */
-type GroupKey = "likes" | "diamonds" | "currency" | "vouchers" | "passes" | "packs";
+type GroupKey = "likes" | "diamonds" | "currency" | "vouchers" | "passes" | "packs" | "toplane";
 
 function groupOf(p: Product): GroupKey {
+  if (p.provider === "toplane") return "toplane";
   // 🎯 Leak Studio: лайкҳо/авто-лайк → бахши алоҳида (ПЕШ аз қоидаи amount>0,
   //    вагарна «220 лайк» ба бахши «асъор» мезанед)
   if (
@@ -495,6 +496,7 @@ const SECTION_META: { key: GroupKey; titleKey: string; icon: LucideIcon }[] = [
   { key: "vouchers", titleKey: "secVouchers", icon: Ticket },
   { key: "passes", titleKey: "secPasses", icon: Layers },
   { key: "packs", titleKey: "secPacks", icon: Package },
+  { key: "toplane", titleKey: "toplaneB2B", icon: Globe },
 ];
 
 /**
@@ -718,6 +720,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     vouchers: [],
     passes: [],
     packs: [],
+    toplane: [],
   };
   for (const p of products) groups[groupOf(p)].push(p);
   // 🔢 ТАРТИБ (талаби соҳиб 04.12.2026): миқдор аз ХУРД → калон, баъд
@@ -1031,7 +1034,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                       }`}
                   >
                     <Ic icon={m.icon} size="xs" />
-                    {t(m.titleKey)}
+                    {m.key === "toplane" ? "Toplane B2B" : t(m.titleKey)}
                     <span className={`text-[10px] font-bold ${on ? "text-white/85" : "text-slate-400"}`}>
                       {groups[m.key].length}
                     </span>
@@ -1086,7 +1089,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                         key === "likes" ? "lk-title" : "text-slate-800"
                       }`}
                     >
-                      {t(titleKey)}
+                      {key === "toplane" ? "Toplane B2B" : t(titleKey)}
                     </h3>
                     <p
                       className={`text-xs mt-0.5 ${
