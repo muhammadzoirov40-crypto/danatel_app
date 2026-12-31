@@ -59,6 +59,7 @@
 .admin-simple-list-card { position: relative; }
 .admin-simple-list-card .admin-simple-more { margin-left: auto; }
 .admin-simple-list-card__actions { display: flex; align-items: center; gap: 8px; }
+.admin-supplier-summary > .admin-simple-more { display: flex; justify-content: flex-end; margin-top: 8px; }
 
 @media (max-width: 767px) {
   .admin-simple-mode .admin-page-copy { display: none; }
