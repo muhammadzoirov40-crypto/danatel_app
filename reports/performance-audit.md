@@ -61,3 +61,18 @@ frontend ислоҳ карда мешаванд: такрори боргирии
 кам шудани зеркашии баннерҳои ғайринамоён, ҷустуҷӯи оромтар ва нишон додани skeleton
 ҳангоми иваз шудани route. Нарх, SKU, фармоиш, баланс, API-и таъминкунандагон ва база
 тағйир дода намешаванд.
+## Натиҷаҳои баъди ислоҳ
+
+Чор масъалаи тасдиқшуда татбиқ шуданд: effect-и Home дигар бо `error/loading` такрор
+намешавад, `GET /reviews` dedupe мегирад, ҷустуҷӯ 150ms debounce дорад ва
+`PromoCarousel` танҳо слайди фаъол/ҳамсояро бор мекунад. Барои lazy route-ҳо
+`RouteSkeleton` илова шуд. Dependency-ҳои истифоданашудаи `@vladmandic/face-api` ва
+`simple-icons` аз `package.json`/lock хориҷ шуданд.
+
+Санҷишҳои баъди ислоҳ: `npm run build` PASS (`2455 modules transformed`), `npm test`
+PASS (3/3), `npm run check:no-emoji` PASS, `python -m compileall -q backend/app` PASS,
+`git diff --check` PASS. `python -m pytest -q` иҷро нашуд, чун дар `.venv` модули
+`pytest` насб нест.
+
+Ин қадам ба нарх, SKU, баланс, пардохт, бонус, ҳолати фармоиш, API-и таъминкунандагон
+ё база даст нарасонд. Барои production deploy иҷро нашуд.
