@@ -79,6 +79,7 @@ export default function UpdateToastV2() {
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const targetBuildRef = useRef<string | null>(null);
   const inspectInFlight = useRef(false);
+  const updateRequestedForBuild = useRef<string | null>(null);
   const reloadStarted = useRef(false);
   const applyRequested = useRef(false);
   const controllerTimer = useRef<number | null>(null);
@@ -116,6 +117,7 @@ export default function UpdateToastV2() {
       if (!remote || remote === "dev") return;
 
       if (remote === current) {
+        updateRequestedForBuild.current = null;
         clearCurrentState(current);
         return;
       }
@@ -135,6 +137,12 @@ export default function UpdateToastV2() {
       if (activeReg) {
         registrationRef.current = activeReg;
         setRegistration(activeReg);
+        if (updateRequestedForBuild.current !== remote) {
+          updateRequestedForBuild.current = remote;
+          void activeReg.update().catch(() => {
+            // Нокомии update ба худи баннер халал намерасонад; ҳангоми пахш reload fallback мешавад.
+          });
+        }
       }
       targetBuildRef.current = remote;
       setTargetBuild(remote);
