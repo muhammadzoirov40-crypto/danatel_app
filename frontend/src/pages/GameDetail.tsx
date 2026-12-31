@@ -112,7 +112,8 @@ export default function GameDetail() {
     [slug],
   );
   const bg = theme.bg ?? FALLBACK_BG;
-  const displayName = game?.name ?? "";
+  const isFreeFireB2B = slug === "free-fire-b2b";
+  const displayName = isFreeFireB2B ? "Toplane B2B" : game?.name ?? "";
 
   // SEO-и ҳар бозӣ бояд аз metadata-и root ҷудо бошад. Ин title/canonical-ро
   // ҳангоми иваз шудани slug нав мекунад, бе тағйири маълумоти бозӣ ё API.

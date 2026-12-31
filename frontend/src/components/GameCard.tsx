@@ -62,7 +62,15 @@ export default function GameCard({
   const { lang } = useApp();
   const navigate = useNavigate();
   const target = destination ?? `/game/${game.slug}`;
-  const cardName = game.name;
+  // Ду манбаи Free Fire дар каталоги муштарӣ бояд аз ҳам фарқ кунанд, вале
+  // номи бозӣ ва иконкаи худи Free Fire яксон мемонад.
+  const providerLabel =
+    game.slug === "free-fire-b2b"
+      ? "B2B"
+      : game.slug === "free-fire"
+        ? "Firelot"
+        : null;
+  const cardName = providerLabel ? `${game.name} | ${providerLabel}` : game.name;
 
   /** 🍂 Ҳолати «афтодани шоха» — танҳо як бор иҷозат дода мешавад */
   const [falling, setFalling] = useState(false);

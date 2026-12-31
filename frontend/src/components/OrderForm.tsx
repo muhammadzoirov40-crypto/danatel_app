@@ -455,6 +455,22 @@ function groupOf(p: Product): GroupKey {
   return "packs";
 }
 
+/**
+ * Free Fire B2B аз API-и Toplane меояд, аммо дар интерфейс ба ду таби мушаххас
+ * ҷудо мешавад.  `amount` барои бастаҳои алмос мавҷуд аст; ваучерҳо amount=0
+ * доранд.  Барои Firelot ва ҳамаи бозиҳои дигар гурӯҳбандии кӯҳна бетағйир аст.
+ */
+function groupOfForGame(p: Product, gameSlug: string): GroupKey {
+  if (gameSlug !== "free-fire-b2b") return groupOf(p);
+  const name = p.name.toLocaleLowerCase();
+  const isDiamond =
+    Number(p.amount) > 0 ||
+    name.includes("diamond") ||
+    name.includes("алмос") ||
+    name.includes("алмаз");
+  return isDiamond ? "diamonds" : "packs";
+}
+
 
 /** 💎 Арзиши алмази узвият — аз скриншоти соҳиб11.11.2026 (воқеии FF):
  *   Weekly Lite =90 · Weekly =450 · Monthly =2600 (танҳо нишондод,
@@ -628,6 +644,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   // 20.11.2026: `?group=likes` — гузариш аз корти «ЛАЙКҲО»-и саҳифаи асосӣ
   //    (`dar alohidagi soz`) → ҳамон бахш фавран кушода мешавад.
   const groupParam = new URLSearchParams(window.location.search).get("group");
+  const isFreeFireB2B = game.slug === "free-fire-b2b";
   /** 20.11.2026 (талаби соҳиб) — ДУ ПАПКАИ АЛОҲИДА:
    *  /game/free-fire    → ТАНҲО алмос/вучер/пропуск (лайк НЕСТ);
    *  ?group=likes (корти «ЛАЙКҲО») → ТАНҲО лайк + Level Up Pass (Leak Studio). */
@@ -642,7 +659,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   );
   useEffect(() => {
     setActiveGroup(likesOnly ? "likes" : null);
-  }, [game.id]);
+  }, [game.id, game.slug, likesOnly]);
 
   // 🌍 Худкор-интихоби минтақа: вақте backend аз рӯи ID минтақаи ҳақиқиро
   //    бармегарронад → dropdown худор иваз мешавад. Ин ref ба effectҳо мегӯяд,
@@ -658,7 +675,9 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     const raw = (game.products ?? []).filter(
       (p) =>
         (!p.region || p.region === region || p.provider === "toplane") &&
-        (likesOnly ? groupOf(p) === "likes" : groupOf(p) !== "likes"),
+        (likesOnly
+          ? groupOfForGame(p, game.slug) === "likes"
+          : groupOfForGame(p, game.slug) !== "likes"),
     );
     /* 🗑️ ДУБЛИКАТҲО (талаби соҳиб 04.12.2026): ҳамон БОЗӢ + БАХШ +
        МИНТАҚА + миқдор + НОМ + нарх → якто мемонад (арзонтар, вагарна
@@ -722,7 +741,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
     packs: [],
     toplane: [],
   };
-  for (const p of products) groups[groupOf(p)].push(p);
+  for (const p of products) groups[groupOfForGame(p, game.slug)].push(p);
   // 🔢 ТАРТИБ (талаби соҳиб 04.12.2026): миқдор аз ХУРД → калон, баъд
   //    НАРХ (арзонтар), баъд id. `sortNum` барои бастаҳои номдор рақамро
   //    аз ном мегирад → Level Up Pass 6 → 10 → 15 … ҳамон тартиби дилхоҳ.
@@ -776,6 +795,14 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   // 20.11.2026 (соҳиб «dar injo propusk daror nest»): дар папкаи ЛАЙКҲО
   //    ҳарду бахш — Лайкҳо + Level Up Pass — якҷоя намоён, таби ивазкунӣ нест
   const tabsOn = !likesOnly && visibleSections.length >= 2;
+
+  const sectionLabel = (key: GroupKey, titleKey: string) => {
+    if (isFreeFireB2B) {
+      if (key === "diamonds") return "Алмосҳо";
+      if (key === "packs") return "Дигар";
+    }
+    return key === "toplane" ? "Toplane B2B" : t(titleKey);
+  };
 
   // 🙈 Навори пардохт ТАНҲО ҳангоми интихоби бахши фаъол (талаби соҳиб
   //    10.11.2026 «va inro nishon nadihad to inhoro intixob nakunad»):
@@ -1009,6 +1036,12 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
           {/* 🗂 Табҳои категорияҳо — ТАНҲО мобилӣ (талаби соҳиб10.11.2026:
               «1 Алмосҳо,2 Ваучерҳо,3 Пропускҳо») — як вақт танҳо як бахш;
               дар десктоп ҳамаи бахшҳо пас-пас мемонанд. Танҳо ≥2 бахш. */}
+          {isFreeFireB2B && (
+            <div className="mb-3 text-sm font-extrabold text-slate-700 dark:text-slate-200">
+              {groups.diamonds.length} Маҳсулот
+            </div>
+          )}
+
           {tabsOn && (
             <div
               role="tablist"
@@ -1034,7 +1067,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                       }`}
                   >
                     <Ic icon={m.icon} size="xs" />
-                    {m.key === "toplane" ? "Toplane B2B" : t(m.titleKey)}
+                    {sectionLabel(m.key, m.titleKey)}
                     <span className={`text-[10px] font-bold ${on ? "text-white/85" : "text-slate-400"}`}>
                       {groups[m.key].length}
                     </span>
@@ -1089,7 +1122,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
                         key === "likes" ? "lk-title" : "text-slate-800"
                       }`}
                     >
-                      {key === "toplane" ? "Toplane B2B" : t(titleKey)}
+                      {sectionLabel(key, titleKey)}
                     </h3>
                     <p
                       className={`text-xs mt-0.5 ${

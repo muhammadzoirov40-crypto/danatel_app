@@ -229,7 +229,7 @@ export function productArt(game: Pick<Game, "slug">, product: ProductArtInput): 
   if (game.slug === "arena-breakout") {
     return arenaBreakoutArt(product);
   }
-  if (game.slug === "free-fire") {
+  if (game.slug === "free-fire" || game.slug === "free-fire-b2b") {
     return freeFireArt(product) ?? genericImages[key] ?? null;
   }
   if (game.slug === "blood-strike") {
