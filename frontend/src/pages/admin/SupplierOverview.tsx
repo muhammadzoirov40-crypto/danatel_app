@@ -6,6 +6,7 @@ import type { ProviderHealth, SupplierGameSummary, SupplierOverview as SupplierO
 import GameIcon from "../../components/admin/GameIcon";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 import { Ic } from "../../components/Icons";
+import { MoreMenu, PrimaryButton } from "../../components/admin/Primitives";
 import "../../styles/admin-suppliers.css";
 
 type SupplierId = "fireloot" | "alu" | "leakstudio" | "toplane";
@@ -118,9 +119,9 @@ export default function SupplierOverview({ provider }: SupplierOverviewProps) {
         <div>
           <p className="admin-suppliers__eyebrow"><Server size={15} /> Манбаъҳои маҳсулот</p>
           <h2>{provider ? `Бозиҳои ${SUPPLIERS[provider].name}` : "Таъминкунандагон"}</h2>
-          <p>Ҳар бозӣ як бор нишон дода мешавад. Манбаъ аз майдони мавҷудаи <code>provider</code> хонда мешавад.</p>
+          <p className="admin-simple-copy">Ҳар бозӣ як бор нишон дода мешавад. Манбаъ аз майдони <code>provider</code> хонда мешавад.</p>
         </div>
-        <button type="button" className="btn-ghost admin-suppliers__refresh" onClick={() => void load()} aria-label="Навсозии маълумот"><RefreshCw size={17} /> Навсозӣ</button>
+        <PrimaryButton icon={RefreshCw} loading={loading} className="admin-suppliers__refresh" onClick={() => void load()}>Нав кардан</PrimaryButton>
       </div>
 
       <div className="admin-suppliers__cards">
@@ -129,7 +130,10 @@ export default function SupplierOverview({ provider }: SupplierOverviewProps) {
           const id = supplier.id as SupplierId;
           return <article key={supplier.id} className={`admin-supplier-summary admin-supplier-summary--${SUPPLIERS[id]?.tone || "neutral"}`}>
             <div className="admin-supplier-summary__top"><span className="admin-supplier-summary__logo">{SUPPLIERS[id]?.short || supplier.id.slice(0, 3).toUpperCase()}</span><div><strong>{supplier.name}</strong><small>{supplier.game_count} бозӣ · {supplier.product_count} маҳсулот</small></div><span className={`admin-supplier-summary__status ${status?.configured && status.enabled ? "is-online" : "is-off"}`}><i />{status?.configured && status.enabled ? "Омода" : "Танзим нашудааст"}</span></div>
-            <button type="button" className="btn-ghost admin-supplier-summary__probe" disabled={probing === id} onClick={() => void probe(id)}>{probing === id ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Санҷиши пайваст</button>
+            <MoreMenu
+              label={`Амалҳои ${SUPPLIERS[id]?.name || supplier.name}`}
+              items={[{ label: "Санҷиши пайваст", disabled: probing === id, onSelect: () => void probe(id) }]}
+            />
           </article>;
         })}
       </div>

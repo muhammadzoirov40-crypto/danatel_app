@@ -7,9 +7,10 @@ import { Ic } from "../../components/Icons";
 import { ADMIN_ICONS } from "../../components/admin/icons";
 import {
   Button,
-  DangerButton,
   EmptyState,
   ErrorState,
+  MoreMenu,
+  PrimaryButton,
   SkeletonRows,
   StatCard,
 } from "../../components/admin/Primitives";
@@ -193,43 +194,37 @@ function Row({
         </time>
       )}
 
-      {/* Амалҳо: Қабул · Рад · Ҳазф — ҳама ≥44px */}
-      <div className="mt-3 flex flex-wrap gap-2">
+      {/* Амали асосӣ намоён аст; амалҳои камистифода дар «Боз» ҳастанд. */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {onApprove && (
-          <Button
-            variant="primary"
+          <PrimaryButton
             icon={ADMIN_ICONS.accept}
             onClick={onApprove}
             disabled={busy}
             type="button"
-            className="flex-1 sm:flex-none"
           >
             {t("approve")}
+          </PrimaryButton>
+        )}
+        {!onApprove && (
+          <Button variant="danger" icon={ADMIN_ICONS.reject} onClick={onReject} disabled={busy} type="button">
+            {t("reject")}
           </Button>
         )}
-        <Button
-          variant="danger"
-          icon={ADMIN_ICONS.reject}
-          onClick={onReject}
-          disabled={busy}
-          type="button"
-          className="flex-1 sm:flex-none"
-        >
-          {t("reject")}
-        </Button>
-        <DangerButton
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            // Тасдиқи корбар пеш аз нест кардан (амали бебозгашт)
-            if (window.confirm(`${t("delete")}: #${r.id}?`)) onDelete();
-          }}
-          aria-label={t("delete")}
-          title={t("delete")}
-          className="flex-1 sm:flex-none"
-        >
-          {t("delete")}
-        </DangerButton>
+        <MoreMenu
+          label="Амалҳои тақриз"
+          items={[
+            ...(onApprove ? [{ label: t("reject"), onSelect: onReject, danger: true }] : []),
+            {
+              label: t("delete"),
+              danger: true,
+              disabled: busy,
+              onSelect: () => {
+                if (window.confirm(`${t("delete")}: #${r.id}?`)) onDelete();
+              },
+            },
+          ]}
+        />
       </div>
     </article>
   );

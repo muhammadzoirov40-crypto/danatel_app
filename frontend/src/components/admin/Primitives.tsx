@@ -23,6 +23,7 @@ import {
   ChevronRight,
   Inbox,
   Loader2,
+  MoreHorizontal,
   RefreshCw,
   Search,
   Trash2,
@@ -414,6 +415,116 @@ export function Button({
       {children}
     </button>
   );
+}
+
+/** Тугмаҳои ягонаи амали асосӣ/дуюмдараҷа барои ҳолати интерфейси сода. */
+export function PrimaryButton(props: ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; icon?: LucideIcon }) {
+  return <Button {...props} variant="primary" />;
+}
+
+export function SecondaryButton(props: ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; icon?: LucideIcon }) {
+  return <Button {...props} variant="secondary" />;
+}
+
+export type MoreMenuItem = {
+  label: string;
+  onSelect: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+};
+
+/** Менюи «Боз» барои амалҳои камистифода; амалҳои серверӣ ҳамон callback-и пешинаро истифода мебаранд. */
+export function MoreMenu({
+  items,
+  label = "Боз",
+  className = "",
+}: {
+  items: MoreMenuItem[];
+  label?: string;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={`admin-simple-more ${className}`}>
+      <button
+        type="button"
+        className="ad-btn-icon"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <MoreHorizontal size={19} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="admin-simple-more__menu" role="menu" aria-label={label}>
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              disabled={item.disabled}
+              className={item.danger ? "is-danger" : undefined}
+              onClick={() => {
+                setOpen(false);
+                item.onSelect();
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Сатри ягонаи фаъол/хомӯш бо нишони дастрас. */
+export function SwitchRow({
+  label,
+  hint,
+  checked,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="admin-simple-switch-row">
+      <span>
+        <strong>{label}</strong>
+        {hint && <small>{hint}</small>}
+      </span>
+      <Toggle checked={checked} onChange={onChange} disabled={disabled} label={label} />
+    </div>
+  );
+}
+
+/** Bottom-sheet-и кӯтоҳи тасдиқ барои амалҳои хатарнок. */
+export function ConfirmSheet(props: Parameters<typeof ConfirmDialog>[0]) {
+  return <ConfirmDialog {...props} />;
 }
 
 /** Тугмаи хатарнок: НЕ матни сурхи оддӣ — кнопкаи мулоими сурх + икона. */

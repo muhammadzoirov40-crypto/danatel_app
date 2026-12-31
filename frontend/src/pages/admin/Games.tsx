@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { EyeOff, Gamepad2, Power } from "lucide-react";
+import { Gamepad2, Power } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import { useApp } from "../../context/AppContext";
@@ -8,6 +8,7 @@ import {
   EmptyState,
   SectionCard,
   SkeletonRows,
+  SwitchRow,
 } from "../../components/admin/Primitives";
 import SearchInput from "../../components/admin/SearchInput";
 import GameListItem from "../../components/admin/GameListItem";
@@ -99,7 +100,7 @@ export default function Games() {
   return (
     <div className="space-y-4">
       <SectionCard icon={ADMIN_ICONS.games} title={t("games")} count={games.length}>
-        <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>{t("gamesHint")}</p>
+        <p className="admin-simple-copy mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>{t("gamesHint")}</p>
 
         {error && (
           <p
@@ -127,14 +128,11 @@ export default function Games() {
             ariaLabel={t("gamesSearchPlaceholder")}
             clearLabel={t("clear")}
           />
-          <button
-            type="button"
-            onClick={() => setOnlyHidden((v) => !v)}
-            aria-pressed={onlyHidden}
-            className="ad-chip"
-          >
-            <EyeOff size={16} aria-hidden /> {t("gamesOnlyHidden")}
-          </button>
+          <SwitchRow
+            label={t("gamesOnlyHidden")}
+            checked={onlyHidden}
+            onChange={setOnlyHidden}
+          />
         </div>
 
         {loading ? (
@@ -166,7 +164,7 @@ export default function Games() {
 
       {hiddenCount > 0 && (
         <SectionCard icon={Power} title={t("gamesHiddenTitle").replace("{n}", String(hiddenCount))}>
-          <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
+          <p className="admin-simple-copy mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
             {t("gamesHiddenHint")}
           </p>
           <div className="flex flex-wrap gap-1.5">

@@ -9,8 +9,9 @@ import { ADMIN_ICONS } from "../../components/admin/icons";
 import {
   EmptyState,
   ErrorState,
-  IconButton,
+  MoreMenu,
   OkNote,
+  PrimaryButton,
   SearchInput,
   SectionCard,
   Skeleton,
@@ -121,7 +122,17 @@ export default function Toplane() {
       <SectionCard
         icon={ADMIN_ICONS.toplane}
         title="Toplane B2B"
-        action={<IconButton icon={RefreshCw} label="Синхронсозии Toplane" onClick={() => void sync()} disabled={syncing || loading} />}
+        action={
+          <div className="flex items-center gap-2">
+            <PrimaryButton icon={RefreshCw} loading={loading} onClick={() => void load()}>
+              Нав кардан
+            </PrimaryButton>
+            <MoreMenu
+              label="Амалҳои Toplane"
+              items={[{ label: "Синхронсозӣ", disabled: syncing || loading, onSelect: () => void sync() }]}
+            />
+          </div>
+        }
       >
         {loading && !me ? <Skeleton className="h-24" /> : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

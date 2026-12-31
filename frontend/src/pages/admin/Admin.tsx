@@ -32,6 +32,9 @@ import TopupBonusAdmin from "../../components/TopupBonusAdmin";
 import Winter from "./Winter";
 import { hideLegacyCatalogMenu } from "../../config/admin";
 import { PTR_REFRESH_EVENT, type PtrRefreshDetail } from "../../components/pull/ptr";
+import { AdminSimpleModeProvider, useAdminSimpleMode } from "../../components/admin/AdminSimpleMode";
+import { MoreMenu } from "../../components/admin/Primitives";
+import "../../styles/admin-simplify.css";
 
 /** 🌐 Намоиши версияи ҷорӣ дар поёни панели идора */
 const ADMIN_VERSION = "v16.0";
@@ -85,11 +88,12 @@ interface SectionDef {
 
 /** Панели идора — танҳо бо вуруди админ */
 export default function Admin() {
-  return <AdminLanguage><AdminContent /></AdminLanguage>;
+  return <AdminLanguage><AdminSimpleModeProvider><AdminContent /></AdminSimpleModeProvider></AdminLanguage>;
 }
 
 function AdminContent() {
   const { t, isAdmin } = useApp();
+  const { simpleMode, setSimpleMode } = useAdminSimpleMode();
   const { slug: gameSlug } = useParams();
   const legacyCatalogHidden = hideLegacyCatalogMenu();
   const [tab, setTab] = useState<Tab>(() => gameSlug ? "games" : "dashboard");
@@ -282,7 +286,7 @@ function AdminContent() {
   return (
     /* 📱 `-mb-20 md:mb-0` → padding-и `pb-20`-и main (ҷои navbar-и поёнӣ,
        ки дар /admin ПИНҲОН аст) — барқарории 80px дар мобилӣ. */
-    <div className="admin-panel mx-auto max-w-6xl px-4 pt-[calc(12px_+_env(safe-area-inset-top,0px))] pb-[calc(92px_+_env(safe-area-inset-bottom,0px))] md:mb-0 md:pb-6">
+    <div className={`admin-panel ${simpleMode ? "admin-simple-mode" : "admin-legacy-mode"} mx-auto max-w-6xl px-4 pt-[calc(12px_+_env(safe-area-inset-top,0px))] pb-[calc(92px_+_env(safe-area-inset-bottom,0px))] md:mb-0 md:pb-6`}>
       {/* 📌 Сари саҳифаи ҲАМЕШАГӢ (талаби соҳиб 23.11.2026: «hama vaqt») */}
       <header className="ad-admin-header">
         <button ref={menuRef} type="button" className="ad-mobile-menu-button" onClick={() => setSidebarOpen(true)}
@@ -294,6 +298,13 @@ function AdminContent() {
           <i className="admin-live-dot" aria-hidden="true" />
           {connected ? t("adminOnline") : t("adminOffline")}
         </span>
+        <MoreMenu
+          label="Танзимоти интерфейс"
+          items={[{
+            label: simpleMode ? "Интерфейси кӯҳна" : "Интерфейси сода",
+            onSelect: () => setSimpleMode(!simpleMode),
+          }]}
+        />
       </header>
       {/* Десктоп sidebar; дар мобилӣ sidebar бо тугмаи болоӣ кушода мешавад. */}
       <div className="flex flex-col gap-4 md:flex-row md:items-start">

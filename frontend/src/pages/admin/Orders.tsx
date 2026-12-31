@@ -27,6 +27,7 @@ import {
   Chips,
   EmptyState,
   ErrorState,
+  PrimaryButton,
   SearchInput,
   SkeletonRows,
   StatusBadge,
@@ -190,9 +191,9 @@ export default function Orders({
     <div className="space-y-4">
       <div className="ad-page-heading">
         <h2>Фармоишҳо</h2>
-        <button type="button" className="ad-btn-icon" onClick={() => void load()} aria-label="Навсозӣ" title="Навсозӣ">
-          <Ic icon={RefreshCw} size="md" className={loading ? "animate-spin" : ""} />
-        </button>
+        <PrimaryButton icon={RefreshCw} loading={loading} onClick={() => void load()}>
+          Нав кардан
+        </PrimaryButton>
       </div>
       {/* Филтрҳои вазъият — як қатор чипҳо (мечаппаад, ҳеҷ гоҳ дароз намешавад) */}
       <div className="ad-filter-strip"><Chips

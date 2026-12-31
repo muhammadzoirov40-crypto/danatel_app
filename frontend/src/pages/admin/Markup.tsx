@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Eye, Gamepad2, History, Package, Percent, RefreshCw } from "lucide-react";
+import { Eye, Gamepad2, History, Package, Percent } from "lucide-react";
 import { api } from "../../api/client";
 import {
   Button,
   EmptyState,
   Field,
   Input,
+  MoreMenu,
   SectionCard,
   SkeletonRows,
 } from "../../components/admin/Primitives";
@@ -377,7 +378,7 @@ export default function Markup() {
 
       <div
         role="note"
-        className="rounded-2xl border px-4 py-4 text-sm"
+        className="admin-simple-copy rounded-2xl border px-4 py-4 text-sm"
         style={{
           background: "var(--ad-card)",
           borderColor: "var(--ad-border)",
@@ -390,7 +391,7 @@ export default function Markup() {
           <li><b style={{ color: "var(--ad-text)" }}>Наценка</b> — аввал барои маҳсулот, баъд барои бозӣ, баъд қоидаи умумӣ.</li>
           <li><b style={{ color: "var(--ad-text)" }}>Нархи фурӯш</b> — нархи харид × (1 + наценка / 100).</li>
         </ol>
-        <p className="mt-2 text-xs" style={{ color: "var(--ad-muted)" }}>
+        <p className="admin-simple-copy mt-2 text-xs" style={{ color: "var(--ad-muted)" }}>
           «Пешнамоиш» танҳо натиҷаро нишон медиҳад. «Сабт ва татбиқ» нархро барои маҳсулоти фаъол иваз мекунад.
           Фармоишҳои қаблӣ тағйир намеёбанд.
         </p>
@@ -404,7 +405,7 @@ export default function Markup() {
           <span className="ad-pill ad-pill--blue">{globalPercent}%</span>
         }
       >
-        <p className="mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
+        <p className="admin-simple-copy mb-3 text-xs" style={{ color: "var(--ad-muted)" }}>
           Фурӯш = харид (TJS) × (1 + % / 100). Афзалият: <b>маҳсулот</b> →{" "}
           <b>бозӣ</b> → <b>умумӣ</b>. Фоизҳо <b>ҷамъ намешаванд</b>.
           {pricingMode && (
@@ -428,47 +429,19 @@ export default function Markup() {
               className="w-32"
             />
           </Field>
-          <Button
-            variant="primary"
-            loading={busy === "global"}
-            onClick={() => void applyGlobal()}
-          >
-            Сабт ва татбиқ кардан
+          <Button variant="primary" loading={busy === "global"} onClick={() => void applyGlobal()}>
+            Сабт
           </Button>
-          <Button
-            icon={Eye}
-            loading={busy === "preview-g"}
-            onClick={() => void previewGlobal()}
-          >
-            Танҳо пешнамоиш
-          </Button>
-          <Button variant="ghost" onClick={() => setGlobalInput("0")}>
-            0%
-          </Button>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-2 border-t pt-3" style={{ borderColor: "var(--ad-border)" }}>
-          <Button
-            icon={RefreshCw}
-            loading={busy === "alu"}
-            onClick={() => void syncAlu()}
-          >
-            Навсозии нархҳо аз ALU API
-          </Button>
-          <Button
-            icon={RefreshCw}
-            loading={busy === "recalc"}
-            onClick={() => void recalcAll()}
-          >
-            Аз нав ҳисоб кардани ҳамаи нархҳо
-          </Button>
-          <Button
-            variant="ghost"
-            loading={busy === "rollback"}
-            onClick={() => void rollbackLast()}
-          >
-            Баргардонидани татбиқи охирин
-          </Button>
+          <MoreMenu
+            label="Амалҳои нархгузорӣ"
+            items={[
+              { label: "Пешнамоиш", disabled: busy === "preview-g", onSelect: () => void previewGlobal() },
+              { label: "0% гузоштан", onSelect: () => setGlobalInput("0") },
+              { label: "Нархҳоро нав кардан", disabled: !!busy, onSelect: () => void syncAlu() },
+              { label: "Аз нав ҳисоб кардан", disabled: !!busy, onSelect: () => void recalcAll() },
+              { label: "Охирин татбиқро баргардондан", disabled: !!busy, onSelect: () => void rollbackLast(), danger: true },
+            ]}
+          />
         </div>
       </SectionCard>
 

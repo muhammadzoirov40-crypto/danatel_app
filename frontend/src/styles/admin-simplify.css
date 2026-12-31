@@ -1,0 +1,71 @@
+/* Ҳолати пешфарзии сода: матни такрорӣ пинҳон мешавад, вале имкониятҳо дар ҳолати кӯҳна мемонанд. */
+.admin-simple-more { position: relative; flex: 0 0 auto; }
+.admin-simple-more__menu {
+  position: absolute;
+  z-index: 70;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--ad-border);
+  border-radius: 14px;
+  background: var(--ad-surface);
+  box-shadow: var(--ad-shadow-pop);
+}
+.admin-simple-more__menu button {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--ad-text);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 650;
+}
+.admin-simple-more__menu button:hover,
+.admin-simple-more__menu button:focus-visible { color: var(--ad-primary); background: var(--ad-primary-soft); }
+.admin-simple-more__menu button.is-danger { color: var(--ad-danger); }
+.admin-simple-more__menu button:disabled { opacity: .55; cursor: not-allowed; }
+
+.admin-simple-switch-row {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ad-border);
+}
+.admin-simple-switch-row > span { min-width: 0; }
+.admin-simple-switch-row strong,
+.admin-simple-switch-row small { display: block; }
+.admin-simple-switch-row strong { font-size: 14px; }
+.admin-simple-switch-row small { margin-top: 2px; color: var(--ad-muted); font-size: 12px; }
+
+.admin-simple-mode .admin-simple-copy { display: none; }
+.admin-simple-mode .admin-simple-secondary-text { display: none; }
+.admin-simple-mode .admin-simple-secondary-action { display: none; }
+.admin-legacy-mode .admin-simple-secondary-action { display: inline-flex; }
+.admin-simple-mode .admin-simple-heading { margin-bottom: 12px; }
+
+.admin-simple-primary,
+.admin-simple-secondary { min-height: 44px; }
+.admin-simple-primary { background: var(--ad-primary); color: #fff; }
+.admin-simple-secondary { color: var(--ad-primary); }
+
+/* Карточкаҳои рӯйхат: амали асосӣ дар худи сатр, боқимонда дар менюи «Боз». */
+.admin-simple-list-card { position: relative; }
+.admin-simple-list-card .admin-simple-more { margin-left: auto; }
+.admin-simple-list-card__actions { display: flex; align-items: center; gap: 8px; }
+
+@media (max-width: 767px) {
+  .admin-simple-mode .admin-page-copy { display: none; }
+  .admin-simple-more__menu { position: fixed; right: 12px; top: auto; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 24px); }
+  .admin-simple-list-card__actions { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-simple-more__menu { animation: none; }
+}

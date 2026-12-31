@@ -41,7 +41,7 @@ import { Ic } from "../../components/Icons";
 import { copyText } from "../../utils/clipboard";
 import UserPrices from "./UserPrices";
 import { Collapse } from "../../components/Collapse";
-import { SearchInput } from "../../components/admin/Primitives";
+import { MoreMenu, SearchInput } from "../../components/admin/Primitives";
 
 /** 👤 Ҳарфи аввали ном барои аватар (инициал). */
 function initials(raw: string): string {
@@ -573,7 +573,7 @@ export default function Users({
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row gap-1.5 w-full sm:w-auto sm:ml-auto">
+                  <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
                     <button
                       onClick={() => setOpenId(openId === u.id ? null : u.id)}
                       aria-expanded={openId === u.id}
@@ -582,33 +582,17 @@ export default function Users({
                       <Ic icon={Wallet} size="xs" />
                       {t("manageBalance")}
                     </button>
-                    {/* 💰 Нархҳои шахсии ҳамин корбар (кӯҳна + нав) */}
-                    <button
-                      onClick={() => setPriceId(priceId === u.id ? null : u.id)}
-                      aria-expanded={priceId === u.id}
-                      aria-label={`${t("userPricesBtn")}: ${u.full_name || u.phone || `#${u.id}`}`}
-                      className="btn-ghost text-xs px-3 py-1.5 justify-center w-full sm:w-auto whitespace-nowrap"
-                    >
-                      <Ic icon={Tag} size="xs" />
-                      {t("userPricesBtn")}
-                    </button>
-                    <button
-                      onClick={() => void openHistory(u)}
-                      className="btn-ghost text-xs px-3 py-1.5 justify-center w-full sm:w-auto whitespace-nowrap"
-                    >
-                      <Ic icon={History} size="xs" />
-                      {t("history")}
-                    </button>
-                    {/* ❌ Несткунӣ: модали тасдиқ → баъд API */}
-                    <button
-                      onClick={() => setDelUser(u)}
-                      aria-label={`${t("deleteUser")}: ${u.full_name || u.phone || `#${u.id}`}`}
-                      title={t("deleteUser")}
-                      className="btn-ghost text-rose-600 hover:text-rose-700 text-xs px-3 py-1.5 justify-center w-full sm:w-auto whitespace-nowrap"
-                    >
-                      <Ic icon={Trash2} size="xs" />
-                      {t("delete")}
-                    </button>
+                    <MoreMenu
+                      label="Амалҳои корбар"
+                      items={[
+                        {
+                          label: t("userPricesBtn"),
+                          onSelect: () => setPriceId(priceId === u.id ? null : u.id),
+                        },
+                        { label: t("history"), onSelect: () => void openHistory(u) },
+                        { label: t("delete"), danger: true, onSelect: () => setDelUser(u) },
+                      ]}
+                    />
                   </div>
                 </div>
 
