@@ -655,7 +655,7 @@ export default function OrderForm({ game, selected: extSelected, onSelected, onC
   const { products, removedDupes } = useMemo(() => {
     const raw = (game.products ?? []).filter(
       (p) =>
-        (!p.region || p.region === region) &&
+        (!p.region || p.region === region || p.provider === "toplane") &&
         (likesOnly ? groupOf(p) === "likes" : groupOf(p) !== "likes"),
     );
     /* 🗑️ ДУБЛИКАТҲО (талаби соҳиб 04.12.2026): ҳамон БОЗӢ + БАХШ +
