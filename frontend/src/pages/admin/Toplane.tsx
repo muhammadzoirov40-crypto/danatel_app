@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, RefreshCw, Store } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../../api/client";
 import type { ToplaneCatalogItem, ToplaneCategory, ToplaneOffer } from "../../types";
 import { useApp } from "../../context/AppContext";
@@ -20,6 +21,20 @@ import { formatSm } from "../../utils/money";
 type ToplaneBalance = { availableTjs?: number; availableUsd?: number; currency?: string };
 type ToplaneMe = { balance?: ToplaneBalance; account?: { email?: string; status?: string } };
 
+// Категорияҳои Toplane ба slug-и бозии аллакай мавҷуда пайваст мешаванд.
+// Агар категория дар ин харита набошад, бозии нав сохта намешавад.
+const TOPLANE_GAME_SLUGS: Record<string, string> = {
+  "free-fire": "free-fire",
+  "mobile-legends": "mobile-legends",
+  "pubg-uc": "pubg-mobile",
+  "topup_blood_strike": "blood-strike",
+  "topup_arena_breakout": "arena-breakout",
+  "topup_arena_breakout_infinite": "arena-breakout-infinite",
+  "topup_honor_of_kings": "honor-of-kings",
+  roblox: "roblox",
+  "roblox-username": "roblox",
+};
+
 function tjs(value: number | null | undefined): string {
   return value == null ? "—" : `${formatSm(value)} сомонӣ`;
 }
@@ -27,6 +42,7 @@ function tjs(value: number | null | undefined): string {
 /** Каталог ва ҳолати Toplane B2B барои админ. Калиди API ҳеҷ гоҳ ба ин компонент намеояд. */
 export default function Toplane() {
   const { t } = useApp();
+  const navigate = useNavigate();
   const [me, setMe] = useState<ToplaneMe | null>(null);
   const [categories, setCategories] = useState<ToplaneCatalogItem[]>([]);
   const [offers, setOffers] = useState<{ category: ToplaneCatalogItem; offer: ToplaneOffer }[]>([]);
@@ -91,6 +107,11 @@ export default function Toplane() {
   }, [offers, query]);
   const balance = me?.balance;
   const configured = Boolean(me);
+  const categoryOfferCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    offers.forEach(({ category }) => counts.set(category.id, (counts.get(category.id) || 0) + 1));
+    return counts;
+  }, [offers]);
 
   return (
     <div className="space-y-4">
@@ -125,6 +146,29 @@ export default function Toplane() {
 
       <SectionCard icon={Store} title="Каталоги Toplane" count={offers.length}>
         <SearchInput value={query} onChange={setQuery} placeholder="Ҷустуҷӯи бозӣ ё маҳсулот..." ariaLabel="Ҷустуҷӯи каталоги Toplane" />
+        {!loading && categories.length > 0 && (
+          <div className="toplane-category-grid" aria-label="Бозиҳои Toplane">
+            {categories.map((category) => {
+              const slug = TOPLANE_GAME_SLUGS[category.id];
+              const count = categoryOfferCounts.get(category.id) || 0;
+              return (
+                <article className="toplane-category-card" key={category.id}>
+                  <div className="toplane-category-card__copy">
+                    <strong>{category.title}</strong>
+                    <small>{category.id} · {count} маҳсулот</small>
+                  </div>
+                  {slug ? (
+                    <button type="button" className="btn-primary" onClick={() => navigate(`/admin/games/${encodeURIComponent(slug)}?provider=toplane`)}>
+                      Кушодани бозӣ
+                    </button>
+                  ) : (
+                    <span className="toplane-category-card__unmapped">Ба бозии маҳаллӣ пайваст нест</span>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
         {loading ? <div className="mt-4"><Skeleton className="h-48" /></div> : filtered.length === 0 ? (
           <div className="mt-4"><EmptyState title={query ? "Натиҷа ёфт нашуд" : "Каталог холӣ аст"} /></div>
         ) : (
