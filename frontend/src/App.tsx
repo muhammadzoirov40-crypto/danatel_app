@@ -65,6 +65,29 @@ function NotFound() {
   );
 }
 
+/** Skeleton-и сабук барои lazy route-ҳо: ҷойи холии сафед ва CLS-ро пешгирӣ мекунад. */
+function RouteSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading content"
+      className="mx-auto min-h-[60vh] w-full max-w-6xl px-4 py-6"
+    >
+      <span className="sr-only">Loading content</span>
+      <div className="mb-5 h-11 w-2/3 animate-pulse rounded-2xl bg-slate-200/80 dark:bg-slate-800/80" />
+      <div className="mb-6 h-36 w-full animate-pulse rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 8 }, (_, index) => (
+          <div
+            key={index}
+            className="h-32 animate-pulse rounded-3xl bg-slate-200/70 dark:bg-slate-800/70"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function AdminLegacyRedirect() {
   const { search } = useLocation();
   const params = new URLSearchParams(search);
@@ -190,7 +213,7 @@ function AppShell() {
         {!hideChrome && <div className="page-band" aria-hidden />}
 
         <ErrorBoundary>
-          <Suspense fallback={<div className="min-h-[60vh] app-suspense-fb" aria-hidden />}>
+          <Suspense fallback={<RouteSkeleton />}>
             <Routes location={location}>
               <Route path="/" element={<Home />} />
               <Route path="/home" element={<Home />} />

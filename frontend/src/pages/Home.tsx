@@ -97,6 +97,10 @@ export default function Home() {
   const [loading, setLoading] = useState(() => initialGames.length === 0);
   const [error, setError] = useState("");
   const [errorStatus, setErrorStatus] = useState(0);
+  /** РђР»РѕТіРёРґР° РЅР°РІРєСѓРЅУЈ, Р±Рµ он dependency-Рё state-и боргирӣ effect-ро такрор кунад. */
+  const [loadVersion, setLoadVersion] = useState(0);
+  /** РљСЌС€Рё input фавран нав мешавад, филтр баъди 150ms ба context мегузарад. */
+  const [searchInput, setSearchInput] = useState(query);
   /** 🔧 Техникӣ детали (админ / ?debug=1) — бе `homeCache` ширкат нест */
   const debugMode = useMemo(
     () => new URLSearchParams(window.location.search).get("debug") === "1",
@@ -118,6 +122,7 @@ export default function Home() {
       retryTimerRef.current = null;
       setError("");
       setLoading(true);
+      setLoadVersion((value) => value + 1);
     }, delay);
   };
   /** ⭐ Тақризҳои тасдиқшуда — НОМИ харидорони отзивдор барои тикер */
@@ -207,7 +212,18 @@ export default function Home() {
       if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
       retryTimerRef.current = null;
     };
-  }, [lang, t, error, loading]);
+  }, [lang, loadVersion, t]);
+
+  useEffect(() => {
+    setSearchInput(query);
+  }, [query]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (searchInput !== query) setQuery(searchInput);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, query, setQuery]);
 
   // Pull-to-refresh-и умумӣ ҳамин маълумоти экрани Home-ро аз нав мегирад.
   useEffect(() => {
@@ -305,6 +321,7 @@ export default function Home() {
     retryAttemptsRef.current = 0;
     setError("");
     setLoading(true);
+    setLoadVersion((value) => value + 1);
 };
 
 const filtered = useMemo(() => {
@@ -400,8 +417,8 @@ const filtered = useMemo(() => {
               <Ic icon={Search} />
             </span>
             <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("searchPlaceholderShort")}
               aria-label={t("search")}
               className="w-full h-[46px] rounded-2xl bg-white/[0.16] backdrop-blur-sm
@@ -414,7 +431,10 @@ const filtered = useMemo(() => {
             />
             {query && (
               <button
-                onClick={() => setQuery("")}
+                onClick={() => {
+                  setSearchInput("");
+                  setQuery("");
+                }}
                 aria-label={t("clear")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center
                            w-7 h-7 rounded-full bg-white/20 text-white hover:bg-white/30

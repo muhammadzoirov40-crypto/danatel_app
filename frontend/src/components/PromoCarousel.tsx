@@ -54,6 +54,11 @@ function tileImage(game: Game): string | null {
   return isRoblox(game) ? ROBLOX_TILE : game.thumb || (game.image_url?.startsWith("/") ? game.image_url : null);
 }
 
+function isSlideNear(index: number, active: number, total: number): boolean {
+  const distance = Math.abs(index - active);
+  return Math.min(distance, total - distance) <= 1;
+}
+
 export default function PromoCarousel({ games }: { games: Game[] }) {
   const { t } = useApp();
   const [i, setI] = useState(0);
@@ -109,7 +114,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
           animate={{ x: `-${i * 100}%` }}
           transition={reduced ? { duration: 0 } : { duration: 0.32, ease: "easeOut" }}
         >
-          {games.map((g) => (
+          {games.map((g, idx) => (
             <Link
               key={g.id}
               to={`/game/${g.slug}`}
@@ -126,18 +131,18 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
               />
 
               {/* Тасвири бозӣ — дар рост мебарояд, маски нарм + ken-burns */}
-              {bannerImage(g) && (
+              {isSlideNear(idx, i, n) && bannerImage(g) && (
                 <img
                   src={bannerImage(g) as string}
                   alt=""
                   aria-hidden
-                  loading="eager"
+                  loading={idx === i ? "eager" : "lazy"}
                   // 🚀 `fetchpriority` бо ref мисли GameLogo: React 18 онро
                   //    ҳамчун атрибути маълум намешиносад → ҳушдор дар консол.
                   ref={(el) => {
                     if (el) {
                       (el as HTMLImageElement & { fetchPriority?: string }).fetchPriority =
-                        "high";
+                        idx === i ? "high" : "low";
                     }
                   }}
                   onLoad={() => setLoaded((v) => ({ ...v, [g.id]: true }))}
@@ -152,7 +157,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                   }}
                 />
               )}
-              {bannerImage(g) && !loaded[g.id] && (
+              {isSlideNear(idx, i, n) && bannerImage(g) && !loaded[g.id] && (
                 <span className="promo-shimmer" aria-hidden />
               )}
 
@@ -178,7 +183,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                                rounded-2xl border border-white/35 bg-white/15
                                shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] backdrop-blur-sm"
                   >
-                    {tileImage(g) && !iconFailed[g.id] ? (
+                    {isSlideNear(idx, i, n) && tileImage(g) && !iconFailed[g.id] ? (
                       <img
                         src={tileImage(g) as string}
                         srcSet={isRoblox(g) ? `${ROBLOX_TILE} 256w, ${ROBLOX_BANNER} 512w` : undefined}
@@ -187,7 +192,7 @@ export default function PromoCarousel({ games }: { games: Game[] }) {
                         aria-hidden
                         width={56}
                         height={56}
-                        loading="eager"
+                        loading={idx === i ? "eager" : "lazy"}
                         draggable={false}
                         onError={() =>
                           setIconFailed((v) => ({ ...v, [g.id]: true }))

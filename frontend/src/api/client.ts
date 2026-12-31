@@ -234,6 +234,7 @@ function isCacheablePath(path: string): boolean {
   if (p.startsWith("/admin")) return false;       // 🚫 админ
   if (p === "/games") return true;                // рӯйхати бозиҳо
   if (/^\/games\/[^/]+$/.test(p)) return true;    // як бозӣ бо маҳсулот
+  if (p === "/reviews") return true;             // public reviews
   if (p === "/reviews/summary") return true;      // рейтинги умумӣ
   if (p === "/stats") return true;                // омори оммавӣ
   return false;
@@ -416,7 +417,7 @@ export const api = {
   }) => request<{ ok: boolean }>("/errors", { method: "POST", body: JSON.stringify(data) }),
 
   // ========================== ⭐ ОТЗЫВҲО ==========================
-  reviews: (limit = 12) => request<Review[]>(`/reviews?limit=${limit}`),
+  reviews: (limit = 12) => cachedRequest<Review[]>(`/reviews?limit=${limit}`),
   reviewSummary: () => cachedRequest<ReviewSummary>("/reviews/summary"),
   createReview: (data: {
     rating: number;
