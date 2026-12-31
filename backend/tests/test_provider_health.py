@@ -35,6 +35,7 @@ def test_provider_health_shape_is_safe_for_admin(client: TestClient):
         "fireloot",
         "alu",
         "leakstudio",
+        "toplane",
         "dc_wallet",
     }
     assert all(item["probe"] == "not_run" for item in body["providers"])

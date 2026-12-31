@@ -52,6 +52,9 @@ export default function SupplierOverview({ provider }: SupplierOverviewProps) {
   const [error, setError] = useState("");
   const [probing, setProbing] = useState<SupplierId | "">("");
   const [probeMessage, setProbeMessage] = useState("");
+  const [toggling, setToggling] = useState<SupplierId | "">("");
+  const [toggleMessage, setToggleMessage] = useState("");
+  const [toggleError, setToggleError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,6 +109,33 @@ export default function SupplierOverview({ provider }: SupplierOverviewProps) {
     }
   };
 
+  const toggleProvider = async (id: SupplierId, enabled: boolean) => {
+    setToggling(id);
+    setToggleMessage("");
+    setToggleError("");
+    const nextEnabled = !enabled;
+    try {
+      const result = await api.setProviderEnabled(id, nextEnabled);
+      // Endpoint танҳо баъди commit ҷавоб медиҳад. Санҷиши ҷавоб моро аз
+      // нишон додани «муваффақ» ҳангоми response-и нодуруст/нимакор муҳофизат мекунад.
+      if (
+        !result.ok
+        || result.provider.id !== id
+        || result.provider.enabled !== nextEnabled
+      ) {
+        throw new Error("Ҳолати API дар сервер тасдиқ нашуд");
+      }
+      // Танҳо баъди ҷавоби муваффақи backend ҳолати экранро иваз мекунем.
+      setHealth((current) => current.map((item) => item.id === id ? result.provider : item));
+      setToggleMessage(`${SUPPLIERS[id].name}: ${nextEnabled ? "фаъол шуд" : "хомӯш шуд"}`);
+    } catch (exception) {
+      const message = exception instanceof ApiError ? exception.message : "Ҳолати API сабт нашуд";
+      setToggleError(`${SUPPLIERS[id].name}: ${message}`);
+    } finally {
+      setToggling("");
+    }
+  };
+
   if (loading) {
     return <div className="admin-suppliers"><div className="admin-suppliers__loading"><Loader2 className="animate-spin" size={22} /> Боршавии таъминкунандагон...</div></div>;
   }
@@ -128,8 +158,20 @@ export default function SupplierOverview({ provider }: SupplierOverviewProps) {
         {supplierRows.map((supplier) => {
           const status = healthFor(supplier.id as SupplierId);
           const id = supplier.id as SupplierId;
+          const enabled = status?.enabled ?? supplier.enabled ?? true;
+          const statusLabel = !enabled ? "Хомӯш" : status?.configured ? "Фаъол" : "Калид танзим нашудааст";
           return <article key={supplier.id} className={`admin-supplier-summary admin-supplier-summary--${SUPPLIERS[id]?.tone || "neutral"}`}>
-            <div className="admin-supplier-summary__top"><span className="admin-supplier-summary__logo">{SUPPLIERS[id]?.short || supplier.id.slice(0, 3).toUpperCase()}</span><div><strong>{supplier.name}</strong><small>{supplier.game_count} бозӣ · {supplier.product_count} маҳсулот</small></div><span className={`admin-supplier-summary__status ${status?.configured && status.enabled ? "is-online" : "is-off"}`}><i />{status?.configured && status.enabled ? "Омода" : "Танзим нашудааст"}</span></div>
+            <div className="admin-supplier-summary__top"><span className="admin-supplier-summary__logo">{SUPPLIERS[id]?.short || supplier.id.slice(0, 3).toUpperCase()}</span><div><strong>{supplier.name}</strong><small>{supplier.game_count} бозӣ · {supplier.product_count} маҳсулот</small></div><span className={`admin-supplier-summary__status ${enabled && status?.configured ? "is-online" : enabled ? "is-warning" : "is-off"}`}><i />{statusLabel}</span></div>
+            <button
+              type="button"
+              className={`admin-supplier-summary__toggle ${enabled ? "is-enabled" : "is-disabled"}`}
+              aria-pressed={enabled}
+              disabled={toggling === id}
+              onClick={() => void toggleProvider(id, enabled)}
+            >
+              {toggling === id && <Loader2 size={15} className="animate-spin" />}
+              {enabled ? "Хомӯш кардан" : "Фаъол кардан"}
+            </button>
             <MoreMenu
               label={`Амалҳои ${SUPPLIERS[id]?.name || supplier.name}`}
               items={[{ label: "Санҷиши пайваст", disabled: probing === id, onSelect: () => void probe(id) }]}
@@ -139,6 +181,8 @@ export default function SupplierOverview({ provider }: SupplierOverviewProps) {
       </div>
 
       {probeMessage && <div className="admin-suppliers__note" role="status"><CheckCircle2 size={17} /> {probeMessage}</div>}
+      {toggleMessage && <div className="admin-suppliers__note" role="status"><CheckCircle2 size={17} /> {toggleMessage}</div>}
+      {toggleError && <div className="admin-suppliers__toggle-error" role="alert"><AlertTriangle size={17} /> {toggleError}</div>}
 
       <div className="admin-suppliers__toolbar">
         <label className="admin-suppliers__search"><Search size={17} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ҷустуҷӯи бозӣ ё таъминкунанда..." aria-label="Ҷустуҷӯи бозӣ" /></label>

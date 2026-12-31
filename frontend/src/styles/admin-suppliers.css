@@ -19,6 +19,14 @@
 .admin-supplier-summary__status { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; color: var(--ad-muted); font-size: 11px; font-weight: 750; }
 .admin-supplier-summary__status i { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
 .admin-supplier-summary__status.is-online { color: var(--ad-success); }
+.admin-supplier-summary__status.is-warning { color: var(--ad-warning); }
+.admin-supplier-summary__toggle { display: inline-flex; width: 100%; min-height: 42px; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; border: 1px solid var(--ad-primary); border-radius: 11px; background: var(--ad-primary-soft); color: var(--ad-primary); padding: 0 10px; font-size: 12px; font-weight: 800; cursor: pointer; }
+.admin-supplier-summary__toggle:hover { background: var(--ad-primary); color: #fff; }
+.admin-supplier-summary__toggle:focus-visible { outline: 3px solid color-mix(in srgb, var(--ad-primary) 35%, transparent); outline-offset: 2px; }
+.admin-supplier-summary__toggle.is-disabled { border-color: var(--ad-success); background: var(--ad-success-soft); color: var(--ad-success); }
+.admin-supplier-summary__toggle.is-disabled:hover { background: var(--ad-success); color: #fff; }
+.admin-supplier-summary__toggle:disabled { cursor: wait; opacity: .7; }
+.admin-suppliers__toggle-error { display: flex; align-items: center; gap: 7px; border-radius: 12px; background: var(--ad-danger-soft); color: var(--ad-danger); padding: 10px 12px; font-size: 13px; font-weight: 700; }
 .admin-supplier-summary__probe { display: inline-flex; width: 100%; min-height: 40px !important; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: 12px; }
 .admin-suppliers__note { display: flex; align-items: center; gap: 7px; border-radius: 12px; background: var(--ad-success-soft); color: var(--ad-success); padding: 10px 12px; font-size: 13px; font-weight: 700; }
 .admin-suppliers__toolbar { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--ad-border); border-radius: 16px; background: var(--ad-surface); }

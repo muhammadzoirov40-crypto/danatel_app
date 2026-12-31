@@ -30,6 +30,7 @@ export interface ProviderHealth {
   enabled: boolean;
   probe?: "not_run" | "ok" | "error";
   reason?: string | null;
+  updated_at?: string | null;
 }
 
 export interface SupplierGameSummary {
@@ -51,6 +52,7 @@ export interface SupplierOverview {
   suppliers: Array<{
     id: string;
     name: string;
+    enabled?: boolean;
     game_count: number;
     product_count: number;
     games: SupplierGameSummary[];

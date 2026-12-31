@@ -23,6 +23,7 @@ from app.security import get_current_user, get_current_user_optional, require_ad
 from app.services import dc_service, realtime, telegram_service, wallet
 from app.services.daily_bonus import safe_grant_daily_bonus
 from app.services.game_aliases import canonical_slug, product_visible
+from app.services.provider_state import provider_is_enabled
 from app.services.user_prices import effective_price
 
 logger = logging.getLogger("orders")
@@ -286,6 +287,8 @@ async def create_order(
 
     if not product_visible(payload.game_slug, product.provider):
         raise HTTPException(status_code=404, detail="Product does not belong to this catalog")
+    if not provider_is_enabled(db, product.provider):
+        raise HTTPException(status_code=409, detail="Таъминкунандаи ин маҳсулот ҳоло хомӯш аст")
 
     player_id = payload.player_id.strip()
     if len(player_id) < 2:

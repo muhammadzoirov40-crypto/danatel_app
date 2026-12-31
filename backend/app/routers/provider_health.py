@@ -14,6 +14,12 @@ from app.config import settings
 from app.database import get_db
 from app.models import AuditLog, Game, GameSupplier, User
 from app.security import require_admin
+from app.services.provider_state import (
+    PROVIDER_IDS,
+    normalize_provider,
+    provider_is_enabled,
+    set_provider_enabled as persist_provider_enabled,
+)
 from app.time import utcnow
 
 router = APIRouter(
@@ -39,14 +45,41 @@ class PrimarySupplierIn(BaseModel):
     confirm: bool = False
 
 
+class ProviderEnabledIn(BaseModel):
+    enabled: bool
+
+
 def _normalise_supplier(value: str | None) -> str:
-    value = (value or "").strip().lower()
-    # Delivery and ALU sync historically use `aluu`; the menu name is ALU.
-    if value in {"", "fireloot", "fire-loot"}:
-        return "fireloot"
-    if value in {"alu", "aluu"}:
-        return "alu"
-    return value
+    return normalize_provider(value)
+
+
+def _configured(provider_id: str) -> bool:
+    if provider_id == "fireloot":
+        return bool(
+            (settings.FIRELOOT_API_URL or "").strip()
+            and (settings.FIRELOOT_API_KEY or "").strip()
+        )
+    if provider_id == "alu":
+        return bool((settings.ALU_API_KEY or "").strip())
+    if provider_id == "leakstudio":
+        return bool((settings.LEAKSTUDIO_API_KEY or "").strip())
+    if provider_id == "toplane":
+        return bool(
+            (settings.TOPLANE_API_URL or "").strip()
+            and (settings.TOPLANE_API_KEY or "").strip()
+        )
+    return False
+
+
+def _missing_key_reason(provider_id: str) -> str | None:
+    if _configured(provider_id):
+        return None
+    return {
+        "fireloot": "FIRELOOT_API_KEY танзим нашудааст",
+        "alu": "ALU_API_KEY танзим нашудааст",
+        "leakstudio": "LEAKSTUDIO_API_KEY танзим нашудааст",
+        "toplane": "TOPLANE_API_KEY танзим нашудааст",
+    }.get(provider_id, "Калиди API танзим нашудааст")
 
 
 def _ordered_sources(
@@ -107,21 +140,12 @@ def _provider(
 
 
 @router.get("/health")
-def provider_health() -> dict[str, object]:
+def provider_health(db: Session = Depends(get_db)) -> dict[str, object]:
     """Намоиши ҳолати бехатари конфигуратсияи провайдерҳо.
 
     Калидҳо ё ҷавоби API баргардонда намешаванд. Барои probe-и воқеӣ
     бояд алоҳида иҷозат ва муҳити санҷишӣ дода шавад.
     """
-    fireloot_configured = bool(
-        (settings.FIRELOOT_API_URL or "").strip()
-        and (settings.FIRELOOT_API_KEY or "").strip()
-    )
-    alu_configured = bool((settings.ALU_API_KEY or "").strip())
-    leakstudio_configured = bool((settings.LEAKSTUDIO_API_KEY or "").strip())
-    toplane_configured = bool(
-        (settings.TOPLANE_API_URL or "").strip() and (settings.TOPLANE_API_KEY or "").strip()
-    )
     dc_configured = bool(
         (settings.PAYDC_ENABLED and (settings.PAYDC_ACCOUNT or "").strip())
         or ((settings.DC_MERCHANT_ID or "").strip() and (settings.DC_SECRET_KEY or "").strip())
@@ -134,30 +158,30 @@ def provider_health() -> dict[str, object]:
             _provider(
                 "fireloot",
                 "FireLoot",
-                configured=fireloot_configured,
-                enabled=not settings.DISABLE_DELIVERY,
-                reason=None if fireloot_configured else "FIRELOOT_API_KEY танзим нашудааст",
+                configured=_configured("fireloot"),
+                enabled=provider_is_enabled(db, "fireloot"),
+                reason=_missing_key_reason("fireloot"),
             ),
             _provider(
                 "alu",
                 "ALU",
-                configured=alu_configured,
-                enabled=not settings.DISABLE_ALU_SYNC,
-                reason=None if alu_configured else "ALU_API_KEY танзим нашудааст",
+                configured=_configured("alu"),
+                enabled=provider_is_enabled(db, "alu"),
+                reason=_missing_key_reason("alu"),
             ),
             _provider(
                 "leakstudio",
                 "Leak Studio",
-                configured=leakstudio_configured,
-                enabled=not settings.DISABLE_DELIVERY,
-                reason=None if leakstudio_configured else "LEAKSTUDIO_API_KEY танзим нашудааст",
+                configured=_configured("leakstudio"),
+                enabled=provider_is_enabled(db, "leakstudio"),
+                reason=_missing_key_reason("leakstudio"),
             ),
             _provider(
                 "toplane",
                 "Toplane B2B",
-                configured=toplane_configured,
-                enabled=not settings.DISABLE_DELIVERY,
-                reason=None if toplane_configured else "TOPLANE_API_KEY танзим нашудааст",
+                configured=_configured("toplane"),
+                enabled=provider_is_enabled(db, "toplane"),
+                reason=_missing_key_reason("toplane"),
             ),
             _provider(
                 "dc_wallet",
@@ -167,6 +191,49 @@ def provider_health() -> dict[str, object]:
                 reason=None if dc_configured else "танзимоти DC Wallet нопурра аст",
             ),
         ],
+    }
+
+
+@router.put("/{provider_id}/enabled")
+def update_provider_enabled(
+    provider_id: str,
+    payload: ProviderEnabledIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> dict[str, object]:
+    """Ҳолати API-ро дар база нигоҳ медорад ва натиҷаи воқеии commit-ро бармегардонад."""
+    provider_id = _normalise_supplier(provider_id)
+    if provider_id not in PROVIDER_IDS:
+        raise HTTPException(status_code=404, detail="Таъминкунанда ёфт нашуд")
+
+    previous = provider_is_enabled(db, provider_id)
+    try:
+        row = persist_provider_enabled(db, provider_id, payload.enabled)
+        db.add(
+            AuditLog(
+                admin_id=admin.id,
+                action="provider_enabled_changed",
+                entity="provider_setting",
+                entity_id=provider_id,
+                details=f"enabled={bool(payload.enabled)};previous={previous}",
+            )
+        )
+        db.commit()
+        db.refresh(row)
+    except Exception:
+        db.rollback()
+        raise
+
+    return {
+        "ok": True,
+        "provider": _provider(
+            provider_id,
+            dict(SUPPLIER_META)[provider_id],
+            configured=_configured(provider_id),
+            enabled=bool(row.enabled),
+            reason=_missing_key_reason(provider_id),
+        ),
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }
 
 
@@ -220,6 +287,7 @@ def provider_overview(db: Session = Depends(get_db)) -> dict[str, object]:
             {
                 "id": provider_id,
                 "name": name,
+                "enabled": provider_is_enabled(db, provider_id),
                 "game_count": len(rows),
                 "product_count": sum(
                     int(row["provider_counts"].get(provider_id, 0))

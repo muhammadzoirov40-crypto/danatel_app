@@ -13,11 +13,14 @@ from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (CallbackQuery,Message,InlineKeyboardButton,InlineKeyboardMarkup,)
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from app.config import settings
 from app.database import SessionLocal
 from app.models import AuditLog, Game, Order, OrderStatus, Product
 from app.services import dc_push, dc_service, telegram_service
 from app.services.daily_bonus import safe_grant_daily_bonus
+from app.services.game_aliases import product_visible
+from app.services.provider_state import provider_is_enabled
 
 logger = logging.getLogger("bot")
 
@@ -115,8 +118,24 @@ def get_lang(chat_id: int | str) -> str:
 def games_keyboard(lang: str) -> InlineKeyboardMarkup:
     with SessionLocal() as db:
         games = db.scalars(
-            select(Game).where(Game.is_active.is_(True)).order_by(Game.sort_order, Game.id)
+            select(Game)
+            .options(selectinload(Game.products))
+            .where(Game.is_active.is_(True))
+            .order_by(Game.sort_order, Game.id)
         ).all()
+
+        # Менюи бот ҳам бояд аз каталоги веб пайравӣ кунад: бозие, ки ҳамаи
+        # маҳсулоташ аз API-и хомӯшанд, ба муштарӣ нишон дода намешавад.
+        games = [
+            game
+            for game in games
+            if any(
+                product.is_active
+                and product_visible(game.slug, product.provider)
+                and provider_is_enabled(db, product.provider)
+                for product in game.products
+            )
+        ]
 
     if not games:
         return InlineKeyboardMarkup(inline_keyboard=[])
@@ -156,6 +175,12 @@ def products_keyboard(slug: str, lang: str) -> InlineKeyboardMarkup:
             .where(Game.slug == slug, Product.is_active.is_(True))
             .order_by(Product.sort_order, Product.id)
         ).all()
+        products = [
+            product
+            for product in products
+            if product_visible(slug, product.provider)
+            and provider_is_enabled(db, product.provider)
+        ]
 
     rows = [
         [
@@ -241,6 +266,17 @@ async def cb_game(call: CallbackQuery):
         if game is None:
             await call.answer("Не найдено", show_alert=True)
             return
+        products = db.scalars(
+            select(Product)
+            .where(Product.game_id == game.id, Product.is_active.is_(True))
+        ).all()
+        if not any(
+            product_visible(slug, product.provider)
+            and provider_is_enabled(db, product.provider)
+            for product in products
+        ):
+            await call.answer("Ин бозӣ ҳоло дастрас нест", show_alert=True)
+            return
         label = game.get_player_label(lang)
 
     # Сабти слот (бозӣ + ID)
@@ -311,6 +347,9 @@ async def cb_product(call: CallbackQuery):
         product = db.get(Product, int(pid))
         if game is None or product is None:
             await call.answer("Хатогӣ", show_alert=True)
+            return
+        if not provider_is_enabled(db, product.provider):
+            await call.answer("Ин маҳсулот ҳоло дастрас нест", show_alert=True)
             return
 
         order = Order(

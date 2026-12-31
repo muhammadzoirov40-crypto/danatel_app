@@ -786,6 +786,15 @@ export const api = {
     request<{ checked_at: string; mode: string; providers: ProviderHealth[] }>(
       "/admin/providers/health",
     ),
+  setProviderEnabled: (providerId: string, enabled: boolean) =>
+    request<{
+      ok: boolean;
+      provider: ProviderHealth;
+      updated_at: string | null;
+    }>(`/admin/providers/${encodeURIComponent(providerId)}/enabled`, {
+      method: "PUT",
+      body: JSON.stringify({ enabled }),
+    }),
   adminGame: (slug: string) => request<Game>(`/admin/games/${slug}`),
   /** 📚 Нархҳои КОМИЛ: + sku + cost_tjs (барои $ ва фоида) */
   adminGameFull: (slug: string) => request<Game>(`/admin/games/${slug}/full`),

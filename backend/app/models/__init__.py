@@ -391,6 +391,28 @@ class GameSupplier(Base):
     game: Mapped["Game"] = relationship(back_populates="supplier_links")
 
 
+class ProviderSetting(Base):
+    """Ҳолати доимии фаъол/хомӯш будани API-и таъминкунандаи бозӣ.
+
+    Ин ҷадвал ба маҳсулот ва пайвастҳои бозӣ даст намерасонад. Набудани сатри
+    таъминкунанда маънои `enabled=true` дорад, то насби мавҷуда бетағйир кор кунад.
+    """
+
+    __tablename__ = "provider_settings"
+    __table_args__ = (
+        UniqueConstraint("provider_id", name="uq_provider_settings_provider_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    provider_id: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False, server_default=text("true")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
 # =====================================================================
 # 💰 НАРХИ ШАХСӢ (КОРБАР × МАҲСУЛОТ) — таъини админ
 # =====================================================================

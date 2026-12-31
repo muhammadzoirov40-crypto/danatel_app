@@ -22,6 +22,7 @@ from app.services.game_aliases import (
     catalog_label,
     product_visible,
 )
+from app.services.provider_state import provider_is_enabled
 from app.services.user_prices import overrides_for, price_of
 
 router = APIRouter(prefix="/api", tags=["games"])
@@ -60,7 +61,7 @@ def _lang(lang: str) -> str:
     return lang if lang in ("tj", "ru", "en", "uz") else "tj"
 
 
-def _default_products(g: Game) -> list[Product]:
+def _default_products(g: Game, db: Session | None = None) -> list[Product]:
     """Маҳсулотҳои минтақаи пешфарз — барои омори промо-кортоҳои асосӣ.
 
     "" = маҳсулоти дастӣ / бозии якминтақаӣ (PUBG …) — ҳамеша дохил мешавад.
@@ -69,13 +70,17 @@ def _default_products(g: Game) -> list[Product]:
     һеҷ гоҳ нарх/шумори холӣ нишон надиҳад.
     """
     dflt = DEFAULT_REGION.get(g.slug)
-    matched = [p for p in g.products if p.is_active and (not p.region or p.region == dflt)]
-    if matched:
-        return matched
-    return [p for p in g.products if p.is_active]
+    active = [p for p in g.products if p.is_active]
+    # Филтрро пеш аз интихоби минтақа иҷро мекунем. Ҳамин тавр, маҳсулоти
+    # API-и хомӯшшуда интихобро ба минтақаи нодуруст маҳкам намекунад ва
+    # бозии дорои якчанд манбаъ ҳангоми фаъол будани яке аз онҳо намоён мемонад.
+    if db is not None:
+        active = [p for p in active if provider_is_enabled(db, p.provider)]
+    matched = [p for p in active if not p.region or p.region == dflt]
+    return matched if matched else active
 
 
-def _catalog_products(g: Game, slug: str) -> list[Product]:
+def _catalog_products(g: Game, slug: str, db: Session | None = None) -> list[Product]:
     """Маҳсулоти намоёни як роҳи каталоги оммавӣ.
 
     Сабтҳои ``Product`` нусха намешаванд: барои B2B танҳо филтри provider
@@ -85,8 +90,14 @@ def _catalog_products(g: Game, slug: str) -> list[Product]:
     # Категорияҳои Toplane метавонанд минтақаи худро дошта бошанд
     # (масалан ``free-fire``), бинобар ин барои alias онҳоро бо DEFAULT_REGION
     # маҳдуд намекунем. Барои роҳи асосӣ тартиби пешина нигоҳ дошта мешавад.
-    source = g.products if alias_for(slug) is not None else _default_products(g)
-    return [p for p in source if p.is_active and product_visible(slug, p.provider)]
+    source = g.products if alias_for(slug) is not None else _default_products(g, db)
+    return [
+        p
+        for p in source
+        if p.is_active
+        and product_visible(slug, p.provider)
+        and (db is None or provider_is_enabled(db, p.provider))
+    ]
 
 @router.get("/games", response_model=list[GameOut])
 def list_games(
@@ -139,8 +150,8 @@ def list_games(
             player_id_label=g.get_player_label(lang),
             image_url=g.image_url,
             image_pad=g.image_pad,
-            min_price_tjs=_min_price_for_products(_catalog_products(g, g.slug), ov),
-            products_count=len(_catalog_products(g, g.slug)),
+            min_price_tjs=_min_price_for_products(_catalog_products(g, g.slug, db), ov),
+            products_count=len(_catalog_products(g, g.slug, db)),
             # is_popular аклае автоматику кофицент — маркази кард бо raqami delivered
             is_popular=pop > 0,
             delivered_count=pop,
@@ -154,7 +165,7 @@ def list_games(
     for index, (g, _pop) in enumerate(games_with_popularity):
         if g.slug != FREE_FIRE_SLUG:
             continue
-        b2b_visible = _catalog_products(g, FREE_FIRE_B2B_SLUG)
+        b2b_visible = _catalog_products(g, FREE_FIRE_B2B_SLUG, db)
         result.insert(
             index + 1,
             GameOut(
@@ -175,6 +186,10 @@ def list_games(
             ),
         )
         break
+
+    # Агар ҳамаи маҳсулоти бозӣ аз API-ҳои хомӯш бошанд, худи бозӣ низ
+    # аз каталоги муштарӣ пинҳон мешавад. Маълумоти админ дар база боқӣ мемонад.
+    result = [item for item in result if item.products_count > 0]
 
     fingerprint = json.dumps(
         jsonable_encoder(result),
@@ -329,10 +344,14 @@ async def game_detail(
         for p in game.products
         if p.is_active
         and product_visible(slug, p.provider)
+        and provider_is_enabled(db, p.provider)
         and (not p.region or p.region not in _off)
         and group_of(p) not in _off_groups
         and p.id not in _off_products
     ]
+
+    if not products:
+        raise HTTPException(status_code=404, detail="Бозӣ ҳоло дастрас нест")
 
     # 🌍 Минтақаҳои каталоги FireLoot (хатогӣ/холӣ → [] → интихоб пинҳон мемонад)
     # Барои B2B минтақаҳои FireLoot-ро истифода намебарем: минтақаҳои
@@ -353,6 +372,7 @@ async def game_detail(
             if (
                 p.is_active
                 and product_visible(slug, p.provider)
+                and provider_is_enabled(db, p.provider)
                 and r
                 and r not in _off
                 and r not in seen
@@ -380,16 +400,22 @@ async def game_detail(
         needs_text_id=source_slug in TEXT_ID_GAMES,
         # 📊 Ҳамон маълумоти промо мисли рӯйхат (минтақаи пешфарз + нархи шахсӣ)
         min_price_tjs=_min_price_for_products(
-            [p for p in game.products if product_visible(slug, p.provider) and p.is_active],
+            [
+                p
+                for p in game.products
+                if product_visible(slug, p.provider)
+                and provider_is_enabled(db, p.provider)
+                and p.is_active
+            ],
             ov,
         ),
         products_count=len(
             [
                 p
-                for p in _catalog_products(game, slug)
+                for p in _catalog_products(game, slug, db)
                 if (not p.region or p.region not in _off)
                 and group_of(p) not in _off_groups
             ]
         ),
-        is_popular=any(p.is_popular for p in _catalog_products(game, slug)),
+        is_popular=any(p.is_popular for p in _catalog_products(game, slug, db)),
     )
