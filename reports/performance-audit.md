@@ -75,7 +75,8 @@ PASS (3/3), `npm run check:no-emoji` PASS, `python -m compileall -q backend/app`
 `pytest` насб нест.
 
 Ин қадам ба нарх, SKU, баланс, пардохт, бонус, ҳолати фармоиш, API-и таъминкунандагон
-ё база даст нарасонд. Барои production deploy иҷро нашуд.
+ё база даст нарасонд. Deploy танҳо барои frontend-и сохташуда иҷро шуд; backend тағйир
+дода нашуд.
 
 ## Ислоҳи иловагӣ
 
@@ -101,9 +102,31 @@ entry-и асосӣ тақрибан 598KB ва `productArt` тақрибан 42
 ва `compression level 5` илова шуд. Ин танҳо конфиг аст ва то `nginx -t` ва reload дар
 сервер иҷро нашавад, ба production таъсир намекунад.
 
-Deploy-и production дар ин муҳит иҷро нашуд: `git push` ба remote аз ҷониби сиёсати
-амниятӣ иҷозат нагирифт ва санҷиши SSH ба `dcn709@80.47.18.42` бо
-`Permission denied (publickey,password)` анҷом ёфт. Барои deploy соҳиби repository бояд
-CI secret-ҳои `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`, `DEPLOY_USER`,
-`DEPLOY_PATH`, `DEPLOY_WEB_ROOT`-ро дар GitHub Actions гузорад ё SSH key-и deploy-ро ба
-муҳит диҳад. Ба branch-и `main` ё `game-catalog` merge карда нашудааст.
+## Натиҷаи deploy ва санҷиши live (2027-01-01)
+
+Бо иҷозаи корбар build-и frontend ба сервери `dcn709.dcn.tj` гузошта шуд. Пеш аз
+ивазкунӣ нусхаи барқарорсозӣ дар сервер нигоҳ дошта шуд:
+`/var/www/dcn709/data/www/donatshop-backup-before-perf-20270101.tar.gz`.
+Файлҳои нави `dist` аввал ба staging гузошта шуда, баъд бе `--delete` ба web root ва
+ба `frontend/dist` нусхабардорӣ шуданд; бинобар ин ассетҳои кӯҳна барои вкладкаҳои
+кушода нигоҳ дошта шуданд.
+
+Санҷиши live PASS:
+
+- `/` ва `/index.html` ҳарду ба `assets/index-BaFJ7FAa.js` ишора мекунанд;
+- `/version.json` ҳамин build-ро бармегардонад: `index-BaFJ7FAa.js`;
+- ассети нав бо HTTP 200 меояд;
+- ассети сохтанашуда HTTP 404 медиҳад, на `index.html`;
+- `/api/health` HTTP 200 ва `/api/games?lang=tj` HTTP 200 баргардонд;
+- service/backend restart лозим нашуд ва API фаъол монд.
+
+Маҳдудияти инфрасохторӣ: Nginx аз тарафи панели хостинг идора мешавад. Дар live
+ҳоло `/` ва `/version.json` header-и `Cache-Control` надоранд, ассетҳои статикӣ
+`max-age=86400` мегиранд. `frontend/nginx.conf` дар repository омода аст, вале барои
+амалӣ шудан дар сервер администратор бояд онро ба конфиги панели хостинг ворид карда,
+`nginx -t && systemctl reload nginx` иҷро кунад. Барои `/index.html`, `/sw.js` ва
+`/version.json` `no-cache`, барои `/assets/*` `public, max-age=31536000, immutable`
+гузоред. Ин тағйир ба коди барнома ва маълумоти корбарон дахл надорад.
+
+Deploy ба `main` merge нашуд; branch-и корӣ `feature/free-fire-b2b` бо commit-ҳои
+локалӣ нигоҳ дошта шуд. Нусхаи backup-и серверро то тасдиқи корбар нест накунед.
