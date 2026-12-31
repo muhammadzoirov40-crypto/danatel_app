@@ -93,3 +93,17 @@ Build-и баъди ин тағйирот: PASS, `2455 modules transformed`; б�
 entry-и асосӣ тақрибан 598KB ва `productArt` тақрибан 425KB (пеш аз gzip). Ҷудокунии
 бештари `productArt` бе profiling метавонад вақти боргирии маҳсулотро зиёд кунад, бинобар
 ин ба қадами ҷудогона гузошта шуд.
+
+## Кеш ва deploy
+
+Дар `frontend/nginx.conf` барои `/icons`, `/thumbs`, `/face-models` ва `/splash` кеши
+дарозмуддати immutable, барои `/images` кеши 7-рӯза ва барои gzip `vary`, `min_length`
+ва `compression level 5` илова шуд. Ин танҳо конфиг аст ва то `nginx -t` ва reload дар
+сервер иҷро нашавад, ба production таъсир намекунад.
+
+Deploy-и production дар ин муҳит иҷро нашуд: `git push` ба remote аз ҷониби сиёсати
+амниятӣ иҷозат нагирифт ва санҷиши SSH ба `dcn709@80.47.18.42` бо
+`Permission denied (publickey,password)` анҷом ёфт. Барои deploy соҳиби repository бояд
+CI secret-ҳои `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`, `DEPLOY_USER`,
+`DEPLOY_PATH`, `DEPLOY_WEB_ROOT`-ро дар GitHub Actions гузорад ё SSH key-и deploy-ро ба
+муҳит диҳад. Ба branch-и `main` ё `game-catalog` merge карда нашудааст.
