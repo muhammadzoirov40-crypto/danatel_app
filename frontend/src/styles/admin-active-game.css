@@ -1,0 +1,31 @@
+/* Shared active-game context: follows the admin theme token set. */
+.admin-active-game {
+  background: color-mix(in srgb, var(--ad-primary-soft, #eaf1ff) 88%, var(--ad-surface, #fff));
+  border-color: color-mix(in srgb, var(--ad-primary, #2563eb) 38%, var(--ad-border, #dce5f2));
+}
+.admin-active-game strong,
+.admin-user-price-card__meta b,
+.admin-pricing-card__meta b { color: var(--ad-text, #0f172a); }
+.admin-active-game small,
+.admin-active-game__region,
+.admin-user-price-card__meta small,
+.admin-user-price-card__edit > label,
+.admin-pricing-card__meta small,
+.admin-pricing-card__fields label { color: var(--ad-muted, #64748b); }
+.admin-user-price-card,
+.admin-pricing-card { background: var(--ad-surface, #fff); border-color: var(--ad-border, #e2e8f0); }
+.admin-user-price-card__edit input,
+.admin-pricing-card__fields input,
+.admin-active-game__region select { background: var(--ad-surface, #fff); color: var(--ad-text, #0f172a); border-color: var(--ad-border, #94a3b8); }
+.admin-pricing-card--skeleton {
+  min-height: 224px;
+  background: linear-gradient(100deg, var(--ad-surface, #fff) 30%, var(--ad-canvas, #f4f7fb) 48%, var(--ad-surface, #fff) 66%);
+  background-size: 220% 100%;
+  animation: admin-active-game-skeleton 1.2s ease-in-out infinite;
+}
+@keyframes admin-active-game-skeleton { from { background-position: 220% 0; } to { background-position: -40% 0; } }
+@media (prefers-reduced-motion: reduce) { .admin-pricing-card--skeleton { animation: none; } }
+:root[data-theme="dark"] .admin-active-game { background: color-mix(in srgb, var(--ad-primary-soft, #1b315f) 88%, transparent); }
+@media (prefers-color-scheme: dark) {
+  .admin-active-game { background: color-mix(in srgb, var(--ad-primary-soft, #1b315f) 88%, transparent); }
+}

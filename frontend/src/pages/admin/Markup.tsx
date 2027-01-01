@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
-import { Eye, Gamepad2, History, Package, Percent } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Eye, Gamepad2, History, Package, Percent, Search } from "lucide-react";
 import { api } from "../../api/client";
+import type { Game, Product } from "../../types";
+import GameIcon from "../../components/admin/GameIcon";
+import { productArt } from "../../utils/productArt";
 import {
   Button,
   EmptyState,
@@ -10,6 +13,8 @@ import {
   SectionCard,
   SkeletonRows,
 } from "../../components/admin/Primitives";
+import "../../styles/admin-products.css";
+import "../../styles/admin-active-game.css";
 
 type GameRow = {
   id: number;
@@ -22,6 +27,7 @@ type GameRow = {
   product_overrides: number;
   below_cost: number;
   profit_sum: number;
+  image_url?: string | null;
 };
 type ProductRow = {
   id: number;
@@ -39,11 +45,50 @@ type ProductRow = {
   manual_override: boolean;
   profit_tjs: number | null;
   below_cost: boolean;
+  region?: string;
+  ls_kind?: string;
 };
 
 const TH = "text-left px-3 py-2.5";
 const TH_R = "text-right px-3 py-2.5";
 const TD = "px-3 py-2.5";
+type GroupKey = "likes" | "diamonds" | "currency" | "vouchers" | "passes" | "packs";
+const GROUPS: { key: GroupKey; label: string }[] = [
+  { key: "likes", label: "Лайкҳо" }, { key: "diamonds", label: "Алмосҳо" },
+  { key: "currency", label: "Асъори бозӣ" }, { key: "vouchers", label: "Ваучерҳо" },
+  { key: "passes", label: "Пропускҳо" }, { key: "packs", label: "Маҷмӯаҳо" },
+];
+
+function pricingGroup(product: ProductRow): GroupKey {
+  const text = `${product.name} ${product.provider || ""} ${product.ls_kind || ""}`.toLowerCase();
+  if (product.provider === "leakstudio" || product.ls_kind === "likes" || product.ls_kind === "auto_likes" || text.includes("like") || text.includes("лайк")) return "likes";
+  if (text.includes("diamond") || text.includes("алмос") || text.includes("алмаз")) return "diamonds";
+  if (text.includes("cash") || text.includes("м-каш") || text.includes("мкаш") || Number(product.amount) > 0) return "currency";
+  if (text.includes("voucher") || text.includes("ваучер")) return "vouchers";
+  if (text.includes("pass") || text.includes("пропуск") || text.includes("level")) return "passes";
+  return "packs";
+}
+
+function readPricingPreference(): { game: number | null; region: string; group: GroupKey | "all" } {
+  const params = new URLSearchParams(window.location.search);
+  try {
+    const stored = JSON.parse(sessionStorage.getItem("admin-pricing-selection") || "{}");
+    const gid = Number(params.get("priceGame") || stored.game || 0);
+    return { game: Number.isFinite(gid) && gid > 0 ? gid : null, region: params.get("priceRegion") || String(stored.region || ""), group: (params.get("priceGroup") || stored.group || "all") as GroupKey | "all" };
+  } catch {
+    const gid = Number(params.get("priceGame") || 0);
+    return { game: Number.isFinite(gid) && gid > 0 ? gid : null, region: params.get("priceRegion") || "", group: (params.get("priceGroup") || "all") as GroupKey | "all" };
+  }
+}
+
+function syncPricingPreference(values: { game: number | null; region: string; group: string }): void {
+  try { sessionStorage.setItem("admin-pricing-selection", JSON.stringify(values)); } catch { /* storage unavailable */ }
+  const url = new URL(window.location.href);
+  if (values.game) url.searchParams.set("priceGame", String(values.game)); else url.searchParams.delete("priceGame");
+  if (values.region) url.searchParams.set("priceRegion", values.region); else url.searchParams.delete("priceRegion");
+  if (values.group && values.group !== "all") url.searchParams.set("priceGroup", values.group); else url.searchParams.delete("priceGroup");
+  window.history.replaceState(window.history.state, "", url);
+}
 
 /**
  * 💲 НАЦЕНКА (%) — танзими нархи фурӯш.
@@ -52,6 +97,7 @@ const TD = "px-3 py-2.5";
  * Соҳиб: 14.12.2026 — ягона стили панели идора + тугмаи навсозӣ аз ALU.
  */
 export default function Markup() {
+  const preference = useMemo(readPricingPreference, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -59,15 +105,23 @@ export default function Markup() {
   const [globalInput, setGlobalInput] = useState("0");
   const [pricingMode, setPricingMode] = useState("");
   const [games, setGames] = useState<GameRow[]>([]);
-  const [selectedGame, setSelectedGame] = useState<number | null>(null);
+  const [selectedGame, setSelectedGame] = useState<number | null>(preference.game);
   const [products, setProducts] = useState<ProductRow[]>([]);
+  const [productsLoading, setProductsLoading] = useState(false);
   const [gameName, setGameName] = useState("");
+  const [gameMeta, setGameMeta] = useState<Game | null>(null);
+  const [regionOptions, setRegionOptions] = useState<string[]>([]);
+  const [region, setRegion] = useState(preference.region);
+  const [group, setGroup] = useState<GroupKey | "all">(preference.group);
+  const [productQuery, setProductQuery] = useState("");
+  const [productMeta, setProductMeta] = useState<Map<number, Product>>(new Map());
   const [gameMarkup, setGameMarkup] = useState<string>("");
   const [preview, setPreview] = useState<any>(null);
   const [selectedPreviewIds, setSelectedPreviewIds] = useState<number[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [msg, setMsg] = useState("");
   const [manualDrafts, setManualDrafts] = useState<Record<number, string>>({});
+  const productLoadRef = useRef(0);
 
   const showMsg = (m: string) => {
     setMsg(m);
@@ -82,7 +136,13 @@ export default function Markup() {
       setGlobalPercent(Number(r.global_percent || 0));
       setGlobalInput(String(r.global_percent ?? 0));
       setPricingMode(String(r.pricing_mode || ""));
-      setGames(r.games || []);
+      const nextGames: GameRow[] = r.games || [];
+      setGames(nextGames);
+      setSelectedGame((current) => current && nextGames.some((game) => game.id === current)
+        ? current
+        : preference.game && nextGames.some((game) => game.id === preference.game)
+          ? preference.game
+          : nextGames[0]?.id ?? null);
     } catch (e: any) {
       setError(e?.message || "Хатогӣ рух дод");
     } finally {
@@ -91,10 +151,38 @@ export default function Markup() {
   };
 
   const loadProducts = async (gid: number) => {
+    const requestId = ++productLoadRef.current;
+    setProductsLoading(true);
+    setProducts([]);
+    setGameMeta(null);
+    setProductMeta(new Map());
+    setRegionOptions([]);
     try {
       const r: any = await api.markupProducts(gid);
+      if (requestId !== productLoadRef.current) return;
       const items: ProductRow[] = r.items || [];
       setProducts(items);
+      const gameRow = games.find((game) => game.id === gid);
+      let full: Game | null = null;
+      if (gameRow?.slug) {
+        try { full = await api.adminGameFull(gameRow.slug); } catch { /* metadata is optional */ }
+      }
+      if (requestId !== productLoadRef.current) return;
+      setGameMeta(full);
+      const meta = new Map((full?.products || []).map((product) => [product.id, product]));
+      setProductMeta(meta);
+      let regions = [...new Set((full?.regions || []).filter(Boolean))];
+      if (gameRow?.slug) {
+        try {
+          const settings = await api.adminRegions(gameRow.slug);
+          const enabled = settings.regions.filter((item) => item.enabled).map((item) => item.name).filter(Boolean);
+          if (enabled.length) regions = [...new Set(enabled)];
+        } catch { /* минтақаҳои products ҳамчун fallback */ }
+      }
+      if (requestId !== productLoadRef.current) return;
+      setRegionOptions(regions);
+      if (!regions.length) setRegion("");
+      else if (!regions.includes(region)) setRegion(regions[0]);
       setManualDrafts(
         Object.fromEntries(
           items.map((item) => [
@@ -111,8 +199,11 @@ export default function Markup() {
           ? ""
           : String(r.game.markup_percent),
       );
+      setProductQuery("");
     } catch (e: any) {
-      setError(e?.message || "Хатогӣ рух дод");
+      if (requestId === productLoadRef.current) setError(e?.message || "Хатогӣ рух дод");
+    } finally {
+      if (requestId === productLoadRef.current) setProductsLoading(false);
     }
   };
 
@@ -131,9 +222,13 @@ export default function Markup() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (selectedGame) void loadProducts(selectedGame);
+    if (selectedGame && games.length) void loadProducts(selectedGame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedGame]);
+  }, [selectedGame, games]);
+
+  useEffect(() => {
+    syncPricingPreference({ game: selectedGame, region, group });
+  }, [group, region, selectedGame]);
 
   const applyGlobal = async () => {
     const percent = Number(globalInput);
@@ -354,6 +449,23 @@ export default function Markup() {
     v === null || v === undefined ? "—" : Number(v).toFixed(2);
   const sourceLabel = (source: string) =>
     ({ product: "Маҳсулот", game: "Бозӣ", global: "Умумӣ", manual: "Дастӣ" }[source] ?? source);
+
+  const mergedProducts = products.map((product) => {
+    const meta = productMeta.get(product.id);
+    return { ...product, region: product.region || meta?.region || "", sku: product.sku || meta?.sku || "", provider: product.provider || meta?.provider || "", ls_kind: product.ls_kind || meta?.ls_kind || "" };
+  });
+  const productCounts = Object.fromEntries(GROUPS.map((item) => [item.key, mergedProducts.filter((product) => (!region || !product.region || product.region === region) && pricingGroup(product) === item.key).length])) as Record<GroupKey, number>;
+  const regionProducts = mergedProducts.filter((product) => !region || !product.region || product.region === region);
+  const visibleProducts = regionProducts.filter((product) => {
+    if (region && product.region && product.region !== region) return false;
+    if (group !== "all" && pricingGroup(product) !== group) return false;
+    const needle = productQuery.trim().toLowerCase();
+    return !needle || `${product.name} ${product.sku} ${product.id}`.toLowerCase().includes(needle);
+  });
+  const activeGame = gameMeta || (() => {
+    const row = games.find((game) => game.id === selectedGame);
+    return row ? ({ id: row.id, slug: row.slug, name: row.name, image_url: row.image_url || null, emoji: "", currency: "сомонӣ", requires_player_id: true, player_id_label: "Player ID" } as Game) : null;
+  })();
 
   return (
     <div className="space-y-4">
@@ -666,113 +778,14 @@ export default function Markup() {
             </Button>
           </div>
 
-          <div className="card overflow-x-auto max-h-[480px]">
-            <table className="w-full text-sm">
-              <thead
-                className="text-xs"
-                style={{ background: "var(--ad-canvas)", color: "var(--ad-muted)" }}
-              >
-                <tr>
-                  <th className={TH}>Маҳсулот</th>
-                  <th className={TH_R}>Харид</th>
-                  <th className={TH_R}>Фоизи иловагӣ</th>
-                  <th className={TH}>Манбаъ</th>
-                  <th className={TH_R}>Фоизи махсус</th>
-                  <th className={TH_R}>Нархи дастӣ</th>
-                  <th className={TH_R}>Фурӯш</th>
-                  <th className={TH_R}>Фоида</th>
-                  <th className={TH_R}></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--ad-border)]">
-                {products.map((p) => (
-                  <tr
-                    key={p.id}
-                    className="transition-colors duration-150 hover:bg-[var(--ad-press)]"
-                    style={p.below_cost ? { color: "var(--ad-danger)" } : undefined}
-                  >
-                    <td className={TD}>
-                      <span className="font-medium">{p.name}</span>
-                      <span
-                        className="block text-xs"
-                        style={{ color: "var(--ad-muted)" }}
-                      >
-                        {p.sku}
-                      </span>
-                    </td>
-                    <td className={`${TD} text-right tabular-nums`}>{money(p.cost_tjs)}</td>
-                    <td className={`${TD} text-right font-semibold tabular-nums`}>
-                      {p.effective_markup_percent}%
-                    </td>
-                    <td className={TD}>
-                      <span className="ad-pill">{sourceLabel(p.markup_source)}</span>
-                    </td>
-                    <td className={`${TD} text-right`}>
-                      <input
-                        type="number"
-                        step="0.01"
-                        aria-label={`Фоизи иловагии маҳсулот ${p.name}`}
-                        className="input w-24 px-2 py-1 text-right"
-                        defaultValue={p.product_markup_percent ?? ""}
-                        placeholder="умумӣ"
-                        onBlur={(e) => {
-                          const v = e.target.value;
-                          const cur =
-                            p.product_markup_percent === null
-                              ? ""
-                              : String(p.product_markup_percent);
-                          if (v !== cur) void setProduct(p.id, v);
-                        }}
-                      />
-                    </td>
-                    <td className={TD}>
-                      <div className="flex min-w-[180px] items-center justify-end gap-1">
-                        <input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          aria-label={`Нархи дастии ${p.name}`}
-                          className="input w-28 px-2 py-1 text-right"
-                          value={manualDrafts[p.id] ?? ""}
-                          placeholder="—"
-                          onChange={(e) =>
-                            setManualDrafts((drafts) => ({
-                              ...drafts,
-                              [p.id]: e.target.value,
-                            }))
-                          }
-                        />
-                        <Button
-                          variant="secondary"
-                          loading={busy === `manual-${p.id}`}
-                          onClick={() => void setManualPrice(p.id)}
-                        >
-                          Сабт
-                        </Button>
-                      </div>
-                      {p.manual_override && <span className="ad-pill mt-1">Дастӣ</span>}
-                    </td>
-                    <td className={`${TD} text-right font-semibold tabular-nums`}>
-                      {money(p.price_tjs)}
-                    </td>
-                    <td className={`${TD} text-right tabular-nums`}>
-                      {money(p.profit_tjs)}
-                    </td>
-                    <td className={`${TD} text-right`}>
-                      {p.product_markup_percent !== null && (
-                        <Button
-                          variant="ghost"
-                          onClick={() => void setProduct(p.id, "")}
-                        >
-                          Барқарор кардан
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {activeGame && <div className="admin-active-game admin-pricing-active-game" aria-live="polite">
+            <GameIcon game={activeGame} size={48} />
+            <div className="min-w-0"><span className="admin-active-game__label">Фаъол</span><strong>{gameName || activeGame.name}</strong><small>{region || "Ҳамаи минтақаҳо"} · {visibleProducts.length} маҳсулот</small></div>
+            {regionOptions.length > 0 && <label className="admin-active-game__region"><span>Минтақа</span><select value={region} onChange={(event) => setRegion(event.target.value)} aria-label="Минтақаи фаъол"><option value="">Ҳама</option>{regionOptions.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>}
+          </div>}
+          <div className="admin-pricing-toolbar"><label className="admin-user-prices__search"><Search size={16} aria-hidden="true" /><input value={productQuery} onChange={(event) => setProductQuery(event.target.value)} placeholder="Ҷустуҷӯ бо ном ё SKU" aria-label="Ҷустуҷӯи маҳсулот" /></label></div>
+          <div className="admin-user-prices__tabs" role="tablist" aria-label="Категорияҳои маҳсулот"><button type="button" role="tab" aria-selected={group === "all"} onClick={() => setGroup("all")}>Ҳама <b>{regionProducts.length}</b></button>{GROUPS.filter((item) => productCounts[item.key] > 0).map((item) => <button key={item.key} type="button" role="tab" aria-selected={group === item.key} onClick={() => setGroup(item.key)}>{item.label} <b>{productCounts[item.key]}</b></button>)}</div>
+          {productsLoading ? <div className="admin-pricing-products" aria-label="Маҳсулотҳо бор шуда истодаанд"><div className="admin-pricing-card admin-pricing-card--skeleton" /><div className="admin-pricing-card admin-pricing-card--skeleton" /><div className="admin-pricing-card admin-pricing-card--skeleton" /></div> : !visibleProducts.length ? <div className="admin-product-empty">Барои {gameName || "ин бозӣ"}{region ? ` (${region})` : ""} маҳсулот нест.</div> : <div className="admin-pricing-products">{visibleProducts.map((product) => <PricingProductCard key={product.id} game={activeGame} product={product} sourceLabel={sourceLabel} money={money} manualDraft={manualDrafts[product.id] ?? ""} busy={busy} onMarkupBlur={(value) => { const current = product.product_markup_percent === null ? "" : String(product.product_markup_percent); if (value !== current) void setProduct(product.id, value); }} onManualChange={(value) => setManualDrafts((drafts) => ({ ...drafts, [product.id]: value }))} onManualSave={() => void setManualPrice(product.id)} onResetMarkup={() => void setProduct(product.id, "")} />)}</div>}
         </SectionCard>
       )}
 
@@ -826,4 +839,53 @@ export default function Markup() {
       </SectionCard>
     </div>
   );
+}
+
+function PricingProductCard({
+  game,
+  product,
+  sourceLabel,
+  money,
+  manualDraft,
+  busy,
+  onMarkupBlur,
+  onManualChange,
+  onManualSave,
+  onResetMarkup,
+}: {
+  game: Game | null;
+  product: ProductRow;
+  sourceLabel: (source: string) => string;
+  money: (value: number | null | undefined) => string;
+  manualDraft: string;
+  busy: string;
+  onMarkupBlur: (value: string) => void;
+  onManualChange: (value: string) => void;
+  onManualSave: () => void;
+  onResetMarkup: () => void;
+}) {
+  const artProduct: Product = {
+    id: product.id,
+    name: product.name,
+    price_tjs: product.price_tjs,
+    amount: product.amount,
+    sku: product.sku || null,
+    region: product.region || "",
+    provider: product.provider || "",
+    ls_kind: product.ls_kind || "",
+  };
+  const art = game ? productArt(game, artProduct) : null;
+  return <article className="admin-pricing-card" data-product-id={product.id}>
+    <div className="admin-product-client-card">
+      <span className="admin-product-client-icon">{art ? <img src={art} alt={product.name} loading="lazy" decoding="async" /> : <Gamepad2 size={25} className="text-slate-400" aria-hidden="true" />}</span>
+      <span className="min-w-0"><strong className="admin-product-client-name">{product.name}</strong><small className="admin-product-client-sub">ID: {product.amount}{product.sku ? ` · SKU: ${product.sku}` : ""}</small></span>
+      <span className="admin-product-client-price">{money(product.price_tjs)}<small> сомонӣ</small></span>
+    </div>
+    <div className="admin-pricing-card__meta"><span><small>Харид</small><b>{money(product.cost_tjs)} сомонӣ</b></span><span><small>Маржа</small><b className={product.below_cost ? "is-danger" : ""}>{money(product.profit_tjs)} сомонӣ</b></span><span className="ad-pill">{sourceLabel(product.markup_source)}</span>{product.manual_override && <span className="admin-product-badge warn">Нархи дастӣ</span>}</div>
+    <div className="admin-pricing-card__fields">
+      <label><span>Фоизи махсус</span><input type="number" step="0.01" defaultValue={product.product_markup_percent ?? ""} placeholder="умумӣ" aria-label={`Фоизи иловагӣ — ${product.name}`} onBlur={(event) => onMarkupBlur(event.target.value)} /></label>
+      <label><span>Нархи дастӣ (сомонӣ)</span><div className="admin-pricing-card__manual"><input type="number" min="0.01" step="0.01" value={manualDraft} placeholder="—" aria-label={`Нархи дастӣ — ${product.name}`} onChange={(event) => onManualChange(event.target.value)} /><Button variant="secondary" loading={busy === `manual-${product.id}`} onClick={onManualSave}>Сабт</Button></div></label>
+    </div>
+    <div className="admin-pricing-card__actions">{product.product_markup_percent !== null && <Button variant="ghost" onClick={onResetMarkup}>Барқарор кардани фоиз</Button>}<span className="admin-product-badge">Фурӯш: {money(product.price_tjs)} сомонӣ</span></div>
+  </article>;
 }
