@@ -97,10 +97,27 @@ Build бо 2456 module-ҳо анҷом ёфт. Танҳо warning-и мавҷу�
    modal навсозиро пахш кунед: reload бояд баста шавад ва маълумот нопадид нашавад.
 5. Дар телефони 375px ва дар ду tab як огоҳӣ ва як reload-ро санҷед.
 
-## Қадами зарурӣ дар сервер
+## Deploy ва қадами боқимонда дар сервер
 
-Ин кор deploy нашудааст. Дар сервер конфиги repository-ро истифода баред ва баъд аз
-ҷойгир кардани build иҷро кунед:
+## Натиҷаи deploy бо дархости ҷудогона
+
+Пас аз анҷоми санҷишҳо ва дархости ҷудогонаи корбар deploy иҷро шуд.
+
+- Branch-и корӣ ба `origin/feature/update-banner-fix` push шуд.
+- Frontend build-и commit-и `6297cc83` ба document root нусха шуд ва backup сохта шуд.
+- Ҳангоми санҷиш маълум шуд, ки live сайт аз `frontend/dist`-и repository-и FastAPI
+  хизмат мегирад; ҳамин папка низ бо backup-и ҷудогона нав карда шуд.
+- Backup-и live document root: `/var/www/dcn709/data/www/dcn709.dcn.tj.backup-update-banner-20270101101154`.
+- Backup-и build-и FastAPI: `/var/www/dcn709/data/donatshop/frontend/dist.backup-update-banner-20270101101740`.
+- `danatel.service` restart шуд; `http://127.0.0.1:8899/api/health` ва
+  `https://dcn709.dcn.tj/api/health` ҷавоби `200` ва `ok=true` доданд.
+- Live `index.html` ҳоло ба `assets/index-C6HtbFqX.js` ишора мекунад ва asset `200` медиҳад;
+  `/version.json` низ `{"build":"index-C6HtbFqX.js"}` бармегардонад.
+
+Ин deploy танҳо frontend аст; backend, база, API, нарх, SKU, фармоиш ва пардохт тағйир
+наёфтанд. `nginx` reload нашуд, зеро корбари deploy ҳуқуқи `root` надорад.
+
+Барои конфиги cache дар nginx, баъд аз дастрасии администратор иҷро кунед:
 
 ```bash
 nginx -t && systemctl reload nginx
